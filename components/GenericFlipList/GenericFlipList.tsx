@@ -19,6 +19,10 @@ export interface FlipListProps<T> {
     onFlipClick?: (item: T, event: React.MouseEvent) => void
     filterFunction?: (item: T, nameFilter: string | null | undefined, minimumProfit: number) => boolean
     getItemKeyAction: (item: T) => string
+    /**
+     * Swaps the blurred top rows for placeholder data. Leave it out for lists the server renders: without it the
+     * blur covers the real rows, so the server HTML keeps the real numbers for crawlers and AI assistants.
+     */
     censoredItemGenerator?: (item: T) => T
     premiumMessage?: string
     clickMessage?: string

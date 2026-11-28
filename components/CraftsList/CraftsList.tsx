@@ -149,34 +149,6 @@ export function CraftsList(props: Props) {
         return nameMatch && profitMatch
     }, [])
 
-    function censoredItemGenerator(craft: ProfitableCraft): ProfitableCraft {
-        return {
-            ...craft,
-            item: {
-                tag: '',
-                name: '§6You cheated the blur ☺',
-                iconUrl: 'https://sky.coflnet.com/static/icon/BARRIER'
-            },
-            craftCost: 42,
-            sellPrice: 69,
-            ingredients: [
-                {
-                    cost: 119999545.7,
-                    count: 80,
-                    item: {
-                        tag: 'ASPECT_OF_THE_DRAGONS',
-                        name: 'Sword',
-                        iconUrl: 'https://sky.coflnet.com/static/icon/BARRIER'
-                    }
-                }
-            ],
-            median: -1,
-            volume: 123123,
-            requiredCollection: undefined,
-            requiredSlayer: undefined
-        }
-    }
-
     function loadCraftDetails(craft: ProfitableCraft) {
         const tag = craft.item.tag
         if (loadingTags.current.has(tag)) return
@@ -243,7 +215,6 @@ export function CraftsList(props: Props) {
                 renderFlipContentAction={renderFlipContent}
                 filterFunction={filterFunction}
                 getItemKeyAction={craft => craft.item.tag}
-                censoredItemGenerator={censoredItemGenerator}
                 premiumMessage="The top 3 crafts can only be seen with starter premium or better"
                 clickMessage="Click on a craft for further details"
                 showColumns={true}

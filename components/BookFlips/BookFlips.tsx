@@ -77,17 +77,6 @@ export function BookFlips() {
         return nameMatch && profitMatch
     }
 
-    function censoredItemGenerator(): BookFlip {
-        return {
-            estimatedFees: 0,
-            hourlyVolume: 0,
-            profitPerHour: 0,
-            timestamp: '',
-            endTag: 'You cheated the blur ☺',
-            startTag: ''
-        }
-    }
-
     return (
         <>
             <p>
@@ -141,7 +130,6 @@ export function BookFlips() {
                     filterFunction={filterFunction}
                     getFlipLink={flip => `https://sky.coflnet.com/item/${flip.endTag}`}
                     getItemKeyAction={flip => flip.endTag || JSON.stringify(flip)}
-                    censoredItemGenerator={censoredItemGenerator}
                     premiumMessage="The top 3 flips can only be seen with starter premium or better"
                     clickMessage="Click on a flip for further details"
                 />
