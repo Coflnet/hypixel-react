@@ -87,6 +87,9 @@ export default function GuidesPage() {
                                     <Link href="/guides/npc-flipping-guide">NPC Flipping Guide</Link> - NPC to Bazaar, NPC to Auction House, and reverse NPC workflows
                                 </li>
                                 <li>
+                                    <Link href="/guides/kat-flips">Kat Flips Guide</Link> - Pet upgrade profit, Kat Flower and Bouquet time skips, and current examples
+                                </li>
+                                <li>
                                     <Link href="/guides/bazaar-vs-auction-house">Bazaar vs. Auction House Flipping</Link> - Understanding the differences and when to use each
                                 </li>
                                 <li>

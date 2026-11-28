@@ -683,6 +683,11 @@ export const toolLandingSeoContent = {
                 description: 'Decide when pet flips make sense for your capital level.'
             },
             {
+                href: '/guides/kat-flips',
+                label: 'Is Kat Upgrading Profitable?',
+                description: 'Learn how to calculate Kat flip profit per hour and when Kat Flowers and Bouquets pay off.'
+            },
+            {
                 href: '/recentFlips',
                 label: 'Recent Flips',
                 description: 'Look at completed flip behavior before scaling into a pet niche.'

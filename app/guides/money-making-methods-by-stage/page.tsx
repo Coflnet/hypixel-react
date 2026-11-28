@@ -95,7 +95,7 @@ const structuredData = {
 function MethodTable({ methods }: { methods: Method[] }) {
     return (
         <div className="table-responsive">
-            <table>
+            <table className="table table-striped">
                 <thead>
                     <tr>
                         <th>Method</th>
@@ -123,8 +123,8 @@ function MethodTable({ methods }: { methods: Method[] }) {
 
 export default function MoneyMakingMethodsByStagePage() {
     return (
-        <div className="flex justify-center">
-            <div className="prose prose-invert max-w-4xl">
+        <div className="d-flex justify-content-center">
+            <div style={{ maxWidth: 900 }}>
                 <h1>Hypixel Skyblock Money Making by Stage 2026: Early Game, AFK, Ironman &amp; Endgame</h1>
 
                 <p className="text-muted small mb-4">
@@ -145,7 +145,7 @@ export default function MoneyMakingMethodsByStagePage() {
 
                 <h2>Short answer: which method fits your stage?</h2>
                 <div className="table-responsive">
-                    <table>
+                    <table className="table table-striped">
                         <thead>
                             <tr>
                                 <th>Your situation</th>
