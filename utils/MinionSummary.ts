@@ -1,6 +1,6 @@
 import { convertTagToName } from './Formatter'
 import type { LiveSummaryEntry } from './LiveDataSummary'
-import { formatSummaryCoins } from './LiveDataSummary'
+import { formatRomanNumeral, formatSummaryCoins } from './LiveDataSummary'
 
 /** Tag to display name; '' marks a tag the item API has no name for, so it is not asked for again. */
 export type ItemNames = Record<string, string>
@@ -49,24 +49,24 @@ function hasIncompleteSetupCost(minion: MinionRanking): boolean {
 }
 
 function formatSetupCost(minion: MinionRanking): string {
-    const cost = `setup cost ${formatSummaryCoins(minion.setupCost)}`
+    const cost = `setup ${formatSummaryCoins(minion.setupCost)}`
     return hasIncompleteSetupCost(minion) ? `${cost} (some ingredients unpriced)` : cost
 }
 
 function formatObjectiveValue(minion: MinionRanking, objective: MinionRankingOptions['objective']): string {
-    const coins = `~${formatSummaryCoins(minion.coinsPerDay)} coins/day per minion slot`
+    const coins = `~${formatSummaryCoins(minion.coinsPerDay)} coins/day per slot`
     if (objective !== 'experience') {
         return coins
     }
-    return `~${formatSummaryCoins(minion.experiencePerDay)} skill XP/day and ${coins}`
+    return `~${formatSummaryCoins(minion.experiencePerDay)} skill XP/day · ${coins}`
 }
 
 function describeMinion(minion: MinionRanking, names: ItemNames | null | undefined, objective: MinionRankingOptions['objective']): LiveSummaryEntry {
     const products = formatMinionProducts(minion, names)
     const productText = products ? ` from ${products}` : ''
     return {
-        name: `${minion.name ?? 'Unknown minion'} tier ${minion.tier}`,
-        detail: `${formatObjectiveValue(minion, objective)}${productText}, ${formatSetupCost(minion)}, ${formatPayback(minion.paybackDays)}`
+        name: `${minion.name ?? 'Unknown minion'} ${formatRomanNumeral(minion.tier)}`,
+        detail: `${formatObjectiveValue(minion, objective)}${productText} · ${formatSetupCost(minion)} · ${formatPayback(minion.paybackDays)}`
     }
 }
 
@@ -81,32 +81,36 @@ export function summarizeMinions(
 }
 
 const SELL_TEXT: Record<MinionRankingOptions['sell'], string> = {
-    offer: 'products sold with bazaar sell offers',
-    instant: 'products instantly sold to the bazaar',
-    npc: 'products sold to NPCs'
+    offer: 'sell offers',
+    instant: 'instant sell',
+    npc: 'NPC sell'
 }
 
 const HOPPER_TEXT: Record<MinionRankingOptions['hopper'], string> = {
     none: 'no hopper',
-    budget: 'a Budget Hopper',
-    enchanted: 'an Enchanted Hopper'
+    budget: 'Budget Hopper',
+    enchanted: 'Enchanted Hopper'
 }
 
-/** One sentence that states the setup a ranking was calculated for. */
+function formatCollectionInterval(hours: number): string {
+    return hours === 1 ? 'hourly collection' : `collection every ${hours} h`
+}
+
+/** One compact line that states the setup a ranking was calculated for, e.g. "Assumes daily collection · sell offers · no hopper". */
 export function describeMinionSetup(options: MinionRankingOptions): string {
     const parts = [
-        options.offlineHours === 1 ? 'collected every hour' : `collected every ${options.offlineHours} hours`,
+        formatCollectionInterval(options.offlineHours),
         SELL_TEXT[options.sell],
-        options.buy === 'order' ? 'ingredients bought with buy orders' : 'ingredients bought instantly',
-        options.speedBoost > 0 ? `${Math.round(options.speedBoost * 100)}% additive speed boost (fuel, upgrades)` : 'no speed boost from fuel or upgrades',
+        options.buy === 'order' ? 'buy orders for ingredients' : 'instant-buy ingredients',
+        options.speedBoost > 0 ? `${Math.round(options.speedBoost * 100)}% speed boost` : 'no speed boost',
         HOPPER_TEXT[options.hopper],
-        options.compaction ? 'Super Compactor 3000 allowed' : 'no compactor'
+        options.compaction ? 'compactor allowed' : 'no compactor'
     ]
     if (options.budget !== undefined) {
-        parts.push(`setup budget ${formatSummaryCoins(options.budget)}`)
+        parts.push(`budget ${formatSummaryCoins(options.budget)}`)
     }
     if (options.derpy) {
         parts.push('Derpy active')
     }
-    return parts.join(', ')
+    return `Assumes ${parts.join(' · ')}`
 }

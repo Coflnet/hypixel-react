@@ -38,13 +38,13 @@ test('Kat summary lists the most profitable flips with readable pet and rarity n
     const entries = live.summarizeKatFlips([katFlip('Rabbit', 100_000), katFlip('Griffin', 12_300_000), katFlip('Loss', -5)], 3)
     assert.deepEqual(plain(entries), [
         {
-            name: 'Griffin pet (Epic → Legendary)',
-            detail: 'buy for 1M, ~12.3M coins profit, 72 h Kat upgrade time',
+            name: 'Griffin (Epic → Legendary)',
+            detail: '~12.3M profit · buy 1M · 3 days',
             url: 'https://sky.coflnet.com/item/PET_GRIFFIN'
         },
         {
-            name: 'Rabbit pet (Epic → Legendary)',
-            detail: 'buy for 1M, ~100k coins profit, 72 h Kat upgrade time',
+            name: 'Rabbit (Epic → Legendary)',
+            detail: '~100k profit · buy 1M · 3 days',
             url: 'https://sky.coflnet.com/item/PET_RABBIT'
         }
     ])
@@ -59,8 +59,8 @@ const spread = (itemName, profitPerHour, isManipulated = false) => ({
 test('Kat summary lists each pet upgrade once, with its most profitable auction', () => {
     const entries = live.summarizeKatFlips([katFlip('Turtle', 12_000_000), katFlip('Turtle', 12_500_000), katFlip('Witch', 1_000_000)])
     assert.deepEqual(
-        entries.map(entry => entry.detail.split(', ')[1]),
-        ['~12.5M coins profit', '~1M coins profit']
+        entries.map(entry => entry.detail.split(' · ')[0]),
+        ['~12.5M profit', '~1M profit']
     )
 })
 
@@ -70,7 +70,7 @@ test('bazaar summary leaves out manipulated items and sorts by profit per hour',
         entries.map(entry => entry.name),
         ['Figstone', 'Stone']
     )
-    assert.equal(entries[0].detail, 'buy order at 1.5M, sell offer at 2M, ~52.6M coins/hour estimated profit, ~100 sales/hour')
+    assert.equal(entries[0].detail, 'buy 1.5M → sell 2M · ~52.6M/h profit · ~100 sales/h')
 })
 
 test('the bazaar timestamp is the newest flip time', () => {
@@ -101,8 +101,8 @@ test('minion summary states coins per day per slot, products, setup cost and pay
     const entries = minions.summarizeMinions([ranking('Vampire Minion', 270_022.7, ['HEMOVIBE']), ranking('Fishing Minion', 1, ['RAW_FISH:1', 'RAW_FISH'])], { HEMOVIBE: 'Hemovibe' }, 'coins', 1)
     assert.deepEqual(plain(entries), [
         {
-            name: 'Vampire Minion tier 11',
-            detail: '~270k coins/day per minion slot from Hemovibe, setup cost 31.9M, pays back in 118 days'
+            name: 'Vampire Minion XI',
+            detail: '~270k coins/day per slot from Hemovibe · setup 31.9M · pays back in 118 days'
         }
     ])
 })
@@ -117,7 +117,7 @@ test('the setup sentence names the assumptions of the default ranking', () => {
     const options = { offlineHours: 24, sell: 'offer', buy: 'instant', objective: 'coins', speedBoost: 0, hopper: 'none', compaction: true, derpy: false, limit: 10 }
     assert.equal(
         minions.describeMinionSetup(options),
-        'collected every 24 hours, products sold with bazaar sell offers, ingredients bought instantly, no speed boost from fuel or upgrades, no hopper, Super Compactor 3000 allowed'
+        'Assumes collection every 24 h · sell offers · instant-buy ingredients · no speed boost · no hopper · compactor allowed'
     )
 })
 
@@ -126,15 +126,15 @@ test('one pet with two different rarity upgrades is listed twice', () => {
     const entries = live.summarizeKatFlips([katFlip('Turtle', 12_000_000), rare])
     assert.deepEqual(
         entries.map(entry => entry.name),
-        ['Turtle pet (Epic → Legendary)', 'Turtle pet (Rare → Epic)']
+        ['Turtle (Epic → Legendary)', 'Turtle (Rare → Epic)']
     )
 })
 
 test('Kat names fall back to the tag without doubling "pet" and skip unknown rarities', () => {
     const [entry] = live.summarizeKatFlips([{ profit: 1, purchaseCost: 1, coreData: { itemTag: 'PET_WITCH', hours: 0 } }])
-    assert.equal(entry.name, 'Witch Pet')
+    assert.equal(entry.name, 'Witch')
     const [partial] = live.summarizeKatFlips([{ profit: 1, purchaseCost: 1, targetRarity: 'MYTHIC', coreData: { name: 'Pet Rock', hours: 0 } }])
-    assert.equal(partial.name, 'Pet Rock pet (to Mythic)')
+    assert.equal(partial.name, 'Pet Rock (to Mythic)')
 })
 
 test('a Kat body that is not an array gives an empty summary instead of crashing', () => {
@@ -183,13 +183,37 @@ test('fetchItemNames marks tags without a name, so they are not requested again'
 
 test('minion summary flags unpriced ingredients and a missing payback', () => {
     const [entry] = minions.summarizeMinions([{ ...ranking('Wheat Minion', 1000, []), paybackDays: null, unpricedIngredients: ['96x Hay Bale'] }])
-    assert.equal(entry.detail, '~1k coins/day per minion slot, setup cost 31.9M (some ingredients unpriced), no payback')
+    assert.equal(entry.detail, '~1k coins/day per slot · setup 31.9M (some ingredients unpriced) · no payback')
 })
 
 test('the setup sentence handles one hour and a budget', () => {
     const options = { offlineHours: 1, budget: 5_000_000, sell: 'npc', buy: 'order', objective: 'coins', speedBoost: 0.25, hopper: 'enchanted', compaction: false, derpy: true, limit: 10 }
     assert.equal(
         minions.describeMinionSetup(options),
-        'collected every hour, products sold to NPCs, ingredients bought with buy orders, 25% additive speed boost (fuel, upgrades), an Enchanted Hopper, no compactor, setup budget 5M, Derpy active'
+        'Assumes hourly collection · NPC sell · buy orders for ingredients · 25% speed boost · Enchanted Hopper · no compactor · budget 5M · Derpy active'
     )
+})
+
+test('Kat upgrade time is hours below 48 h and days above', () => {
+    assert.equal(live.formatUpgradeTime(0), 'instant')
+    assert.equal(live.formatUpgradeTime(12), '12 h')
+    assert.equal(live.formatUpgradeTime(36), '36 h')
+    assert.equal(live.formatUpgradeTime(120), '5 days')
+    assert.equal(live.formatUpgradeTime(240), '10 days')
+    assert.equal(live.formatUpgradeTime(72), '3 days')
+    assert.equal(live.formatUpgradeTime(84), '3.5 days')
+})
+
+test('compact counts', () => {
+    assert.equal(live.formatSummaryCount(5316), '5.3k')
+    assert.equal(live.formatSummaryCount(70), '70')
+    assert.equal(live.formatSummaryCount(1000), '1k')
+    assert.equal(live.formatSummaryCount(0), '0')
+})
+
+test('minion tiers use roman numerals', () => {
+    assert.equal(live.formatRomanNumeral(11), 'XI')
+    assert.equal(live.formatRomanNumeral(4), 'IV')
+    assert.equal(live.formatRomanNumeral(9), 'IX')
+    assert.equal(live.formatRomanNumeral(0), '0')
 })

@@ -18,10 +18,51 @@ export function formatSummaryCoins(value: number): string {
     return formatToPriceToShorten(value, value >= 1000 ? 1 : 0).replace(/\.0(?=[a-zA-Z]*$)/, '')
 }
 
-function formatCount(value: number): string {
-    return Math.round(value)
-        .toString()
-        .replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+/** Compact count such as 5316 -> "5.3k", 70 -> "70", 1_200_000 -> "1.2M". */
+export function formatSummaryCount(value: number): string {
+    if (!Number.isFinite(value) || value <= 0) {
+        return '0'
+    }
+    if (value < 1000) {
+        return Math.round(value).toString()
+    }
+    return formatSummaryCoins(value)
+}
+
+/** Kat upgrade time: "instant", hours below 48 h ("12 h"), otherwise days with at most one decimal ("1.5 days"). */
+export function formatUpgradeTime(hours: number): string {
+    if (!Number.isFinite(hours) || hours <= 0) {
+        return 'instant'
+    }
+    if (hours < 48) {
+        return `${Math.round(hours)} h`
+    }
+    const days = Math.round((hours / 24) * 10) / 10
+    return `${days} days`
+}
+
+const ROMAN_NUMERALS: [number, string][] = [
+    [10, 'X'],
+    [9, 'IX'],
+    [5, 'V'],
+    [4, 'IV'],
+    [1, 'I']
+]
+
+/** 11 -> "XI"; anything that is not a positive whole number stays as plain text. */
+export function formatRomanNumeral(value: number): string {
+    if (!Number.isInteger(value) || value <= 0 || value >= 40) {
+        return String(value)
+    }
+    let rest = value
+    let result = ''
+    for (const [size, symbol] of ROMAN_NUMERALS) {
+        while (rest >= size) {
+            result += symbol
+            rest -= size
+        }
+    }
+    return result
 }
 
 /** "LEGENDARY" -> "Legendary", "VERY_SPECIAL" -> "Very Special" */
@@ -33,13 +74,9 @@ function getItemUrl(tag?: string | null): string | undefined {
     return tag ? getCanonicalUrl(`/item/${encodeURIComponent(tag)}`) : undefined
 }
 
-function withPetSuffix(name: string): string {
-    return /\bpet$/i.test(name) ? name : `${name} pet`
-}
-
 function getKatPetName(flip: ApiKatFlip): string {
-    const name = (flip.coreData?.name || convertTagToName(flip.coreData?.itemTag || '')).trim()
-    return name ? withPetSuffix(name) : 'Unknown pet'
+    const name = (flip.coreData?.name || convertTagToName(flip.coreData?.itemTag || '')).trim().replace(/\s+pet$/i, '')
+    return name || 'Unknown pet'
 }
 
 /** " (Epic → Legendary)", " (to Legendary)" or nothing, depending on which rarities are known. */
@@ -52,10 +89,9 @@ function formatRarityUpgrade(from: string, to: string): string {
 
 function describeKatFlip(flip: ApiKatFlip): LiveSummaryEntry {
     const upgrade = formatRarityUpgrade(formatRarity(flip.coreData?.baseRarity), formatRarity(flip.targetRarity))
-    const hours = flip.coreData?.hours ?? 0
     return {
         name: `${getKatPetName(flip)}${upgrade}`,
-        detail: `buy for ${formatSummaryCoins(flip.purchaseCost)}, ~${formatSummaryCoins(flip.profit)} coins profit, ${hours} h Kat upgrade time`,
+        detail: `~${formatSummaryCoins(flip.profit)} profit · buy ${formatSummaryCoins(flip.purchaseCost)} · ${formatUpgradeTime(flip.coreData?.hours ?? 0)}`,
         url: getItemUrl(flip.coreData?.itemTag)
     }
 }
@@ -89,8 +125,8 @@ function describeBazaarFlip(flip: SpreadFlip): LiveSummaryEntry {
     return {
         name: flip.itemName || convertTagToName(data?.itemTag || ''),
         detail:
-            `buy order at ${formatSummaryCoins(data?.sellPrice ?? 0)}, sell offer at ${formatSummaryCoins(data?.buyPrice ?? 0)}, ` +
-            `~${formatSummaryCoins(data?.profitPerHour ?? 0)} coins/hour estimated profit, ~${formatCount(salesPerHour)} sales/hour`,
+            `buy ${formatSummaryCoins(data?.sellPrice ?? 0)} → sell ${formatSummaryCoins(data?.buyPrice ?? 0)} · ` +
+            `~${formatSummaryCoins(data?.profitPerHour ?? 0)}/h profit · ~${formatSummaryCount(salesPerHour)} sales/h`,
         url: getItemUrl(data?.itemTag)
     }
 }

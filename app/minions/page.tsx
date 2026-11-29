@@ -87,7 +87,7 @@ function MinionSummary({ ranking, options, productNames }: { ranking: MinionRank
             listName={`Hypixel SkyBlock ${title.charAt(0).toLowerCase()}${title.slice(1)}`}
             entries={summarizeMinions(ranking.minions, productNames, options.objective)}
             updatedAt={isNaN(generatedAt.getTime()) ? new Date() : generatedAt}
-            note={`Calculated for one minion: ${describeMinionSetup(options)}. Change the setup in the calculator below.`}
+            note={describeMinionSetup(options)}
         />
     )
 }

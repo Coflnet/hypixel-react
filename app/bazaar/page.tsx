@@ -34,7 +34,7 @@ export default async function Page() {
                     listName="Highest profit per hour Hypixel SkyBlock bazaar flips right now"
                     entries={summarizeBazaarFlips(flips)}
                     updatedAt={getLatestBazaarTimestamp(flips) ?? new Date()}
-                    note="Items flagged as possibly manipulated are left out of this summary."
+                    note="manipulated items excluded"
                 />
             </Container>
             <BottomBanner />

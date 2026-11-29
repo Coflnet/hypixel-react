@@ -30,7 +30,6 @@ export default async function Page() {
                     listName="Most profitable Hypixel SkyBlock Kat pet upgrade flips right now"
                     entries={summarizeKatFlips(flips as unknown as ApiKatFlip[])}
                     updatedAt={loadedAt}
-                    note="Profit is an estimate from current auction and bazaar prices."
                 />
             </Container>
             <BottomBanner />
