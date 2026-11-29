@@ -23,6 +23,8 @@ export default async function Page() {
                 <Search />
                 <h1>Kat Flips</h1>
                 <hr />
+                <KatFlips flips={flips} />
+                <ToolLandingSeo content={seoContent} />
                 <LiveDataSummary
                     title="Top Kat flips right now"
                     listName="Most profitable Hypixel SkyBlock Kat pet upgrade flips right now"
@@ -30,8 +32,6 @@ export default async function Page() {
                     updatedAt={loadedAt}
                     note="Profit is an estimate from current auction and bazaar prices."
                 />
-                <KatFlips flips={flips} />
-                <ToolLandingSeo content={seoContent} />
             </Container>
             <BottomBanner />
         </>

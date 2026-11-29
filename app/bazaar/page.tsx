@@ -25,6 +25,10 @@ export default async function Page() {
                 <NavBar />
                 <h1>Bazaar Flips</h1>
                 <hr />
+                <HydrationBoundary state={dehydrate(queryClient)}>
+                    <BazaarFlips />
+                </HydrationBoundary>
+                <ToolLandingSeo content={seoContent} />
                 <LiveDataSummary
                     title="Top bazaar flips right now"
                     listName="Highest profit per hour Hypixel SkyBlock bazaar flips right now"
@@ -32,10 +36,6 @@ export default async function Page() {
                     updatedAt={getLatestBazaarTimestamp(flips) ?? new Date()}
                     note="Items flagged as possibly manipulated are left out of this summary."
                 />
-                <HydrationBoundary state={dehydrate(queryClient)}>
-                    <BazaarFlips />
-                </HydrationBoundary>
-                <ToolLandingSeo content={seoContent} />
             </Container>
             <BottomBanner />
         </>

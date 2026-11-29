@@ -30,7 +30,7 @@ export function LiveDataSummary({ title, listName, entries, updatedAt, note }: P
         return null
     }
     return (
-        <section className="mb-3" data-cy="live-summary" aria-label={title}>
+        <section className="my-4" data-cy="live-summary" aria-label={title}>
             <h2 className="h5">{title}</h2>
             <ol className="mb-1">
                 {entries.map((entry, index) => (
