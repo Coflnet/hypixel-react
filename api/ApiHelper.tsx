@@ -5,6 +5,7 @@ import { getGoogleToken } from './NotificationApi'
 import { v4 as generateUUID } from 'uuid'
 import { atobUnicode } from '../utils/Base64Utils'
 import cacheUtils from '../utils/CacheUtils'
+import { toCraftCostItem } from '../utils/AuctionCraftCostUtils'
 import { getClientErrorLog, recordClientError } from '../utils/ClientErrorUtils'
 import { errorJsonReplacer, serializeError } from '../utils/ErrorDiagnostics'
 import { getFlipCustomizeSettings } from '../utils/FlipUtils'
@@ -14,6 +15,7 @@ import {
     parseAccountInfo,
     parseArchivedAuctions,
     parseAuction,
+    parseAuctionCraftCost,
     parseAuctionDetails,
     parseBazaarPrice,
     parseBazaarSnapshot,
@@ -1533,6 +1535,29 @@ export function initAPI(returnSSRResponse: boolean = false): API {
         })
     }
 
+    let getAuctionCraftCost = (auction: any): Promise<AuctionCraftCost> => {
+        return new Promise((resolve, reject) => {
+            httpApi.sendApiRequest(
+                {
+                    type: RequestType.GET_AUCTION_CRAFT_COST,
+                    customRequestURL: `${getApiEndpoint()}/${RequestType.GET_AUCTION_CRAFT_COST}`,
+                    // not part of the URL, but keeps simultaneous requests apart as their body is not compared
+                    data: auction.uuid,
+                    requestMethod: 'POST',
+                    requestHeader: {
+                        'Content-Type': 'application/json'
+                    },
+                    resolve: breakdown => resolve(parseAuctionCraftCost(breakdown)),
+                    reject: function (error) {
+                        apiErrorHandler(RequestType.GET_AUCTION_CRAFT_COST, error, auction.uuid)
+                        reject(error)
+                    }
+                },
+                JSON.stringify([toCraftCostItem(auction)])
+            )
+        })
+    }
+
     let getBestMinions = (options: MinionRankingOptions): Promise<MinionRankingResponse> => {
         let query = new URLSearchParams({
             offlineHours: options.offlineHours.toString(),
@@ -2396,6 +2421,7 @@ export function initAPI(returnSSRResponse: boolean = false): API {
         playerSearch,
         getProfitableCrafts,
         getCraftAcquisitionPlan,
+        getAuctionCraftCost,
         getBestMinions,
         getLowSupplyItems,
         sendFeedback,

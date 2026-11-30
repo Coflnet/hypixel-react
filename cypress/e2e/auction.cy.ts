@@ -33,4 +33,67 @@ describe('Auction page', () => {
         cy.get('.list-group>a').first().click()
         cy.location('pathname').should('eq', '/player/0ae0f0282ee846fea7b1606a9fdf5128')
     })
+
+    it('loads the craft cost and lists its parts', () => {
+        const hotPotatoBook = { itemTag: 'HOT_POTATO_BOOK', attribute: 'hpc', count: 1, price: 50 }
+        cy.intercept('POST', '**/api/mod/pricing/breakdown', [{
+            craftPrice: [
+                { itemTag: 'ASPECT_OF_THE_DRAGON', attribute: null, count: 1, price: 1000 },
+                hotPotatoBook,
+                hotPotatoBook,
+                { itemTag: 'FLAWLESS_SAPPHIRE_GEM', attribute: 'unlocked_slots', count: 4, price: 400 },
+                { itemTag: null, attribute: 'unlocked_slots', count: 1, price: 7 },
+                { itemTag: 'WITHER_BLOOD', attribute: null, count: 1, price: 0 },
+                { itemTag: '', attribute: null, count: 1, price: 0 }
+            ]
+        }]).as('craftCost')
+        cy.visit('/auction/11111111111141118111111111111111')
+        cy.contains('.badge', 'Reforge:').should('be.visible')
+        cy.contains('.badge', 'Craft Cost:').should('be.visible')
+        getRequestedItem().should(item => {
+            expect(item.tag).to.equal('ASPECT_OF_THE_DRAGON')
+            expect(item.enchantments).to.deep.equal({ sharpness: 5 })
+        })
+        // a price already includes its count, so the four gems add 400
+        cy.get('[data-testid="auction-craft-cost"]').within(() => {
+            cy.contains('button', /^1[.,]507 Coins \(incomplete\)$/).should('have.attr', 'aria-expanded', 'false').click()
+            cy.get('li').should('have.length', 5)
+            cy.contains('li', 'Wither Blood').should('contain', 'No price known')
+            cy.contains('li', '2x Hot Potato Book').should('contain', '100 Coins')
+            cy.contains('li', '4x Flawless Sapphire Gem').should('contain', '400 Coins')
+            cy.contains('li', 'Unlocked Slots').should('contain', '7 Coins').find('a').should('not.exist')
+            cy.contains('a', 'Aspect of the Dragon').should('have.attr', 'href', '/item/ASPECT_OF_THE_DRAGON')
+        })
+    })
+
+    it('requests the craft cost with the creation date, reforge and tier missing in the nbt data', () => {
+        cy.intercept('POST', '**/api/mod/pricing/breakdown', [{ craftPrice: [] }]).as('craftCost')
+        // only localhost is configured to use the production API, any other host uses its own /api
+        const origin = new URL(Cypress.config('baseUrl')!).origin.replace('localhost', '127.0.0.1')
+        cy.visit(`${origin}/auction/73137bc47df84d31a9d8b010078ada0f`)
+        cy.contains('.badge', 'Craft Cost:').should('be.visible')
+        getRequestedItem().its('extraAttributes').should('include', {
+            soul_durability: '11',
+            timestamp: Date.UTC(2022, 1, 23, 23, 28),
+            modifier: 'none',
+            tier: 'MYTHIC'
+        })
+        cy.get('@craftCost').its('request.url').should('equal', `${origin}/api/mod/pricing/breakdown`)
+    })
+
+    it('shows no craft cost total when the base item has no price', () => {
+        cy.intercept('POST', '**/api/mod/pricing/breakdown', [{
+            craftPrice: [
+                { itemTag: 'CAKE_SOUL', attribute: null, count: 1, price: 20000000000 },
+                { itemTag: 'HOT_POTATO_BOOK', attribute: 'hpc', count: 1, price: 50 }
+            ]
+        }])
+        cy.visit('/auction/73137bc47df84d31a9d8b010078ada0f')
+        cy.contains('.badge', 'Craft Cost:').should('be.visible')
+        cy.get('[data-testid="auction-craft-cost"]').should('contain', 'Not available').find('button').should('not.exist')
+    })
 })
+
+function getRequestedItem() {
+    return cy.wait('@craftCost').its('request.body').then(body => (typeof body === 'string' ? JSON.parse(body) : body)[0])
+}

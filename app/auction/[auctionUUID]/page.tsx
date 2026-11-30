@@ -104,6 +104,7 @@ export default async function Page(props) {
                     auctionDetails={auctionDetails}
                     unparsedAuctionDetails={getOriginalAuctionDetails()}
                     copyButtonValue="ingame"
+                    showCraftCost
                 />
             </Container>
             <BottomBanner />
