@@ -26,6 +26,49 @@ describe('Player page', () => {
         cy.location('pathname').should('eq', '/auction/c5ce8b40320b4b178e53cdfb746d8953')
     })
 
+    it('restores auctions after clearing an empty filter on the Bids tab', () => {
+        const token = `header.${btoa(JSON.stringify({ exp: 4102444800, email: 'cypress@example.com' }))}.signature`
+        const socketReplies = { loginWithToken: token, accountInfo: { mcId: player.split('/').pop() } }
+        cy.intercept('GET', '**/api/user/terms*', { required: false })
+        cy.intercept('POST', '**/api/premium/user/owns', {})
+        cy.intercept('GET', '**/api/filter/options*', [{ name: 'ultimate_duplex', options: ['1', '5'], type: 48, longType: 'NUMERICAL, RANGE' }])
+        cy.intercept('GET', `**/api${player}/auctions*`, request => {
+            request.reply(request.query.ultimate_duplex ? [] : data.playerAuctions)
+        })
+        cy.intercept('GET', `**/api${player}/bids*`, request => {
+            request.reply(request.query.ultimate_duplex ? [] : data.playerBids)
+        })
+        cy.visit(`${player}?ultimate_duplex=5-5`, {
+            onBeforeLoad(window) {
+                window.localStorage.setItem('googleId', token)
+                class Socket {
+                    static OPEN = 1
+                    readyState = Socket.OPEN
+                    onopen?: () => void
+                    onmessage?: (event: MessageEvent) => void
+                    constructor() {
+                        window.setTimeout(() => this.onopen?.(), 0)
+                    }
+                    send(value: string) {
+                        const { mId, type } = JSON.parse(value)
+                        const reply = { mId, type, data: JSON.stringify(socketReplies[type] ?? ''), maxAge: 0 }
+                        window.setTimeout(() => this.onmessage?.(new window.MessageEvent('message', { data: JSON.stringify(reply) })), 0)
+                    }
+                    close() {}
+                }
+                window.WebSocket = Socket as unknown as typeof WebSocket
+            }
+        })
+        cy.contains('No auctions found').should('be.visible')
+        cy.contains('Bids').click()
+        cy.contains('No bids found').should('be.visible')
+        cy.contains('button', 'Close').click()
+        cy.location('search').should('eq', '')
+        cy.contains('.list-group>button', 'Jingle Bells').should('be.visible')
+        cy.contains('Auctions').click()
+        cy.contains('.list-group>button', '[MAYOR] Technoblade').should('be.visible')
+    })
+
     it('loads an older bid on the next page', () => {
         cy.visit(player)
         cy.contains('Bids').click()

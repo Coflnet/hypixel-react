@@ -43,10 +43,7 @@ interface ListState {
     type: 'auctions' | 'bids'
 }
 
-// Boolean if the component is mounted. Set to false in useEffect cleanup function
-let mounted = true
-
-// States, to remember the positions in the list, after coming back
+// Remember unfiltered results and scroll positions when returning to a list.
 const listStates: ListState[] = []
 
 const FETCH_RESULT_SIZE = 10
@@ -56,15 +53,14 @@ const RATE_LIMIT_COOLDOWN_KEY = 'skyApi'
 function PlayerDetailsList(props: Props) {
     const [listElementsState, setListElements] = useState<(Auction | BidForList)[]>(props.auctions || [])
     let listElements = listElementsState
-    const [allElementsLoadedState, setAllElementsLoaded] = useState(props.auctions ? props.auctions.length < FETCH_RESULT_SIZE : false)
-    let allElementsLoaded = allElementsLoadedState
+    const [allElementsLoaded, setAllElementsLoaded] = useState(props.auctions ? props.auctions.length < FETCH_RESULT_SIZE : false)
     const [filteredItem, _setFilteredItem] = useState<Item>()
     const [filters, setFilters] = useState<FilterOptions[]>()
     const [itemFilterState, setItemFilter] = useState<ItemFilter>()
     let itemFilter = itemFilterState
     const [premiumRankState, setPremiumRank] = useState<PremiumType>()
     let premiumRank = premiumRankState
-    const isLoadingElements = useRef(false)
+    const activeRequest = useRef<symbol | null>(null)
     const [loadFailed, setLoadFailed] = useState(false)
     // the api limits per ip, so the cooldown is shared by the auction and bid lists and survives a tab switch
     const cooldown = useCooldown(RATE_LIMIT_COOLDOWN_KEY)
@@ -81,26 +77,23 @@ function PlayerDetailsList(props: Props) {
     }, [])
 
     useEffect(() => {
-        mounted = true
-
         const listState = getListState()
+        let restoreScroll: ReturnType<typeof setTimeout> | undefined
         if (listState !== undefined) {
             setListElements(listState.listElements)
             setAllElementsLoaded(listState.allElementsLoaded)
-            setTimeout(() => {
-                if (!mounted) {
-                    return
-                }
+            restoreScroll = setTimeout(() => {
                 window.scrollTo({
                     left: 0,
-                    top: listState!.yOffset,
+                    top: listState.yOffset,
                     behavior: 'instant'
                 })
             }, 100)
         }
 
         return () => {
-            mounted = false
+            activeRequest.current = null
+            clearTimeout(restoreScroll)
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [props.player.uuid])
@@ -151,17 +144,18 @@ function PlayerDetailsList(props: Props) {
 
     const onListElementClick = () => {
         const listState = getListState()
-        if (listState) {
+        if (listState?.listElements === listElements) {
             listState.yOffset = window.pageYOffset
         }
     }
 
     const loadNewElements = (reset?: boolean): void => {
-        if (isLoadingElements.current && !reset) {
+        if (activeRequest.current && !reset) {
             return
         }
         // every request during the cooldown is rejected again and counts towards the api's scraping detection
         if (cooldown.isActive()) {
+            activeRequest.current = null
             setRateLimited(true)
             return
         }
@@ -171,21 +165,19 @@ function PlayerDetailsList(props: Props) {
             filter['tag'] = filteredItemRef.current.tag
         }
 
-        isLoadingElements.current = true
+        const request = Symbol()
+        activeRequest.current = request
         setLoadFailed(false)
         setRateLimited(false)
         props
             .loadingDataFunction(props.player.uuid, reset ? 0 : Math.ceil(listElements.length / FETCH_RESULT_SIZE), filter)
             .then(newListElements => {
-                isLoadingElements.current = false
-                if (!mounted) {
+                if (activeRequest.current !== request) {
                     return
                 }
-
-                if (newListElements.length === 0) {
-                    allElementsLoaded = true
-                    setAllElementsLoaded(true)
-                }
+                activeRequest.current = null
+                const reachedEnd = newListElements.length === 0
+                setAllElementsLoaded(reachedEnd)
 
                 listElements = reset ? newListElements : listElements.concat(newListElements)
 
@@ -193,7 +185,9 @@ function PlayerDetailsList(props: Props) {
                     auction.item.iconUrl = api.getItemImageUrl(auction.item)
                 })
                 setListElements(listElements)
-                updateListState()
+                if (Object.keys(filter).length === 0) {
+                    updateListState(reachedEnd)
+                }
 
                 if (listElements.length < FETCH_RESULT_SIZE && newListElements.length !== 0) {
                     loadNewElements()
@@ -201,14 +195,14 @@ function PlayerDetailsList(props: Props) {
             })
             // the api helper already reported the error; keep the list open so the page can be retried
             .catch(error => {
-                isLoadingElements.current = false
                 // recorded even after an unmount, the next list must not send a request during the cooldown either
                 if (isRateLimitError(error)) {
                     cooldown.start(error.retryAfterSeconds ?? 0)
                 }
-                if (!mounted) {
+                if (activeRequest.current !== request) {
                     return
                 }
+                activeRequest.current = null
                 setLoadFailed(true)
                 setRateLimited(isRateLimitError(error))
             })
@@ -276,10 +270,10 @@ function PlayerDetailsList(props: Props) {
         ) : undefined
     }
 
-    const updateListState = () => {
+    const updateListState = (reachedEnd: boolean) => {
         const listState = getListState()
         if (listState) {
-            listState.allElementsLoaded = allElementsLoaded
+            listState.allElementsLoaded = reachedEnd
             listState.listElements = listElements
         } else {
             listStates.push({
@@ -287,7 +281,7 @@ function PlayerDetailsList(props: Props) {
                 listElements: listElements,
                 playerUUID: props.player.uuid,
                 yOffset: window.pageYOffset,
-                allElementsLoaded: allElementsLoaded
+                allElementsLoaded: reachedEnd
             })
         }
     }
