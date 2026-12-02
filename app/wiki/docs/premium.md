@@ -42,7 +42,7 @@ SkyCofl offers several premium tiers to enhance your SkyBlock experience and sup
 - Flipper delay: below 0 seconds on average, because flips that mod users find before the API lists them reach Premium+ first
 - Gets every flip before the other tiers, including pre-API flips that mod users find before the auction shows up in the Hypixel API. During an auction's bed (its first 20 seconds) pre-API flips go only to users with Pre-API hours; Premium+ gets them when the bed ends, Premium about 1 second later, and each lower tier about 0.5 seconds after the one above
 - All premium features
-- Full auction archive access
+- Auction archive search over the last 1,500 days (about 4 years)
 - Flip replay system
 - **Bazaar data export** — data since 12 March 2020, 20-second resolution for last 2 weeks, 5-minute resolution for older data (5 cost units per 5 minutes; full order book = 3 units, standard = 1 unit)
 - **Auction archive export** — CSV export via queued job system (max 4 queued), data since November 2019

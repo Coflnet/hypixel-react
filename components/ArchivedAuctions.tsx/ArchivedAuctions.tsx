@@ -160,8 +160,8 @@ const ArchivedAuctionsList = (props: Props) => {
             <div>
                 <div>
                     <p>
-                        To see archived auctions, you need to sign in with Google and have Premium (last {PREMIUM_ARCHIVE_DAYS} days) or Premium+ (full
-                        history).
+                        To see archived auctions, you need to sign in with Google and have Premium (last {PREMIUM_ARCHIVE_DAYS} days) or Premium+ (up to 1,500
+                        days).
                     </p>
                 </div>
                 <div style={{ display: 'flex', gap: 10 }}>
@@ -247,7 +247,8 @@ const ArchivedAuctionsList = (props: Props) => {
             </h3>
             {minDate ? (
                 <p>
-                    Premium includes the last {PREMIUM_ARCHIVE_DAYS} days. <Link href={'/premium?tier=premium_plus'}>Premium+</Link> gets the full history.
+                    Premium includes the last {PREMIUM_ARCHIVE_DAYS} days. <Link href={'/premium?tier=premium_plus'}>Premium+</Link> searches up to 1,500 days
+                    (about 4 years).
                 </p>
             ) : null}
             <div className={styles.datepickerContainer}>

@@ -42,6 +42,11 @@ export function buildArchiveFilter(filter: ItemFilter | undefined, from: Date, t
     return result
 }
 
+/** False when no time is left between EndAfter and EndBefore, for example once the whole range is older than Premium's limit; the export worker rejects such a job */
+export function hasArchiveRange(filter: ItemFilter): boolean {
+    return Number(filter['EndBefore']) > Number(filter['EndAfter'])
+}
+
 function toUnixSeconds(date: Date): string {
     return Math.floor(date.getTime() / 1000).toString()
 }

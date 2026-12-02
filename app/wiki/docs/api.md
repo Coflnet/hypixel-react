@@ -538,8 +538,8 @@ Premium+ users should still send a valid `Authorization: Bearer` token. That tok
 ### Auction Archive Rate Limits
 | Endpoint | Rate Limit | Tier Required |
 |----------|-----------|---------------|
-| `/auctions/tag/{tag}/archive/overview` | 2-second delay per request | Premium (last 30 days), Premium+ (full history) |
-| `/auctions/tag/{tag}/archive/export` | Max 4 queued jobs | Premium (last 30 days), Premium+ (full history) |
+| `/auctions/tag/{tag}/archive/overview` | 2-second delay per request | Premium (last 30 days), Premium+ (last 1,500 days) |
+| `/auctions/tag/{tag}/archive/export` | Max 4 queued jobs | Premium (last 30 days), Premium+ (no 30-day limit) |
 | `/auctions/tag/{tag}/recent/overview` | General API limits | Free |
 | `/auctions/tag/{tag}/active/overview` | General API limits | Free |
 

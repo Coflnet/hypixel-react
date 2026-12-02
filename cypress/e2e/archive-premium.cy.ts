@@ -128,8 +128,30 @@ describe('Item archive access', () => {
         cy.wait('@export').then(({ request }) => {
             const { filters } = typeof request.body === 'string' ? JSON.parse(request.body) : request.body
             expect(Number(filters.EndAfter)).to.be.at.least(now / 1000 - 30 * daySeconds)
-            expect(Number(filters.EndBefore)).to.be.at.least(Number(filters.EndAfter))
+            expect(Number(filters.EndBefore)).to.be.above(Number(filters.EndAfter))
         })
+    })
+
+    it('refuses a Premium export once the whole selected range is older than 30 days', () => {
+        const exports: unknown[] = []
+        cy.intercept('POST', '**/api/auctions/tag/GYROKINETIC_WAND/archive/export', request => {
+            exports.push(request.body)
+            request.reply({ statusCode: 200 })
+        })
+        visitArchive('premium')
+        cy.contains('button', 'Export Data').click()
+        cy.get('input[placeholder^="Discord Webhook Url"]').type(webhookUrl)
+        cy.contains('button', 'Start Export').click()
+        // the selected range ends now, so 31 days later all of it is older than the limit
+        cy.window().then(window => {
+            const now = Date.now() + 31 * daySeconds * 1000
+            ;(window as any).Date.now = () => now
+        })
+        cy.contains('button', 'Confirm').click()
+        cy.contains('The selected dates are invalid').should('be.visible')
+        cy.contains('button', 'Confirm').should('be.visible').and('be.enabled')
+        cy.wait(500)
+        cy.then(() => expect(exports).to.have.length(0))
     })
 
     it('lets Premium open search page 10 but not page 11', () => {
@@ -145,7 +167,7 @@ describe('Item archive access', () => {
         cy.then(() => expect(Math.max(...pages)).to.equal(10))
     })
 
-    it('keeps the full history and unlimited pages for Premium+', () => {
+    it('searches beyond 30 days and opens unlimited pages for Premium+', () => {
         const pages: number[] = []
         stubSearch(pages)
         visitArchive('premium_plus')
@@ -159,7 +181,7 @@ describe('Item archive access', () => {
 
     it('keeps the archive locked below Premium', () => {
         visitArchive('starter_premium')
-        cy.contains('have Premium (last 30 days) or Premium+ (full history)').should('be.visible')
+        cy.contains('have Premium (last 30 days) or Premium+ (up to 1,500 days)').should('be.visible')
         cy.contains('button', 'Export Data').should('not.exist')
     })
 
