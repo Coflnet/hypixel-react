@@ -215,40 +215,6 @@ export function parseAuctionDetails(auctionDetails: any): AuctionDetails {
     }
 }
 
-// the API answers with 0 or a 20b placeholder if it knows no price, ingame everything from 10b is shown as unavailable
-const UNAVAILABLE_BASE_PRICE = 10_000_000_000
-
-export function parseAuctionCraftCost(breakdown: any): AuctionCraftCost {
-    const rawParts: any[] = breakdown?.[0]?.craftPrice || []
-    const basePrice = rawParts[0]?.price || 0
-    const isAvailable = basePrice > 0 && basePrice < UNAVAILABLE_BASE_PRICE
-    const parts = mergeCraftCostParts(rawParts)
-
-    return {
-        total: isAvailable ? parts.reduce((sum, part) => sum + part.price, 0) : undefined,
-        parts,
-        loadedAt: new Date()
-    }
-}
-
-// The API lists e.g. every applied hot potato book on its own. The price of an entry already includes its count.
-function mergeCraftCostParts(rawParts: any[]): AuctionCraftCostPart[] {
-    const merged = new Map<string, AuctionCraftCostPart>()
-    rawParts
-        .filter(part => part.itemTag || part.price > 0)
-        .forEach(part => {
-            const key = part.itemTag || part.attribute
-            const existing = merged.get(key)
-            if (existing) {
-                existing.count += part.count
-                existing.price += part.price
-            } else {
-                merged.set(key, { itemTag: part.itemTag || undefined, name: convertTagToName(key), count: part.count, price: part.price })
-            }
-        })
-    return Array.from(merged.values())
-}
-
 export function parseSubscriptionTypes(typeInNumeric: number): SubscriptionType[] {
     let keys = Object.keys(SubscriptionType)
     let subTypes: SubscriptionType[] = []

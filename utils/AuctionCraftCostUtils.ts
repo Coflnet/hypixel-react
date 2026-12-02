@@ -1,5 +1,29 @@
-import type { ItemRepresent } from '../api/_generated/skyApi.schemas'
+import { postApiModPricingBreakdown } from '../api/_generated/skyApi'
+import type { CraftPrice, ItemRepresent, PricingBreakdwon } from '../api/_generated/skyApi.schemas'
+import { convertTagToName } from './Formatter'
 import { parseDate } from './Parser/APIResponseParser'
+
+export interface AuctionCraftCostPart {
+    itemTag?: string
+    name: string
+    count: number
+    price: number
+}
+
+export interface AuctionCraftCost {
+    /** Cost of a single item; undefined if the base item has no known price */
+    total?: number
+    parts: AuctionCraftCostPart[]
+}
+
+// the API answers with 0 or a 20b placeholder if it knows no price, ingame everything from 10b is shown as unavailable
+const UNAVAILABLE_BASE_PRICE = 10_000_000_000
+
+export async function loadAuctionCraftCost(auction: any): Promise<AuctionCraftCost> {
+    const response = await postApiModPricingBreakdown([toCraftCostItem(auction)])
+    if (response.status !== 200 || !Array.isArray(response.data)) throw new Error('Could not load the craft cost')
+    return parseAuctionCraftCost(response.data)
+}
 
 /**
  * Converts an auction, as returned by the API, to the item format of the pricing breakdown.
@@ -8,7 +32,7 @@ import { parseDate } from './Parser/APIResponseParser'
  * - modifier: the reforge, only recognized in lower case
  * - tier: selects the price of pets
  */
-export function toCraftCostItem(auction: any): ItemRepresent {
+function toCraftCostItem(auction: any): ItemRepresent {
     return {
         tag: auction.tag,
         itemName: auction.itemName,
@@ -21,4 +45,34 @@ export function toCraftCostItem(auction: any): ItemRepresent {
             tier: auction.tier
         }
     }
+}
+
+function parseAuctionCraftCost(breakdown: PricingBreakdwon[]): AuctionCraftCost {
+    const rawParts = breakdown[0]?.craftPrice || []
+    const basePrice = rawParts[0]?.price || 0
+    const isAvailable = basePrice > 0 && basePrice < UNAVAILABLE_BASE_PRICE
+    const parts = mergeCraftCostParts(rawParts)
+
+    return {
+        total: isAvailable ? parts.reduce((sum, part) => sum + part.price, 0) : undefined,
+        parts
+    }
+}
+
+// The API lists e.g. every applied hot potato book on its own. The price of an entry already includes its count.
+function mergeCraftCostParts(rawParts: CraftPrice[]): AuctionCraftCostPart[] {
+    const merged = new Map<string, AuctionCraftCostPart>()
+    rawParts
+        .filter(part => part.itemTag || part.price > 0)
+        .forEach(part => {
+            const key = (part.itemTag || part.attribute) as string
+            const existing = merged.get(key)
+            if (existing) {
+                existing.count += part.count
+                existing.price += part.price
+            } else {
+                merged.set(key, { itemTag: part.itemTag || undefined, name: convertTagToName(key), count: part.count, price: part.price })
+            }
+        })
+    return Array.from(merged.values())
 }

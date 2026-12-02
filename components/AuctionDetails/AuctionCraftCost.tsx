@@ -1,9 +1,10 @@
 'use client'
 import Link from 'next/link'
-import { useEffect, useId, useState } from 'react'
+import { useId, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Badge, Button } from 'react-bootstrap'
 import { ArrowDropDown as ArrowDownIcon, ArrowRight as ArrowRightIcon } from '@mui/icons-material'
-import api from '../../api/ApiHelper'
+import { AuctionCraftCostPart, loadAuctionCraftCost } from '../../utils/AuctionCraftCostUtils'
 import { formatDateAndTime } from '../../utils/DateFormatUtils'
 import Number from '../Number/Number'
 import styles from './AuctionDetails.module.css'
@@ -14,25 +15,12 @@ interface Props {
 }
 
 export function AuctionCraftCost({ auction }: Props) {
-    const [craftCost, setCraftCost] = useState<AuctionCraftCost>()
-    const [hasFailed, setHasFailed] = useState(false)
+    const { data: craftCost, isError, dataUpdatedAt } = useAuctionCraftCost(auction)
     const [isExpanded, setIsExpanded] = useState(false)
     const listId = useId()
 
-    useEffect(() => {
-        let isCurrent = true
-        setCraftCost(undefined)
-        setHasFailed(false)
-        api.getAuctionCraftCost(auction)
-            .then(result => isCurrent && setCraftCost(result))
-            .catch(() => isCurrent && setHasFailed(true))
-        return () => {
-            isCurrent = false
-        }
-    }, [auction.uuid])
-
     function getSummary() {
-        if (hasFailed) return <span>Could not be loaded</span>
+        if (isError) return <span>Could not be loaded</span>
         if (!craftCost) return <span>Loading...</span>
         if (craftCost.total === undefined) return <span>Not available</span>
         const isIncomplete = craftCost.parts.some(part => part.price <= 0)
@@ -72,12 +60,24 @@ export function AuctionCraftCost({ auction }: Props) {
                         ))}
                     </ul>
                     <small>
-                        Prices from {formatDateAndTime(craftCost.loadedAt, true)}. The base item uses the cheaper of crafting and buying it.
+                        Prices from {formatDateAndTime(new Date(dataUpdatedAt), true)}. The base item uses the cheaper of crafting and buying it.
                     </small>
                 </div>
             ) : null}
         </div>
     )
+}
+
+/** Loads the craft cost once per auction and page view, without retries or refetching on focus */
+function useAuctionCraftCost(auction: any) {
+    return useQuery({
+        queryKey: ['auctionCraftCost', auction.uuid],
+        queryFn: () => loadAuctionCraftCost(auction),
+        staleTime: 0,
+        retry: false,
+        refetchOnWindowFocus: false,
+        refetchOnReconnect: false
+    })
 }
 
 function CraftCostPartName({ part }: { part: AuctionCraftCostPart }) {

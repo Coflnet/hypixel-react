@@ -99,20 +99,6 @@ interface AuctionDetails {
     uuid: string
 }
 
-interface AuctionCraftCostPart {
-    itemTag?: string
-    name: string
-    count: number
-    price: number
-}
-
-interface AuctionCraftCost {
-    /** Cost of a single item; undefined if the base item has no known price */
-    total?: number
-    parts: AuctionCraftCostPart[]
-    loadedAt: Date
-}
-
 interface Auction {
     uuid: string
     highestBid: number
@@ -384,7 +370,6 @@ interface API {
     sendFeedback(feedbackKey: string, feedback: any): Promise<void>
     getProfitableCrafts(): Promise<ProfitableCraft[]>
     getCraftAcquisitionPlan(itemTag: string, quantity?: number, forceCraft?: boolean): Promise<CraftAcquisitionPlan>
-    getAuctionCraftCost(auction: any): Promise<AuctionCraftCost>
     getBestMinions(options: MinionRankingOptions): Promise<MinionRankingResponse>
     getLowSupplyItems(): Promise<LowSupplyItem[]>
     sendFeedback(feedbackKey: string, feedback: any): Promise<void>
