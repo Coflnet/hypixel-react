@@ -12,6 +12,8 @@ interface Props {
     itemTag: string
     show: boolean
     filter: ItemFilter
+    /** Builds the filter when the export starts, as the allowed dates move on while the dialog is open */
+    getRequestFilter: () => ItemFilter
     onShowChange: (show: boolean) => void
 }
 
@@ -43,11 +45,14 @@ function ExportArchivedData(props: Props) {
         }
 
         setIsExportRunning(true)
-        api.exportArchivedAuctionsData(props.itemTag, props.filter, discordWebhookUrl, flags)
+        api.exportArchivedAuctionsData(props.itemTag, props.getRequestFilter(), discordWebhookUrl, flags)
             .then(() => {
                 setShowConfirmDialog(false)
                 setShowModal(false)
                 props.onShowChange(false)
+            })
+            .catch(() => {
+                // the api helper already shows the error, keep the dialog open to try again
             })
             .finally(() => {
                 setIsExportRunning(false)

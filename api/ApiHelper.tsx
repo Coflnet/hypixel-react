@@ -70,7 +70,8 @@ import { USER_CHANGED_SLUG, websocketHelper } from './WebsocketHelper'
 import { canUseClipBoard, writeToClipboard } from '../utils/ClipboardUtils'
 import properties from '../properties'
 import { getCurrentCoflCoins } from '../utils/CoflCoinsUtils'
-import { getGeneratedApiMessage, isRateLimitError, unwrapGeneratedApiArrayResponse, unwrapGeneratedApiPlayerNameResponse } from '../utils/GeneratedApiResponseUtils'
+import { ARCHIVE_ERROR_MESSAGES } from '../utils/ArchiveUtils'
+import { assertGeneratedApiSuccess, getGeneratedApiMessage, isRateLimitError, unwrapGeneratedApiArrayResponse, unwrapGeneratedApiPlayerNameResponse } from '../utils/GeneratedApiResponseUtils'
 import {
     getApiSearchSearchVal,
     getApiItemItemTagDetails,
@@ -2207,6 +2208,7 @@ export function initAPI(returnSSRResponse: boolean = false): API {
 
             getApiAuctionsTagItemTagArchiveOverview(itemTag, params, googleTokenHeaders(googleId))
                 .then(response => {
+                    assertGeneratedApiSuccess(response, 'The archived auctions could not be loaded.', ARCHIVE_ERROR_MESSAGES)
                     resolve(parseArchivedAuctions(response.data))
                 })
                 .catch(error => {
@@ -2234,7 +2236,8 @@ export function initAPI(returnSSRResponse: boolean = false): API {
                 } as any,
                 googleTokenHeaders(googleId)
             )
-                .then(() => {
+                .then(response => {
+                    assertGeneratedApiSuccess(response, 'The export could not be started.', ARCHIVE_ERROR_MESSAGES)
                     resolve()
                 })
                 .catch(error => {

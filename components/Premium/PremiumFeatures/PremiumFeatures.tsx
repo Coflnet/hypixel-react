@@ -344,14 +344,14 @@ function PremiumFeatures() {
                         </td>
                         {xIconElement}
                         {xIconElement}
-                        {xIconElement}
+                        <td className={styles.premiumProductColumn}>30 days</td>
                         {checkIconElement}
                     </tr>
                     <tr>
                         <td className={styles.featureColumn}>CSV file exports</td>
                         {xIconElement}
                         {xIconElement}
-                        {xIconElement}
+                        <td className={styles.premiumProductColumn}>30 days</td>
                         {checkIconElement}
                     </tr>
                     <tr>
