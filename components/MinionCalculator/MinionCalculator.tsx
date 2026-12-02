@@ -5,10 +5,15 @@ import { useRouter } from 'next/navigation'
 import { FormEvent, useState } from 'react'
 import { Alert, Badge, Button, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
 import api from '../../api/ApiHelper'
+import { formatDateAndTime } from '../../utils/DateFormatUtils'
+import { useIsMounted } from '../../utils/Hooks'
+import { getMinionProductName, getUnnamedTags, ItemNames } from '../../utils/MinionSummary'
+import { fetchItemNames } from './minionProductNames'
 
 interface Props {
     initialRanking: MinionRankingResponse
     initialOptions: MinionRankingOptions
+    initialProductNames?: ItemNames
 }
 
 const presets: { label: string; description: string; options: Partial<MinionRankingOptions> }[] = [
@@ -27,7 +32,11 @@ function toSearchParams(options: MinionRankingOptions) {
     return params
 }
 
-export function MinionCalculator({ initialRanking, initialOptions }: Props) {
+function getProductLabel(tag: string | undefined, names: ItemNames) {
+    return tag ? getMinionProductName(tag, names) : 'Price'
+}
+
+export function MinionCalculator({ initialRanking, initialOptions, initialProductNames = {} }: Props) {
     const router = useRouter()
     const [options, setOptions] = useState(initialOptions)
     const [offlineHoursInput, setOfflineHoursInput] = useState(String(initialOptions.offlineHours))
@@ -37,6 +46,17 @@ export function MinionCalculator({ initialRanking, initialOptions }: Props) {
     const [ranking, setRanking] = useState(initialRanking)
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState(false)
+    const [fetchedProductNames, setFetchedProductNames] = useState<ItemNames>({})
+    // merged at render, so names a refreshed server render passes in are not dropped
+    const productNames = { ...initialProductNames, ...fetchedProductNames }
+    const isMounted = useIsMounted()
+
+    async function loadMissingProductNames(nextRanking: MinionRankingResponse) {
+        const names = await fetchItemNames(getUnnamedTags(nextRanking.minions, productNames))
+        if (Object.keys(names).length > 0) {
+            setFetchedProductNames(current => ({ ...current, ...names }))
+        }
+    }
 
     async function calculate(nextOptions: MinionRankingOptions) {
         nextOptions = {
@@ -57,6 +77,7 @@ export function MinionCalculator({ initialRanking, initialOptions }: Props) {
         try {
             const nextRanking = await api.getBestMinions(nextOptions)
             setRanking(nextRanking)
+            loadMissingProductNames(nextRanking)
         } catch {
             setRanking({ minions: [], generatedAt: '' })
             setError(true)
@@ -201,7 +222,9 @@ export function MinionCalculator({ initialRanking, initialOptions }: Props) {
             </Form>
 
             {error ? <Alert variant="danger">The ranking could not be loaded. Change an input or try again shortly.</Alert> : null}
-            {ranking.generatedAt ? <p className="text-body-secondary">Prices read {new Date(ranking.generatedAt).toLocaleString()}.</p> : null}
+            {ranking.generatedAt ? (
+                <p className="text-body-secondary">Prices read {formatDateAndTime(new Date(ranking.generatedAt), isMounted)}.</p>
+            ) : null}
 
             <Table responsive striped hover className="align-middle">
                 <thead>
@@ -243,7 +266,7 @@ export function MinionCalculator({ initialRanking, initialOptions }: Props) {
                                 {minion.itemPages?.map((itemPage, itemIndex) => (
                                     <span key={itemPage}>
                                         {itemIndex ? ', ' : ''}
-                                        <Link href={itemPage}>{minion.productTags?.[itemIndex] ?? 'Price'}</Link>
+                                        <Link href={itemPage}>{getProductLabel(minion.productTags?.[itemIndex], productNames)}</Link>
                                     </span>
                                 ))}
                                 {minion.missingRequirements?.length ? (

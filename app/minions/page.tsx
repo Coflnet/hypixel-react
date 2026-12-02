@@ -2,6 +2,9 @@ import { Container } from 'react-bootstrap'
 import { initAPI } from '../../api/ApiHelper'
 import { BottomBanner } from '../../components/BottomBanner/BottomBanner'
 import { MinionCalculator } from '../../components/MinionCalculator/MinionCalculator'
+import { fetchItemNamesForServer } from '../../components/MinionCalculator/minionProductNames'
+import { LiveDataSummary } from '../../components/LiveDataSummary/LiveDataSummary'
+import { collectProductTags, describeMinionSetup, ItemNames, summarizeMinions } from '../../utils/MinionSummary'
 import Search from '../../components/Search/Search'
 import { ToolLandingSeo } from '../../components/Seo/ToolLandingSeo'
 import { toolLandingSeoContent } from '../../components/Seo/toolLandingSeoContent'
@@ -57,6 +60,7 @@ function parseOptions(params: MinionSearchParams): MinionRankingOptions {
 export default async function Page({ searchParams }: { searchParams: Promise<MinionSearchParams> }) {
     const options = parseOptions(await searchParams)
     const ranking = await initAPI(true).getBestMinions(options)
+    const productNames = await fetchItemNamesForServer(collectProductTags(ranking.minions))
 
     return (
         <>
@@ -65,11 +69,26 @@ export default async function Page({ searchParams }: { searchParams: Promise<Min
                 <h1>Hypixel SkyBlock Minion Calculator</h1>
                 <p className="lead">Find the best minion for the time you actually leave it running.</p>
                 <hr />
-                <MinionCalculator initialRanking={ranking} initialOptions={options} />
+                <MinionSummary ranking={ranking} options={options} productNames={productNames} />
+                <MinionCalculator initialRanking={ranking} initialOptions={options} initialProductNames={productNames} />
                 <ToolLandingSeo content={seoContent} />
             </Container>
             <BottomBanner />
         </>
+    )
+}
+
+function MinionSummary({ ranking, options, productNames }: { ranking: MinionRankingResponse; options: MinionRankingOptions; productNames: ItemNames }) {
+    const generatedAt = new Date(ranking.generatedAt)
+    const title = options.objective === 'experience' ? 'Best minions for skill XP per day right now' : 'Best minions for coins per day right now'
+    return (
+        <LiveDataSummary
+            title={title}
+            listName={`Hypixel SkyBlock ${title.charAt(0).toLowerCase()}${title.slice(1)}`}
+            entries={summarizeMinions(ranking.minions, productNames, options.objective)}
+            updatedAt={isNaN(generatedAt.getTime()) ? new Date() : generatedAt}
+            note={describeMinionSetup(options)}
+        />
     )
 }
 

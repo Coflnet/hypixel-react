@@ -30,7 +30,8 @@ describe('Profitable craft page', () => {
         })
 
         cy.contains('The top 3 crafts can only be seen with starter premium or better').should('be.visible')
-        cy.contains('You Cheated the').should('be.visible')
+        // the blur covers the real top craft, so the server HTML keeps its numbers
+        cy.get('.blur').first().should('contain.text', 'Four-eyed Fish').and('not.contain.text', 'Cheated')
         cy.contains('.tooltipWrapper .list-group-item', 'Winter Water Orb').click()
         cy.wait('@plan')
         cy.contains('Loading the live acquisition plan').should('not.exist')

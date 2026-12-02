@@ -117,25 +117,6 @@ export function BazaarFlips() {
         return nameMatch && profitMatch
     }
 
-    function censoredItemGenerator(flip: SpreadFlip): SpreadFlip {
-        return {
-            ...flip,
-            itemName: 'You cheated the blur ☺',
-            flip: {
-                buyPrice: 12345,
-                sellPrice: 69420,
-                profitPerHour: -100000,
-                volume: -1,
-                itemTag: 'BARRIER',
-                estimatedBuyFillSeconds: 0,
-                estimatedSellFillSeconds: 0,
-                estimatedFees: 0,
-                timestamp: '',
-                medianBuyPrice: 0
-            }
-        }
-    }
-
     return (
         <>
             <details>
@@ -197,7 +178,6 @@ export function BazaarFlips() {
                     renderFlipContentAction={renderFlipContent}
                     filterFunction={filterFunction}
                     getItemKeyAction={flip => flip.itemName || ''}
-                    censoredItemGenerator={censoredItemGenerator}
                     premiumMessage="The top 3 flips can only be seen with starter premium or better"
                     clickMessage="Click on a flip for further details"
                 />

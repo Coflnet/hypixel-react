@@ -124,29 +124,6 @@ export function NpcFlips() {
         return nameMatch && profitMatch
     }
 
-    function censoredItemGenerator(flip: ReverseNpcFlip): ReverseNpcFlip {
-        return {
-            ...flip,
-            itemId: 'BARRIER',
-            itemName: '§6You cheated the blur ☺',
-            npcName: 'Hidden NPC',
-            npcBuyPrice: 42,
-            sellPrice: 69,
-            profit: 27,
-            profitMargin: 64.3,
-            costs: [
-                {
-                    itemName: 'Coins',
-                    itemTag: 'SKYBLOCK_COIN',
-                    price: 42,
-                    amount: 1
-                }
-            ],
-            volume: 123123,
-            lastUpdated: new Date().toISOString()
-        }
-    }
-
     // Wrapper function for rendering with tooltip/modal
     function customItemWrapper(flip: ReverseNpcFlip, blur: boolean, key: string, content: React.ReactNode, flipCardClass: string) {
         if (blur) {
@@ -236,7 +213,6 @@ export function NpcFlips() {
                     renderFlipContentAction={renderFlipContent}
                     filterFunction={filterFunction}
                     getItemKeyAction={flip => flip.itemId || ''}
-                    censoredItemGenerator={censoredItemGenerator}
                     premiumMessage="The top 3 flips can only be seen with starter premium or better"
                     clickMessage="Click on a flip for further details"
                     showColumns={true}

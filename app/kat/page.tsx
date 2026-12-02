@@ -6,12 +6,17 @@ import { getHeadMetadata, getCanonicalUrl } from '../../utils/SSRUtils'
 import { BottomBanner } from '../../components/BottomBanner/BottomBanner'
 import { ToolLandingSeo } from '../../components/Seo/ToolLandingSeo'
 import { toolLandingSeoContent } from '../../components/Seo/toolLandingSeoContent'
+import { LiveDataSummary } from '../../components/LiveDataSummary/LiveDataSummary'
+import { summarizeKatFlips } from '../../utils/LiveDataSummary'
+import type { KatFlip as ApiKatFlip } from '../../api/_generated/skyApi.schemas'
 
 const seoContent = toolLandingSeoContent.kat
 
 export default async function Page() {
     const api = initAPI(true)
-    const flips = await api.getKatFlips()
+    const response = await api.getKatFlips()
+    const flips = Array.isArray(response) ? response : []
+    const loadedAt = new Date()
     return (
         <>
             <Container>
@@ -20,6 +25,12 @@ export default async function Page() {
                 <hr />
                 <KatFlips flips={flips} />
                 <ToolLandingSeo content={seoContent} />
+                <LiveDataSummary
+                    title="Top Kat flips right now"
+                    listName="Most profitable Hypixel SkyBlock Kat pet upgrade flips right now"
+                    entries={summarizeKatFlips(flips as unknown as ApiKatFlip[])}
+                    updatedAt={loadedAt}
+                />
             </Container>
             <BottomBanner />
         </>

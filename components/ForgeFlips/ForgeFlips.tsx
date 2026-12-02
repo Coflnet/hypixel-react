@@ -235,23 +235,6 @@ function hasNoWaitInputs(flip: ForgeFlip, forgeTags: Set<string>) {
     )
 }
 
-function censoredFlip(): ForgeFlip {
-    return {
-        duration: 60,
-        profitPerHour: 123456,
-        requiredHotMLevel: 9,
-        craftData: {
-            itemId: 'SECRET_FORGE_FLIP',
-            sellPrice: 1_000_000,
-            craftCost: 500_000,
-            buyOrderCraftCost: 500_000,
-            volume: 999,
-            median: 900_000,
-            lastUpdated: new Date().toISOString()
-        }
-    }
-}
-
 export function ForgeFlips() {
     const [loadSubcrafts, setLoadSubcrafts] = useState(false)
     const [noWaitOnly, setNoWaitOnly] = useState(false)
@@ -350,7 +333,6 @@ export function ForgeFlips() {
                     renderFlipContentAction={renderForgeFlip}
                     filterFunction={forgeFilterFunction}
                     getItemKeyAction={flip => flip.craftData?.itemId ?? `forge-${flip.duration}-${flip.requiredHotMLevel}`}
-                    censoredItemGenerator={censoredFlip}
                     premiumMessage="The top 3 flips can only be seen with starter premium or better"
                     clickMessage="Select a forge flip to see its inputs and the cheapest way to source them"
                     showColumns

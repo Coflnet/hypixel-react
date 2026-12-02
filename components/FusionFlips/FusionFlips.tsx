@@ -197,20 +197,6 @@ export function FusionFlips() {
         return nameMatch && profitMatch
     }
 
-    function censoredItemGenerator(): FuseFlip {
-        return {
-            inputCost: 42,
-            outputCount: 69,
-            outputValue: 123123,
-            volume: 123123,
-            inputVolume: 0,
-            inputs: null,
-            output: null,
-            steps: null,
-            depth: 1
-        }
-    }
-
     return (
         <>
             <p>
@@ -283,7 +269,6 @@ export function FusionFlips() {
                     filterFunction={filterFunction}
                     getItemKeyAction={flip => flip.output || `${JSON.stringify(flip)}`}
                     getFlipLink={flip => (flip.output ? `https://sky.coflnet.com/item/${flip.output}` : undefined)}
-                    censoredItemGenerator={censoredItemGenerator}
                     premiumMessage={showMultiStep ? "Multi-step fusion flips require starter premium or better" : "The top 3 flips can only be seen with starter premium or better"}
                     clickMessage="Click on a flip for price history"
                     showColumns={true}

@@ -1,6 +1,7 @@
 import { skyApiFixtures as data } from './skyApi'
 import { forgeFlips } from './forge'
 import { taskFixtures } from './tasks'
+import { bazaarSpreadFlips, itemNames, katFlips, minionRanking } from './liveData'
 
 // Called only by the guarded Node instrumentation hook. Match exact public API
 // request families used by the historical Cypress routes; an unknown fixture URL
@@ -10,15 +11,19 @@ export function getSsrFixture(input: RequestInfo | URL, init?: RequestInit): Res
     if (!raw.startsWith('https://sky.coflnet.com/api/')) return undefined
     const url = new URL(raw)
     const method = init?.method || (input instanceof Request ? input.method : 'GET')
+    const path = url.pathname.slice('/api/'.length)
+    if (method === 'POST' && path === 'items/names') return getItemNamesFixture(init?.body)
     if (method !== 'GET') return undefined
 
-    const path = url.pathname.slice('/api/'.length)
     let body: unknown
     if (path === 'flip/stats/player/00000000000040008000000000000001') return Response.json({ message: 'Tracker unavailable' }, { status: 503 })
     else if (path === 'flip/stats/player/00000000000040008000000000000002') body = { flips: [], totalProfit: 0 }
     else if (path === 'flip/forge') body = forgeFlips
     else if (path === 'craft/profit') body = data.crafts
-    else if (path === 'tasks') body = taskFixtures.list
+    else if (path === 'kat/profit') body = katFlips
+    else if (path === 'flip/bazaar/spread') body = bazaarSpreadFlips
+    else if (path === 'minions/best') body = minionRanking
+    else if (path === 'tasks') body = url.searchParams.get('includeUnavailable') === 'true' ? [...taskFixtures.list, ...taskFixtures.unavailable] : taskFixtures.list
     else if (path.startsWith('tasks/')) return getTaskFixture(path.slice('tasks/'.length))
     else if (path === 'items/bazaar/tags') body = data.bazaarTags
     else if (path === 'items') body = Object.values(data.items)
@@ -45,10 +50,15 @@ export function getSsrFixture(input: RequestInfo | URL, init?: RequestInit): Res
     const coveredItem = Object.keys(data.items).some(tag =>
         path.startsWith(`item/${tag}/`) || path.startsWith(`item/price/${tag}/`) || path.startsWith(`bazaar/${tag}/`)
     )
-    if (coveredItem || /^(tasks(?:\/|$)|flip\/forge|craft\/profit|items(?:\/|$)|player\/b876ec32e396476ba1158438d83c67d4\/|auction\/)/.test(path)) {
+    if (coveredItem || /^(tasks(?:\/|$)|flip\/forge|craft\/profit|kat\/profit|flip\/bazaar\/spread|minions\/best|items(?:\/|$)|player\/b876ec32e396476ba1158438d83c67d4\/|auction\/)/.test(path)) {
         throw new Error(`Missing Cypress SSR fixture for ${url.pathname}${url.search}`)
     }
     return undefined
+}
+
+function getItemNamesFixture(body: BodyInit | null | undefined): Response {
+    const tags: string[] = typeof body === 'string' ? JSON.parse(body) : []
+    return Response.json(Object.fromEntries(tags.filter(tag => tag in itemNames).map(tag => [tag, itemNames[tag]])))
 }
 
 function getTaskFixture(path: string): Response {

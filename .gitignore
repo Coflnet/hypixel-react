@@ -36,6 +36,7 @@ cypress/screenshots/*
 cypress/videos/*
 .next
 .next-cypress
+/.next-*/
 /test-results/
 /playwright-report/
 /playwright/.cache/
