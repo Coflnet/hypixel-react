@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Button, Card, Form, Modal } from 'react-bootstrap'
 import ItemFilterPropertiesDisplay from '../../ItemFilter/ItemFilterPropertiesDisplay'
-import api from '../../../api/ApiHelper'
+import { exportArchivedAuctionsData } from '../../../api/ArchiveApi'
 import styles from './ExportArchivedData.module.css'
 import HelpIcon from '@mui/icons-material/Help'
 import Tooltip from '../../Tooltip/Tooltip'
@@ -52,7 +52,7 @@ function ExportArchivedData(props: Props) {
         }
 
         setIsExportRunning(true)
-        api.exportArchivedAuctionsData(props.itemTag, filter, discordWebhookUrl, flags)
+        exportArchivedAuctionsData(props.itemTag, filter, discordWebhookUrl, flags)
             .then(() => {
                 setShowConfirmDialog(false)
                 setShowModal(false)

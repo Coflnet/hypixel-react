@@ -7,6 +7,7 @@ import Image from 'next/image'
 import NumberElement from '../Number/Number'
 import moment from 'moment'
 import api from '../../api/ApiHelper'
+import { requestArchivedAuctions } from '../../api/ArchiveApi'
 import { getLoadingElement } from '../../utils/LoadingUtils'
 import GoogleSignIn from '../GoogleSignIn/GoogleSignIn'
 import { PREMIUM_RANK, hasHighEnoughPremium } from '../../utils/PremiumTypeUtils'
@@ -107,7 +108,7 @@ const ArchivedAuctionsList = (props: Props) => {
 
         setIsLoading(true)
         try {
-            const data = await api.requestArchivedAuctions(
+            const data = await requestArchivedAuctions(
                 props.item.tag,
                 Object.assign(getRequestFilter(), { page: reset ? '0' : currentPageRef.current.toString() })
             )

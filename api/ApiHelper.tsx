@@ -12,7 +12,6 @@ import { enchantmentAndReforgeCompare, toVariantItemTag } from '../utils/Formatt
 import { filterBazaarPriceOutliers } from '../utils/BazaarPriceFilter'
 import {
     parseAccountInfo,
-    parseArchivedAuctions,
     parseAuction,
     parseAuctionDetails,
     parseBazaarPrice,
@@ -70,8 +69,7 @@ import { USER_CHANGED_SLUG, websocketHelper } from './WebsocketHelper'
 import { canUseClipBoard, writeToClipboard } from '../utils/ClipboardUtils'
 import properties from '../properties'
 import { getCurrentCoflCoins } from '../utils/CoflCoinsUtils'
-import { ARCHIVE_ERROR_MESSAGES } from '../utils/ArchiveUtils'
-import { assertGeneratedApiSuccess, getGeneratedApiMessage, isRateLimitError, unwrapGeneratedApiArrayResponse, unwrapGeneratedApiPlayerNameResponse } from '../utils/GeneratedApiResponseUtils'
+import { getGeneratedApiMessage, isRateLimitError, unwrapGeneratedApiArrayResponse, unwrapGeneratedApiPlayerNameResponse } from '../utils/GeneratedApiResponseUtils'
 import {
     getApiSearchSearchVal,
     getApiItemItemTagDetails,
@@ -122,8 +120,6 @@ import {
     getApiInventory,
     postApiTrades,
     deleteApiTradesId,
-    getApiAuctionsTagItemTagArchiveOverview,
-    postApiAuctionsTagItemTagArchiveExport,
     getApiLinkvertise,
     getApiPremiumSubscription,
     deleteApiPremiumSubscriptionExternalId,
@@ -2195,58 +2191,6 @@ export function initAPI(returnSSRResponse: boolean = false): API {
         })
     }
 
-    let requestArchivedAuctions = (itemTag: string, itemFilter?: ItemFilter): Promise<ArchivedAuctionResponse> => {
-        return new Promise((resolve, reject) => {
-            let googleId = sessionStorage.getItem('googleId')
-            if (!googleId) {
-                toast.error('You need to be logged in to request archived auctions.')
-                reject()
-                return
-            }
-
-            let params = (itemFilter && Object.keys(itemFilter).length > 0 ? { ...itemFilter } : undefined) as any
-
-            getApiAuctionsTagItemTagArchiveOverview(itemTag, params, googleTokenHeaders(googleId))
-                .then(response => {
-                    assertGeneratedApiSuccess(response, 'The archived auctions could not be loaded.', ARCHIVE_ERROR_MESSAGES)
-                    resolve(parseArchivedAuctions(response.data))
-                })
-                .catch(error => {
-                    apiErrorHandler(RequestType.ARCHIVED_AUCTIONS, error, { itemTag, itemFilter })
-                    reject(error)
-                })
-        })
-    }
-
-    let exportArchivedAuctionsData = (itemTag: string, itemFilter: ItemFilter, discordWebhookUrl: string, flags: string[]): Promise<void> => {
-        return new Promise((resolve, reject) => {
-            let googleId = sessionStorage.getItem('googleId')
-            if (!googleId) {
-                toast.error('You need to be logged in to export archived auctions.')
-                reject()
-                return
-            }
-
-            postApiAuctionsTagItemTagArchiveExport(
-                itemTag,
-                {
-                    filters: itemFilter,
-                    discordWebhookUrl: discordWebhookUrl,
-                    flags: flags.length > 0 ? flags.toString() : undefined
-                } as any,
-                googleTokenHeaders(googleId)
-            )
-                .then(response => {
-                    assertGeneratedApiSuccess(response, 'The export could not be started.', ARCHIVE_ERROR_MESSAGES)
-                    resolve()
-                })
-                .catch(error => {
-                    apiErrorHandler(RequestType.EXPORT_ARCHIVED_AUCTIONS, error, { itemTag, itemFilter })
-                    reject(error)
-                })
-        })
-    }
-
     let getLinkvertiseLink = (provider: string = 'linkvertise'): Promise<string> => {
         return new Promise((resolve, reject) => {
             let googleId = sessionStorage.getItem('googleId')
@@ -2448,8 +2392,6 @@ export function initAPI(returnSSRResponse: boolean = false): API {
         getPublishedConfigs,
         loadConfig,
         updateConfig,
-        requestArchivedAuctions,
-        exportArchivedAuctionsData,
         getLinkvertiseLink,
         getPremiumSubscriptions,
         cancelPremiumSubscription,
