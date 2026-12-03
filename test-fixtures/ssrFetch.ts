@@ -42,7 +42,9 @@ export function getSsrFixture(input: RequestInfo | URL, init?: RequestInit): Res
         const details = path.match(/^item\/([^/]+)\/details$/)
         const history = path.match(/^item\/price\/([^/]+)\/history\/(day|week|month|year)$/)
         if (details) body = data.items[details[1] as keyof typeof data.items]
-        else if (history && history[1] in data.items) body = data.prices
+        // the price service has nothing for the fixture enchantments that come from the enchanting table; Cleave IV's load fails instead
+        else if (history && history[1] === 'ENCHANTMENT_CLEAVE_4') return Response.json({ message: 'price history unavailable' }, { status: 500 })
+        else if (history && history[1] in data.items) body = history[1].startsWith('ENCHANTMENT_') ? [] : data.prices
         else if (/^bazaar\/(BOOSTER_COOKIE|ENCHANTMENT_SHARPNESS_6)\/history\/(hour|day|week)$/.test(path)) body = []
     }
 

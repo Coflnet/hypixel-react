@@ -33,6 +33,14 @@ export function getItemDisplayName(tag: string, item: ItemPageData['item'], item
     return item.name || item.itemName || itemFlags?.name || convertTagToName(tag)
 }
 
+/**
+ * The price service answered for a known item and has no prices at all. False when the load failed, when the
+ * active-auction view skipped the history, or when the item details were missing (no prices were asked for then).
+ */
+export function hasConfirmedNoPrices(data: ItemPageData): boolean {
+    return data.prices.length === 0 && !data.pricesLoadError && !!data.item.name && data.range !== null && data.range !== 'active'
+}
+
 // same decision as the page, which also picked the fetched price type by it
 export function isBazaarItemData(item: ItemPageData['item'], itemFlags: CachedItemInfo | null): boolean {
     return itemFlags?.isBazaar ?? hasFlag(Number(item.flags), 1)
