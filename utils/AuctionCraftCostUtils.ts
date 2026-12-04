@@ -1,5 +1,6 @@
 import { postApiModPricingBreakdown } from '../api/_generated/skyApi'
 import type { CraftPrice, ItemRepresent, PricingBreakdwon } from '../api/_generated/skyApi.schemas'
+import { getEnchantingTableLevel } from './EnchantingTableEnchants'
 import { convertTagToName } from './Formatter'
 import { parseDate } from './Parser/APIResponseParser'
 
@@ -8,6 +9,8 @@ export interface AuctionCraftCostPart {
     name: string
     count: number
     price: number
+    /** experience levels the enchanting table charges for an enchantment that has no market price */
+    enchantingTableExperience?: number
 }
 
 export interface AuctionCraftCost {
@@ -74,5 +77,15 @@ function mergeCraftCostParts(rawParts: CraftPrice[]): AuctionCraftCostPart[] {
                 merged.set(key, { itemTag: part.itemTag || undefined, name: convertTagToName(key), count: part.count, price: part.price })
             }
         })
-    return Array.from(merged.values())
+    return Array.from(merged.values()).map(addEnchantingTableExperience)
+}
+
+// enchantments from the enchanting table have no auction or bazaar price, they cost experience levels instead
+function addEnchantingTableExperience(part: AuctionCraftCostPart): AuctionCraftCostPart {
+    const tableLevel = part.price <= 0 && part.itemTag ? getEnchantingTableLevel(part.itemTag) : null
+    return tableLevel ? { ...part, enchantingTableExperience: tableLevel.experienceCost } : part
+}
+
+export function isCraftCostPartMissingPrice(part: AuctionCraftCostPart): boolean {
+    return part.price <= 0 && part.enchantingTableExperience === undefined
 }

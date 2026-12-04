@@ -78,6 +78,22 @@ describe('Auction page', () => {
         })
     })
 
+    it('labels an enchanting table enchantment instead of counting it as a missing price', () => {
+        cy.intercept('POST', '**/api/mod/pricing/breakdown', [{
+            craftPrice: [
+                { itemTag: 'ASPECT_OF_THE_DRAGON', attribute: null, count: 1, price: 1000 },
+                { itemTag: 'ENCHANTMENT_SHARPNESS_5', attribute: null, count: 1, price: 0 },
+                { itemTag: 'HOT_POTATO_BOOK', attribute: 'hpc', count: 1, price: 50 }
+            ]
+        }])
+        cy.visit('/auction/11111111111141118111111111111111')
+        cy.get('[data-testid="auction-craft-cost"]').within(() => {
+            cy.contains('button', /^1[.,]050 Coins$/).click()
+            cy.get('li').should('have.length', 3)
+            cy.get('li').eq(1).should('contain', 'Enchanting table (30 XP levels)').and('not.contain', 'No price known').and('not.contain', 'Coins')
+        })
+    })
+
     it('shows no craft cost total when the base item has no price', () => {
         cy.intercept('POST', '**/api/mod/pricing/breakdown', [{
             craftPrice: [

@@ -4,7 +4,7 @@ import { useId, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Badge, Button } from 'react-bootstrap'
 import { ArrowDropDown as ArrowDownIcon, ArrowRight as ArrowRightIcon } from '@mui/icons-material'
-import { AuctionCraftCostPart, loadAuctionCraftCost } from '../../utils/AuctionCraftCostUtils'
+import { AuctionCraftCostPart, isCraftCostPartMissingPrice, loadAuctionCraftCost } from '../../utils/AuctionCraftCostUtils'
 import { formatDateAndTime } from '../../utils/DateFormatUtils'
 import Number from '../Number/Number'
 import styles from './AuctionDetails.module.css'
@@ -23,7 +23,7 @@ export function AuctionCraftCost({ auction }: Props) {
         if (isError) return <span>Could not be loaded</span>
         if (!craftCost) return <span>Loading...</span>
         if (craftCost.total === undefined) return <span>Not available</span>
-        const isIncomplete = craftCost.parts.some(part => part.price <= 0)
+        const isIncomplete = craftCost.parts.some(isCraftCostPartMissingPrice)
         return (
             <Button
                 variant="link"
@@ -55,7 +55,7 @@ export function AuctionCraftCost({ auction }: Props) {
                         {craftCost.parts.map(part => (
                             <li key={part.itemTag || part.name}>
                                 <CraftCostPartName part={part} />
-                                <span>{part.price > 0 ? <><Number number={part.price} /> Coins</> : 'No price known'}</span>
+                                <CraftCostPartPrice part={part} />
                             </li>
                         ))}
                     </ul>
@@ -78,6 +78,17 @@ function useAuctionCraftCost(auction: any) {
         refetchOnWindowFocus: false,
         refetchOnReconnect: false
     })
+}
+
+function CraftCostPartPrice({ part }: { part: AuctionCraftCostPart }) {
+    if (part.price > 0)
+        return (
+            <span>
+                <Number number={part.price} /> Coins
+            </span>
+        )
+    if (part.enchantingTableExperience !== undefined) return <span>Enchanting table ({part.enchantingTableExperience} XP levels)</span>
+    return <span>No price known</span>
 }
 
 function CraftCostPartName({ part }: { part: AuctionCraftCostPart }) {
