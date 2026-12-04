@@ -12,7 +12,9 @@ import { getAuctionItemEmbedDescription, getBazaarItemEmbedDescription, getItemF
 import { getKnownItemFilter } from '../../../utils/KnownItemFilter'
 import { DiscordEmbedLink } from '../../../components/DiscordEmbed/DiscordEmbedLink'
 import { toSearchString } from '../../../utils/DiscordEmbedLink'
-import { getItemData, getItemDisplayName, isBazaarItemData, type ItemPageData } from './itemData'
+import { getItemData, getItemDisplayName, hasConfirmedNoPrices, isBazaarItemData, type ItemPageData } from './itemData'
+import { getEnchantingTableLevel } from '../../../utils/EnchantingTableEnchants'
+import EnchantingTableInfo from '../../../components/EnchantingTableInfo/EnchantingTableInfo'
 
 const BazaarPriceGraph = dynamic(() => import('../../../components/PriceGraph/BazaarPriceGraph/BazaarPriceGraph'), {
     loading: () => <div style={{ minHeight: '300px' }}>Loading chart...</div>
@@ -51,6 +53,8 @@ export default async function Page(props) {
 
     const isBazaar = data.itemFlags?.isBazaar ?? false
     const enchantmentRename = getEnchantmentRename(tag)
+    // a level the enchanting table offers is applied there and never traded, so an empty price history gets an explanation instead of an empty graph
+    const enchantingTableLevel = hasConfirmedNoPrices(data) ? getEnchantingTableLevel(tag) : null
 
     function getItem(): Item {
         return (
@@ -80,29 +84,35 @@ export default async function Page(props) {
                         in Hypixel SkyBlock. This page tracks the same enchantment under both names.
                     </p>
                 )}
-                {isBazaar ? <BazaarPriceGraph item={getItem()} /> : <AuctionHousePriceGraph item={getItem()} />}
+                {enchantingTableLevel ? (
+                    <EnchantingTableInfo enchant={enchantingTableLevel} />
+                ) : (
+                    <>
+                        {isBazaar ? <BazaarPriceGraph item={getItem()} /> : <AuctionHousePriceGraph item={getItem()} />}
 
-                <NitroAdSlot
-                    slotId="flip-banner"
-                    config={{
-                        delayLoading: true,
-                        report: {
-                            enabled: true,
-                            icon: true,
-                            wording: 'Report Ad',
-                            position: 'bottom-right'
-                        }
-                    }}
-                />
-                <ItemFAQ
-                    item={getItem()}
-                    tag={tag}
-                    range={data.range}
-                    prices={data.prices}
-                    isBazaar={isBazaar}
-                    itemFlags={data.itemFlags || null}
-                    taskSources={getBuiltTaskLinks(tag)}
-                />
+                        <NitroAdSlot
+                            slotId="flip-banner"
+                            config={{
+                                delayLoading: true,
+                                report: {
+                                    enabled: true,
+                                    icon: true,
+                                    wording: 'Report Ad',
+                                    position: 'bottom-right'
+                                }
+                            }}
+                        />
+                        <ItemFAQ
+                            item={getItem()}
+                            tag={tag}
+                            range={data.range}
+                            prices={data.prices}
+                            isBazaar={isBazaar}
+                            itemFlags={data.itemFlags || null}
+                            taskSources={getBuiltTaskLinks(tag)}
+                        />
+                    </>
+                )}
                 <RelatedItems tag={tag} isBazaarItem={isBazaar} />
             </ItemPageClient>
             <NitroAdSlot
@@ -172,4 +182,3 @@ function getItemDescription(
     const details = joinEmbedParts([stats, getItemFilterEmbedText(filter)])
     return `${renameDescription}${details || `Price history of ${itemName} in Hypixel SkyBlock.`}`
 }
-
