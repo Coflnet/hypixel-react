@@ -9,6 +9,15 @@ const nextConfig = {
     },
     // scripts/cypress-prod.sh builds into its own directory so the dev server's .next survives
     distDir: process.env.NEXT_DIST_DIR || '.next',
+    // NEXT_OUTPUT=standalone builds a self-contained .next/standalone/server.js (used by the DevServer runtime preview);
+    // without it the build is unchanged and the Dockerfile keeps using `next start`
+    output: process.env.NEXT_OUTPUT === 'standalone' ? 'standalone' : undefined,
+    // files pages read from process.cwd() at request time, which file tracing cannot see
+    outputFileTracingIncludes: {
+        '/wiki': ['./app/wiki/docs/**'],
+        '/wiki/[slug]': ['./app/wiki/docs/**'],
+        '/sitemap.xml': ['./app/wiki/docs/**', './app/guides/*/page.tsx']
+    },
     compress: true,
     eslint: {
         ignoreDuringBuilds: true
