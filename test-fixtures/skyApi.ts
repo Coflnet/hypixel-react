@@ -998,6 +998,38 @@ export const skyApiFixtures = {
       "flags": 1,
       "tier": "UNKNOWN",
       "category": "UNKNOWN"
+    },
+    "ENCHANTMENT_CLEAVE_5": {
+      "iconUrl": "https://sky.coflnet.com/static/icon/ENCHANTMENT_CLEAVE_5",
+      "name": "cleave 5 enchant",
+      "tag": "ENCHANTMENT_CLEAVE_5",
+      "flags": 0,
+      "tier": "UNKNOWN",
+      "category": "UNKNOWN"
+    },
+    "ENCHANTMENT_CLEAVE_4": {
+      "iconUrl": "https://sky.coflnet.com/static/icon/ENCHANTMENT_CLEAVE_4",
+      "name": "cleave 4 enchant",
+      "tag": "ENCHANTMENT_CLEAVE_4",
+      "flags": 0,
+      "tier": "UNKNOWN",
+      "category": "UNKNOWN"
+    },
+    "ENCHANTMENT_PROSECUTE_5": {
+      "iconUrl": "https://sky.coflnet.com/static/icon/ENCHANTMENT_PROSECUTE_5",
+      "name": "prosecute 5 enchant",
+      "tag": "ENCHANTMENT_PROSECUTE_5",
+      "flags": 0,
+      "tier": "UNKNOWN",
+      "category": "UNKNOWN"
+    },
+    "ENCHANTMENT_LOOTING_4": {
+      "iconUrl": "https://sky.coflnet.com/static/icon/ENCHANTMENT_LOOTING_4",
+      "name": "looting 4 enchant",
+      "tag": "ENCHANTMENT_LOOTING_4",
+      "flags": 0,
+      "tier": "UNKNOWN",
+      "category": "UNKNOWN"
     }
   },
   "auctions": {
