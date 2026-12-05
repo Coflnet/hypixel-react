@@ -134,3 +134,32 @@
     margin-right: 10px;
     max-width: 500px;;
 }
+
+.craftCostRow {
+    min-height: 44px;
+}
+
+.auctionDetails .craftCostToggle {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0;
+    text-align: left;
+}
+
+.craftCostParts {
+    list-style: none;
+    margin: 5px 0;
+    padding: 0;
+}
+
+.craftCostParts li {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 5px 0;
+}
+
+.craftCostParts li > :last-child {
+    flex-shrink: 0;
+}
