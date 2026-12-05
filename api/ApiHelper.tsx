@@ -12,7 +12,6 @@ import { enchantmentAndReforgeCompare, toVariantItemTag } from '../utils/Formatt
 import { filterBazaarPriceOutliers } from '../utils/BazaarPriceFilter'
 import {
     parseAccountInfo,
-    parseArchivedAuctions,
     parseAuction,
     parseAuctionDetails,
     parseBazaarPrice,
@@ -121,8 +120,6 @@ import {
     getApiInventory,
     postApiTrades,
     deleteApiTradesId,
-    getApiAuctionsTagItemTagArchiveOverview,
-    postApiAuctionsTagItemTagArchiveExport,
     getApiLinkvertise,
     getApiPremiumSubscription,
     deleteApiPremiumSubscriptionExternalId,
@@ -2194,56 +2191,6 @@ export function initAPI(returnSSRResponse: boolean = false): API {
         })
     }
 
-    let requestArchivedAuctions = (itemTag: string, itemFilter?: ItemFilter): Promise<ArchivedAuctionResponse> => {
-        return new Promise((resolve, reject) => {
-            let googleId = sessionStorage.getItem('googleId')
-            if (!googleId) {
-                toast.error('You need to be logged in to request archived auctions.')
-                reject()
-                return
-            }
-
-            let params = (itemFilter && Object.keys(itemFilter).length > 0 ? { ...itemFilter } : undefined) as any
-
-            getApiAuctionsTagItemTagArchiveOverview(itemTag, params, googleTokenHeaders(googleId))
-                .then(response => {
-                    resolve(parseArchivedAuctions(response.data))
-                })
-                .catch(error => {
-                    apiErrorHandler(RequestType.ARCHIVED_AUCTIONS, error, { itemTag, itemFilter })
-                    reject(error)
-                })
-        })
-    }
-
-    let exportArchivedAuctionsData = (itemTag: string, itemFilter: ItemFilter, discordWebhookUrl: string, flags: string[]): Promise<void> => {
-        return new Promise((resolve, reject) => {
-            let googleId = sessionStorage.getItem('googleId')
-            if (!googleId) {
-                toast.error('You need to be logged in to export archived auctions.')
-                reject()
-                return
-            }
-
-            postApiAuctionsTagItemTagArchiveExport(
-                itemTag,
-                {
-                    filters: itemFilter,
-                    discordWebhookUrl: discordWebhookUrl,
-                    flags: flags.length > 0 ? flags.toString() : undefined
-                } as any,
-                googleTokenHeaders(googleId)
-            )
-                .then(() => {
-                    resolve()
-                })
-                .catch(error => {
-                    apiErrorHandler(RequestType.EXPORT_ARCHIVED_AUCTIONS, error, { itemTag, itemFilter })
-                    reject(error)
-                })
-        })
-    }
-
     let getLinkvertiseLink = (provider: string = 'linkvertise'): Promise<string> => {
         return new Promise((resolve, reject) => {
             let googleId = sessionStorage.getItem('googleId')
@@ -2445,8 +2392,6 @@ export function initAPI(returnSSRResponse: boolean = false): API {
         getPublishedConfigs,
         loadConfig,
         updateConfig,
-        requestArchivedAuctions,
-        exportArchivedAuctionsData,
         getLinkvertiseLink,
         getPremiumSubscriptions,
         cancelPremiumSubscription,

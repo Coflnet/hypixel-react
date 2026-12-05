@@ -538,12 +538,12 @@ Premium+ users should still send a valid `Authorization: Bearer` token. That tok
 ### Auction Archive Rate Limits
 | Endpoint | Rate Limit | Tier Required |
 |----------|-----------|---------------|
-| `/auctions/tag/{tag}/archive/overview` | 2-second delay per request | Premium+ |
-| `/auctions/tag/{tag}/archive/export` | Max 4 queued jobs | Premium+ |
+| `/auctions/tag/{tag}/archive/overview` | 2-second delay per request | Premium (last 30 days), Premium+ (last 1,500 days) |
+| `/auctions/tag/{tag}/archive/export` | Max 4 queued jobs | Premium (last 30 days), Premium+ (no 30-day limit) |
 | `/auctions/tag/{tag}/recent/overview` | General API limits | Free |
 | `/auctions/tag/{tag}/active/overview` | General API limits | Free |
 
-Archive pagination is only available for Premium+ users.
+Premium users can request archive pages 0 to 10 of a search; Premium+ users have no page limit.
 
 ### Rate Limit Response
 If you exceed these limits, you will receive a `429 Too Many Requests` response. Please implement appropriate retry logic in your application to handle rate limiting.

@@ -184,6 +184,19 @@ export function unwrapGeneratedApiArrayResponse<T>(response: GeneratedApiRespons
     throw createGeneratedApiError(response, fallbackMessage)
 }
 
+/** Throws for failed responses, which the generated client resolves; `messagesBySlug` replaces the message of known errors */
+export function assertGeneratedApiSuccess(response: GeneratedApiResponse, fallbackMessage: string, messagesBySlug: Record<string, string> = {}): void {
+    if (response?.status && response.status >= 200 && response.status < 300) {
+        return
+    }
+
+    const error = createGeneratedApiError(response, fallbackMessage)
+    if (error.slug && messagesBySlug[error.slug]) {
+        error.message = messagesBySlug[error.slug]
+    }
+    throw error
+}
+
 function createGeneratedApiError(response: GeneratedApiResponse, fallbackMessage: string): GeneratedApiError {
     const data = response?.data as any
     const status = response?.status ?? undefined

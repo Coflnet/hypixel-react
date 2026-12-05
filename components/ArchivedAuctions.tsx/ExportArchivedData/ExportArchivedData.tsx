@@ -1,17 +1,20 @@
 import { useEffect, useState } from 'react'
 import { Button, Card, Form, Modal } from 'react-bootstrap'
 import ItemFilterPropertiesDisplay from '../../ItemFilter/ItemFilterPropertiesDisplay'
-import api from '../../../api/ApiHelper'
+import { exportArchivedAuctionsData } from '../../../api/ArchiveApi'
 import styles from './ExportArchivedData.module.css'
 import HelpIcon from '@mui/icons-material/Help'
 import Tooltip from '../../Tooltip/Tooltip'
-import NumberElement from '../../Number/Number'
 import { isValidDiscordWebhookUrl } from '../../../utils/NotificationChannelUtils'
+import { ARCHIVE_ERROR_MESSAGES, hasArchiveRange } from '../../../utils/ArchiveUtils'
+import { toast } from 'react-toastify'
 
 interface Props {
     itemTag: string
     show: boolean
     filter: ItemFilter
+    /** Builds the filter when the export starts, as the allowed dates move on while the dialog is open */
+    getRequestFilter: () => ItemFilter
     onShowChange: (show: boolean) => void
 }
 
@@ -42,12 +45,21 @@ function ExportArchivedData(props: Props) {
             flags.push('UniqueItems')
         }
 
+        const filter = props.getRequestFilter()
+        if (!hasArchiveRange(filter)) {
+            toast.error(ARCHIVE_ERROR_MESSAGES.invalid_params)
+            return
+        }
+
         setIsExportRunning(true)
-        api.exportArchivedAuctionsData(props.itemTag, props.filter, discordWebhookUrl, flags)
+        exportArchivedAuctionsData(props.itemTag, filter, discordWebhookUrl, flags)
             .then(() => {
                 setShowConfirmDialog(false)
                 setShowModal(false)
                 props.onShowChange(false)
+            })
+            .catch(() => {
+                // the api helper already shows the error, keep the dialog open to try again
             })
             .finally(() => {
                 setIsExportRunning(false)
@@ -68,11 +80,11 @@ function ExportArchivedData(props: Props) {
                     <h4>Export Archived Data</h4>
                 </Modal.Header>
                 <Modal.Body>
-                    <p>Export an auction history as a CSV file that you can import into Excel or other programs.</p>
+                    <p>Export a CSV of matching archived sold auctions that you can import into Excel or other programs.</p>
                     <div style={{ marginBottom: '15px' }}>
                         <p>
-                            Clicking start export schedules one export to go through our archive and extract the items matching the specified filter. Each
-                            export will contain up to <NumberElement number={1000} /> auctions matching your filter. You can schedule 4 exports at once.
+                            Clicking start export schedules one export to go through our archive and extract the items matching the specified filter. You can
+                            schedule 4 exports at once.
                         </p>
                         <hr />
                         <p style={{ margin: 0 }}>The file will be sent to the following Discord Webhook:</p>
