@@ -4,6 +4,7 @@ import type { Item } from '../../api/_generated/skyApi.schemas'
 import type { CachedItemInfo } from '../../utils/ItemsCache'
 import type { ItemTaskLink } from '../../utils/ItemTaskSources'
 import { getTaskPath } from '../Tasks/taskUtils'
+import { JsonLd } from '../Tasks/JsonLd'
 
 type PriceValue = number | string | boolean | null
 
@@ -292,21 +293,18 @@ export default function ItemFAQ({ item, tag, range, prices, isBazaar, itemFlags,
                 ))}
             </div>
 
-            <script
-                type="application/ld+json"
-                dangerouslySetInnerHTML={{
-                    __html: JSON.stringify({
-                        '@context': 'https://schema.org',
-                        '@type': 'FAQPage',
-                        mainEntity: jsonLdPairs.map(p => ({
-                            '@type': 'Question',
-                            name: p.q,
-                            acceptedAnswer: {
-                                '@type': 'Answer',
-                                text: p.a
-                            }
-                        }))
-                    })
+            <JsonLd
+                data={{
+                    '@context': 'https://schema.org',
+                    '@type': 'FAQPage',
+                    mainEntity: jsonLdPairs.map(p => ({
+                        '@type': 'Question',
+                        name: p.q,
+                        acceptedAnswer: {
+                            '@type': 'Answer',
+                            text: p.a
+                        }
+                    }))
                 }}
             />
         </section>
