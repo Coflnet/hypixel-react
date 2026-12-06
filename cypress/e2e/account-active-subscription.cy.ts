@@ -514,6 +514,25 @@ describe('Contract cancellation link', () => {
             .and('have.text', 'Verträge hier kündigen')
     })
 
+    // § 356a BGB: the withdrawal link is permanent, emphasised and separate from the cancellation link
+    it('has an emphasised withdrawal link in the footer, in German for a German browser', () => {
+        cy.visit('/about')
+        cy.get('footer [data-testid="withdraw-contract-link"]')
+            .should('be.visible')
+            .and('have.attr', 'href', 'https://coflnet.com/withdrawal#withdraw-contract')
+            .and('have.attr', 'target', '_blank')
+            .and('have.text', 'Withdraw from contract')
+            .and('have.css', 'font-weight', '600')
+        cy.visit('/about', {
+            onBeforeLoad(window) {
+                Object.defineProperty(window.navigator, 'language', { value: 'de-DE' })
+            }
+        })
+        cy.get('footer [data-testid="withdraw-contract-link"]')
+            .should('have.attr', 'href', 'https://coflnet.com/de/withdrawal#withdraw-contract')
+            .and('have.text', 'Vertrag widerrufen')
+    })
+
     // regression: the fixed cookie banner and the anchor ad covered the footer's cancellation link
     it('stays reachable above a bar fixed at the bottom of the window', () => {
         cy.visit('/about')
@@ -546,6 +565,11 @@ describe('Contract cancellation link', () => {
             .should('be.visible')
             .and('have.attr', 'href', 'https://coflnet.com/cancel-contract')
             .and('have.text', 'Cancel contracts here')
+        cy.get('#pro-sidebar [data-testid="withdraw-contract-link"]')
+            .scrollIntoView()
+            .should('be.visible')
+            .and('have.attr', 'href', 'https://coflnet.com/withdrawal#withdraw-contract')
+            .and('have.text', 'Withdraw from contract')
     })
 
     // the account page cancels in place with its own buttons; the footer and the sidebar carry the legal link

@@ -16,6 +16,7 @@ import React, { useEffect, useState } from 'react'
 import { Menu, MenuItem, Sidebar } from 'react-pro-sidebar'
 import { useReferralRewardsEligibility } from '../../utils/Hooks'
 import CancelContractLink from '../Legal/CancelContractLink'
+import WithdrawContractLink from '../Legal/WithdrawContractLink'
 import { useBottomOverlayHeight } from '../../hooks/useBottomOverlayHeight'
 import styles from './NavBar.module.css'
 import { ShowChart } from '@mui/icons-material'
@@ -183,6 +184,7 @@ function NavBar(props: Props) {
                         {!collapsed ? (
                             <div className={styles.cancelContract} style={{ paddingBottom: 24 + coveredHeight }}>
                                 <CancelContractLink className={styles.cancelContractLink} />
+                                <WithdrawContractLink className={styles.withdrawContractLink} />
                             </div>
                         ) : null}
                     </div>

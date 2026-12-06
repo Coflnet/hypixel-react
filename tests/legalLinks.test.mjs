@@ -26,3 +26,11 @@ test('links the contract cancellation page in German for German browsers and in 
     assert.equal(legal.getCancelContractLabel('en'), 'Cancel contracts here')
     assert.equal(legal.getCancelContractLabel('de'), 'Verträge hier kündigen')
 })
+
+// § 356a BGB: the permanent withdrawal link, labelled and targeted per browser language
+test('links the withdrawal page in German for German browsers and in English otherwise', () => {
+    assert.equal(legal.getWithdrawalUrl('en'), 'https://coflnet.com/withdrawal#withdraw-contract')
+    assert.equal(legal.getWithdrawalUrl('de'), 'https://coflnet.com/de/withdrawal#withdraw-contract')
+    assert.equal(legal.getWithdrawContractLabel('en'), 'Withdraw from contract')
+    assert.equal(legal.getWithdrawContractLabel('de'), 'Vertrag widerrufen')
+})
