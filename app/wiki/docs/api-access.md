@@ -110,9 +110,9 @@ If you exceed the API rate limits continuously, your IP may be automatically blo
 |---------|------|---------|----------|
 | General API | 30 req/10s and 100 req/min | Same | Same by default, auto-unblock with token |
 | Bazaar export | ❌ | 5 units/5 min, 180 days | 5 units/5 min, data since 12 Mar 2020 |
-| Auction archive overview | ❌ | ❌ | 2s delay per request |
-| Auction archive export | ❌ | ❌ | Max 4 queued jobs, data since Nov 2019 |
-| Archive pagination | ❌ | ❌ | Available |
+| Auction archive overview | ❌ | Last 30 days | 2s delay per request |
+| Auction archive export | ❌ | Last 30 days | Max 4 queued jobs, data since Nov 2019 |
+| Archive pagination | ❌ | Pages 0 to 10 | Available |
 | IP ban recovery | ❌ | ❌ | Auto-unblock with token |
 
 > **Export cost units:** A standard bazaar export costs 1 unit. A full order book export costs 3 units. You can make up to 5 units per 5-minute window.
