@@ -9,6 +9,7 @@ import api from '../../api/ApiHelper'
 import styles from './GenericFlipList.module.css'
 import { useSortedAndFilteredItems } from '../../hooks/useSortedAndFilteredItems'
 import ListItemAdElement from '../ListItemAdElement/ListItemAdElement'
+import { useAds } from '../Providers/AdsProvider'
 import { GENRIC_FLIP_LIST_COLUMNS, getSetting, setSetting } from '../../utils/SettingsUtils'
 
 export interface FlipListProps<T> {
@@ -66,6 +67,7 @@ export function GenericFlipList<T>({
     const [minimumProfit, setMinimumProfit] = useState<number>(0)
     const [orderBy, setOrderBy] = useState<SortOption<T>>(sortOptions[0])
     const [hasPremium, setHasPremium] = useState(false)
+    const { shouldShowAds } = useAds()
     const [isLoggedIn, setIsLoggedIn] = useState(false)
     const [showTechSavvyMessage, setShowTechSavvyMessage] = useState(false)
     const [columns, _setColumns] = useState<number>()
@@ -336,7 +338,7 @@ export function GenericFlipList<T>({
         const list: React.ReactNode[] = []
         toRender.forEach((item, i) => {
 
-            if ((list.length + 1) % 12 === 0 || (!hasPremium && i === 1)) {
+            if (shouldShowAds && ((list.length + 1) % 12 === 0 || (!hasPremium && i === 1))) {
                 let ad: React.ReactNode = null;
                 if (listElementSizes) {
                     ad = <div className={styles.flipCard} key={getItemKeyAction(item) + '-ad'} style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
@@ -383,7 +385,7 @@ export function GenericFlipList<T>({
         })
 
         return list
-    }, [processedItems, hasPremium, isProcessing, censoredItemGenerator, customItemWrapper, renderedCount, listElementSizes])
+    }, [processedItems, hasPremium, shouldShowAds, isProcessing, censoredItemGenerator, customItemWrapper, renderedCount, listElementSizes])
 
     const flipListClass = showColumns && columns ? `${styles.flipList} ${styles[`columns-${columns}`]}` : styles.flipList
     return (
