@@ -70,7 +70,7 @@ import { USER_CHANGED_SLUG, websocketHelper } from './WebsocketHelper'
 import { canUseClipBoard, writeToClipboard } from '../utils/ClipboardUtils'
 import properties from '../properties'
 import { getCurrentCoflCoins } from '../utils/CoflCoinsUtils'
-import { getGeneratedApiMessage, isRateLimitError, unwrapGeneratedApiArrayResponse, unwrapGeneratedApiPlayerNameResponse } from '../utils/GeneratedApiResponseUtils'
+import { getGeneratedApiMessage, isRateLimitError, unwrapGeneratedApiArrayResponse, unwrapGeneratedApiResponse, unwrapGeneratedApiPlayerNameResponse } from '../utils/GeneratedApiResponseUtils'
 import {
     getApiSearchSearchVal,
     getApiItemItemTagDetails,
@@ -254,7 +254,7 @@ export function initAPI(returnSSRResponse: boolean = false): API {
     // isthisarat.com, and the player auction/bid lists show a rate limit inline with its cooldown - the generic
     // toast would just duplicate that on top of it.
     let showsErrorInline = (requestType: RequestType, error: any): boolean => {
-        if (requestType === RequestType.CHECK_FOR_RAT) {
+        if (requestType === RequestType.CHECK_FOR_RAT || requestType === RequestType.ARCHIVED_AUCTIONS) {
             return true
         }
         const isPlayerList = requestType === RequestType.PLAYER_AUCTION || requestType === RequestType.PLAYER_BIDS
@@ -2207,7 +2207,7 @@ export function initAPI(returnSSRResponse: boolean = false): API {
 
             getApiAuctionsTagItemTagArchiveOverview(itemTag, params, googleTokenHeaders(googleId))
                 .then(response => {
-                    resolve(parseArchivedAuctions(response.data))
+                    resolve(parseArchivedAuctions(unwrapGeneratedApiResponse(response, 'Archived auctions could not be loaded.')))
                 })
                 .catch(error => {
                     apiErrorHandler(RequestType.ARCHIVED_AUCTIONS, error, { itemTag, itemFilter })
