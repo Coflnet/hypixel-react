@@ -42,6 +42,16 @@ export default async function Page() {
                             by Mojang
                         </p>
                         <p>
+                            <a
+                                href="https://hypixel.net/threads/hypixel-skyblock-0-26-skyblock-resource-pack-loadouts-security-quest-and-more.6117801/"
+                                target="_blank"
+                                rel="noreferrer"
+                            >
+                                Official Hypixel SkyBlock Pack
+                            </a>{' '}
+                            by Hypixel
+                        </p>
+                        <p>
                             <a href="https://hypixel.net/threads/4101579" target="_blank" rel="noreferrer">
                                 FurfSky Reborn <small>v1.3</small>
                             </a>{' '}
