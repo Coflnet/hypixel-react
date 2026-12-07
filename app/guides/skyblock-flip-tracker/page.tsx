@@ -1,4 +1,5 @@
 import { Metadata } from "next";
+import { JsonLd } from "../../../components/JsonLd/JsonLd";
 import Link from "next/link";
 import { Card, CardBody, CardText, CardTitle, Col, Container, Row } from "react-bootstrap";
 import { getCanonicalUrl, getHeadMetadata } from "../../../utils/SSRUtils";
@@ -331,10 +332,7 @@ export default function SkyblockFlipTrackerPage() {
                 </Row>
             </Container>
 
-            <script
-                type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
-            />
+            <JsonLd data={structuredData} />
         </>
     );
 }

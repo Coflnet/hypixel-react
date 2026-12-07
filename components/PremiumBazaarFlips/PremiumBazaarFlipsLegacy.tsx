@@ -8,7 +8,7 @@ import { DemandSpreadFlip } from '../../api/_generated/skyApi.schemas'
 import { useQueryClient } from '@tanstack/react-query'
 import { getGetApiFlipBazaarSpreadDeemandQueryKey, useGetApiFlipBazaarSpreadDeemand } from '../../api/_generated/skyApi'
 import { GenericFlipList, SortOption } from '../GenericFlipList'
-import { formatToPriceToShorten } from '../../utils/Formatter'
+import { roundCoins } from '../../utils/Formatter'
 import PremiumNotifier from '../Premium/PremiumNotifier'
 import styles from './PremiumBazaarFlips.module.css'
 import { getGeneratedApiErrorMessage, hasSuccessfulArrayResponse, isGeneratedPremiumRequired } from '../../utils/GeneratedApiResponseUtils'
@@ -140,15 +140,15 @@ export function PremiumBazaarFlips() {
                 </p>
                 <p>
                     <span style={{ width: '180px', float: 'left' }}>Buy Price:</span>
-                    {formatToPriceToShorten(flip.flip?.buyPrice || 0)} Coins
+                    <Number number={roundCoins(flip.flip?.buyPrice)} /> Coins
                 </p>
                 <p>
                     <span style={{ width: '180px', float: 'left' }}>Sell Price:</span>
-                    {formatToPriceToShorten(flip.flip?.sellPrice || 0)} Coins
+                    <Number number={roundCoins(flip.flip?.sellPrice)} /> Coins
                 </p>
                 <p>
                     <span style={{ width: '180px', float: 'left' }}>Median:</span>
-                    {formatToPriceToShorten(flip.flip?.medianValue || 0)} Coins
+                    <Number number={roundCoins(flip.flip?.medianValue)} /> Coins
                 </p>
                 <p>
                     <span style={{ width: '180px', float: 'left' }}>Est. Sales/hour:</span>
