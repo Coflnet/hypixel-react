@@ -1,6 +1,6 @@
 'use client'
 import React, { useRef, useState } from 'react'
-import { Button, Card } from 'react-bootstrap'
+import { Alert, Button, Card } from 'react-bootstrap'
 import styles from './ArchivedAuctions.module.css'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -11,17 +11,70 @@ import { requestArchivedAuctions } from '../../api/ArchiveApi'
 import { getLoadingElement } from '../../utils/LoadingUtils'
 import GoogleSignIn from '../GoogleSignIn/GoogleSignIn'
 import { PREMIUM_RANK, hasHighEnoughPremium } from '../../utils/PremiumTypeUtils'
-import { PREMIUM_ARCHIVE_DAYS, PREMIUM_ARCHIVE_LAST_PAGE, buildArchiveFilter, clampArchiveDate, getArchiveMinDate, getLocalTimeZone } from '../../utils/ArchiveUtils'
+import { PREMIUM_ARCHIVE_DAYS, PREMIUM_ARCHIVE_LAST_PAGE, buildArchiveFilter, clampArchiveDate, getArchiveErrorExplanation, getArchiveMinDate, getLocalTimeZone } from '../../utils/ArchiveUtils'
 import DatePicker from 'react-datepicker'
 import ItemFilter from '../ItemFilter/ItemFilter'
 import Tooltip from '../Tooltip/Tooltip'
-import { Help as HelpIcon } from '@mui/icons-material'
+import { Help as HelpIcon, Search as SearchIcon } from '@mui/icons-material'
 import InfiniteScroll from 'react-infinite-scroll-component'
 import ExportArchivedData from './ExportArchivedData/ExportArchivedData'
 import { useWasAlreadyLoggedIn } from '../../utils/Hooks'
+import { GeneratedApiError, isGeneratedPremiumRequired } from '../../utils/GeneratedApiResponseUtils'
 
 interface Props {
     item: Item
+}
+
+interface SearchError {
+    message: string
+    /** Plain explanation of a known error slug, shown below the API's own message */
+    explanation?: string
+    premiumRequired: boolean
+}
+
+const PREMIUM_PLUS_URL = '/premium?tier=premium_plus'
+
+function toSearchError(error: unknown): SearchError {
+    const apiError = error as GeneratedApiError | undefined
+    const message = apiError?.message || 'Archived auctions could not be loaded. Please try again.'
+    const explanation = getArchiveErrorExplanation(apiError)
+    return {
+        message,
+        explanation: explanation !== message ? explanation : undefined,
+        premiumRequired: isGeneratedPremiumRequired({ slug: apiError?.slug, message })
+    }
+}
+
+function ArchiveSearchHint() {
+    return (
+        <div data-testid="archive-search-hint">
+            <p>Pick filters and a date range, then press Search. Archived auctions are not loaded automatically.</p>
+            <p>
+                You need to have Premium (last {PREMIUM_ARCHIVE_DAYS} days) or Premium+ (up to 1,500 days) to search the archive.
+            </p>
+        </div>
+    )
+}
+
+function ArchiveAccessNotice(props: { isLoggedIn: boolean }) {
+    if (!props.isLoggedIn) {
+        return <p>Sign in with Google to search archived auctions.</p>
+    }
+    return <p>Your account does not have Premium or Premium+, which is required to search archived auctions.</p>
+}
+
+function ArchiveSearchErrorAlert(props: { error: SearchError }) {
+    return (
+        <Alert variant="danger" data-testid="archive-search-error">
+            <p className="mb-0">{props.error.message}</p>
+            {props.error.explanation ? <p className="mb-0">{props.error.explanation}</p> : null}
+            {props.error.premiumRequired ? (
+                <Link href={PREMIUM_PLUS_URL} className="alert-link">
+                    Get Premium+
+                </Link>
+            ) : null}
+        </Alert>
+    )
 }
 
 const ArchivedAuctionsList = (props: Props) => {
@@ -37,6 +90,8 @@ const ArchivedAuctionsList = (props: Props) => {
     const [allElementsLoaded, setAllElementsLoaded] = useState(false)
     const [noResults, setNoResults] = useState(false)
     const [showExportDataDialog, setShowExportDataDialog] = useState(false)
+    const [hasSearched, setHasSearched] = useState(false)
+    const [searchError, setSearchError] = useState<SearchError | null>(null)
     const wasAlreadyLoggedIn = useWasAlreadyLoggedIn()
     // the stored token was rejected (e.g. unknown account); GoogleSignIn logged out, so stop waiting for the login
     const [loginFailed, setLoginFailed] = useState(false)
@@ -100,6 +155,8 @@ const ArchivedAuctionsList = (props: Props) => {
             setCurrentPage(0)
             setAllElementsLoaded(false)
             setNoResults(false)
+            setHasSearched(true)
+            setSearchError(null)
 
             archivedAuctionsRef.current = []
             currentPageRef.current = 0
@@ -144,7 +201,8 @@ const ArchivedAuctionsList = (props: Props) => {
             } else {
                 setIsLoading(false)
             }
-        } catch {
+        } catch (error) {
+            setSearchError(toSearchError(error))
             setIsLoading(false)
         }
     }
@@ -161,17 +219,13 @@ const ArchivedAuctionsList = (props: Props) => {
     if (!isLoggedIn || !hasHighEnoughPremium(premiumProducts, PREMIUM_RANK.PREMIUM)) {
         return (
             <div>
-                <div>
-                    <p>
-                        To see archived auctions, you need to sign in with Google and have Premium (last {PREMIUM_ARCHIVE_DAYS} days) or Premium+ (up to 1,500
-                        days).
-                    </p>
-                </div>
+                <ArchiveSearchHint />
+                <ArchiveAccessNotice isLoggedIn={isLoggedIn} />
                 <div style={{ display: 'flex', gap: 10 }}>
                     <Link href={'/premium?tier=premium'}>
                         <Button>Get Premium</Button>
                     </Link>
-                    <Link href={'/premium?tier=premium_plus'}>
+                    <Link href={PREMIUM_PLUS_URL}>
                         <Button>Get Premium+</Button>
                     </Link>
                 </div>
@@ -276,13 +330,16 @@ const ArchivedAuctionsList = (props: Props) => {
             <ItemFilter filters={filters} onFilterChange={filter => setSelectedFilter(filter)} />
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <Button
+                    variant="primary"
+                    size="lg"
                     onClick={() => {
                         search(true)
                     }}
                 >
-                    Search
+                    <SearchIcon /> Search
                 </Button>
                 <Button
+                    variant="secondary"
                     onClick={() => {
                         setShowExportDataDialog(true)
                     }}
@@ -291,6 +348,8 @@ const ArchivedAuctionsList = (props: Props) => {
                 </Button>
             </div>
             <hr />
+            {!hasSearched ? <ArchiveSearchHint /> : null}
+            {searchError ? <ArchiveSearchErrorAlert error={searchError} /> : null}
             {isLoading && archivedAuctions.length === 0 ? getLoadingElement(<p>Loading archived auctions...</p>) : null}
             {archivedAuctions.length > 0 ? (
                 <>

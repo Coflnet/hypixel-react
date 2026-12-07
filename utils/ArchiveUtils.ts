@@ -13,6 +13,11 @@ export const ARCHIVE_ERROR_MESSAGES: Record<string, string> = {
     missing_params: 'Please select both a "From" and a "To" date.'
 }
 
+/** Plain explanation for a known archive error slug of the API, undefined for any other error */
+export function getArchiveErrorExplanation(error: { slug?: string } | undefined): string | undefined {
+    return error?.slug ? ARCHIVE_ERROR_MESSAGES[error.slug] : undefined
+}
+
 /** Oldest date the user can request, undefined if unlimited (Premium+) */
 export function getArchiveMinDate(products: PremiumProduct[], now: number = Date.now()): Date | undefined {
     if (hasHighEnoughPremium(products, PREMIUM_RANK.PREMIUM_PLUS)) {

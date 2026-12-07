@@ -251,7 +251,7 @@ export function initAPI(returnSSRResponse: boolean = false): API {
     // isthisarat.com, and the player auction/bid lists show a rate limit inline with its cooldown - the generic
     // toast would just duplicate that on top of it.
     let showsErrorInline = (requestType: RequestType, error: any): boolean => {
-        if (requestType === RequestType.CHECK_FOR_RAT) {
+        if (requestType === RequestType.CHECK_FOR_RAT || requestType === RequestType.ARCHIVED_AUCTIONS) {
             return true
         }
         const isPlayerList = requestType === RequestType.PLAYER_AUCTION || requestType === RequestType.PLAYER_BIDS
