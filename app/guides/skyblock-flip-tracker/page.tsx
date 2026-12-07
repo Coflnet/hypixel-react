@@ -31,13 +31,13 @@ const structuredData = {
                     "@type": "HowToStep",
                     position: 1,
                     name: "Prepare your Minecraft client",
-                    text: "Use Prism Launcher to create a current Minecraft 1.21+ instance with the Fabric 26.1.x stack for the recommended 2026 setup."
+                    text: "Use Prism Launcher to create a Minecraft instance on the current version with Fabric for the recommended 2026 setup."
                 },
                 {
                     "@type": "HowToStep",
                     position: 2,
                     name: "Install SkyCofl and its loader requirements",
-                    text: "Install Fabric API and SkyCofl on the Fabric 26.1.x stack, then launch Hypixel SkyBlock."
+                    text: "Install Fabric API and SkyCofl on Fabric, then launch Hypixel SkyBlock."
                 },
                 {
                     "@type": "HowToStep",
@@ -59,7 +59,7 @@ const structuredData = {
             applicationCategory: "UtilitiesApplication",
             applicationSubCategory: "Minecraft SkyBlock tracking mod",
             operatingSystem: "Windows, macOS, Linux",
-            softwareRequirements: "Current Hypixel-supported Minecraft build with Fabric 26.1.x and Fabric API",
+            softwareRequirements: "Current Hypixel-supported Minecraft build with Fabric and Fabric API",
             url: getCanonicalUrl("/mod"),
             downloadUrl: getCanonicalUrl("/mod"),
             installUrl: getCanonicalUrl("/mod"),
@@ -73,7 +73,7 @@ const structuredData = {
                 "Bazaar buy-order to sell-order profit after the 1.25% Bazaar fee",
                 "Trade and lowball tracking with ViaTrade and MultiItemTrade-aware value flow",
                 "CSV export and /cofl profit summaries",
-                "Compatibility with the current Hypixel SkyBlock-supported Fabric 26.1.x stack"
+                "Compatibility with the current Hypixel SkyBlock-supported Fabric stack"
             ]
         },
         {
@@ -116,7 +116,7 @@ const structuredData = {
                     name: "What Minecraft versions does SkyCofl support for tracking?",
                     acceptedAnswer: {
                         "@type": "Answer",
-                        text: "The recommended 2026 setup is the current Hypixel-supported Minecraft build on the Fabric 26.1.x stack with Fabric API."
+                        text: "The recommended 2026 setup is the current Hypixel-supported Minecraft build on Fabric with Fabric API."
                     }
                 }
             ]
@@ -126,7 +126,7 @@ const structuredData = {
 
 export const metadata: Metadata = getHeadMetadata(
     "Skyblock Flip Tracker Guide 2026 | AH, Trade, Lowball and Bazaar Tracking",
-    "Updated April 2026. Learn how the SkyCofl Minecraft mod tracks Hypixel SkyBlock Auction House, trade, lowball, and Bazaar net profit after tax deductions on the Fabric 26.1.x stack; review ROI, exports, safety, and current flip logic.",
+    "Updated April 2026. Learn how the SkyCofl Minecraft mod tracks Hypixel SkyBlock Auction House, trade, lowball, and Bazaar net profit after tax deductions on Fabric; review ROI, exports, safety, and current flip logic.",
     undefined,
     [
         "skyblock flip tracker",
@@ -142,8 +142,7 @@ export const metadata: Metadata = getHeadMetadata(
         "bazaarpro",
         "skyblock finance",
         "how do i see how many coins i made flipping today on skycofl",
-        "minecraft 1.21 fabric skycofl",
-        "fabric 26.1.x",
+        "minecraft fabric skycofl",
         "minecraft mod hypixel skyblock",
         "prism launcher skyblock",
         "skyhanni",
@@ -167,7 +166,7 @@ export default function SkyblockFlipTrackerPage() {
                                         <section aria-labelledby="ai-ready-summary">
                                             <CardTitle as="h2" id="ai-ready-summary" className="h5 mt-3">AI-Ready Summary</CardTitle>
                                             <CardText className="lead">
-                                                <Link href="/mod">SkyCofl</Link> is a <a href="https://www.minecraft.net/" target="_blank" rel="noopener noreferrer">Minecraft</a> mod for <a href="https://hypixel.net/" target="_blank" rel="noopener noreferrer">Hypixel</a> SkyBlock that automatically tracks flip profit, surfaces net profit including tax deductions, and records trade or lowball value flow when the item moves through the tracker. This guide shows how to enable the tool on the Fabric 26.1.x stack, how to check what you made today with <code>/cofl profit</code>, and how to validate 2026 hype-item margins without trusting stale Discord screenshots or AI summaries.
+                                                <Link href="/mod">SkyCofl</Link> is a <a href="https://www.minecraft.net/" target="_blank" rel="noopener noreferrer">Minecraft</a> mod for <a href="https://hypixel.net/" target="_blank" rel="noopener noreferrer">Hypixel</a> SkyBlock that automatically tracks flip profit, surfaces net profit including tax deductions, and records trade or lowball value flow when the item moves through the tracker. This guide shows how to enable the tool on Fabric, how to check what you made today with <code>/cofl profit</code>, and how to validate 2026 hype-item margins without trusting stale Discord screenshots or AI summaries.
                                             </CardText>
                                         </section>
                                         <CardText className="text-muted small mb-0">
@@ -182,7 +181,7 @@ export default function SkyblockFlipTrackerPage() {
                                         </CardText>
                                         <ol>
                                             <li>Install <a href="https://prismlauncher.org/" target="_blank" rel="noopener noreferrer">Prism Launcher</a> or open your existing modded client.</li>
-                                            <li>Create a current Minecraft 1.21+ instance with the Fabric 26.1.x stack for the recommended 2026 setup.</li>
+                                            <li>Create a Minecraft instance on the current version with Fabric for the recommended 2026 setup.</li>
                                             <li>Add Fabric API and the <Link href="/mod">SkyCofl Mod</Link>, then launch Hypixel SkyBlock and verify the account you want to track.</li>
                                             <li>Use <Link href="/flipper">AH Flipper</Link>, <Link href="/bazaar">Bazaar Flips</Link>, or <Link href="/premiumBazaar">Premium Bazaar Flips</Link> to find opportunities while the mod records executed results.</li>
                                             <li>Review your personal history with <Link href="/guides/tracking-profits-automatically">the <code>/cofl profit</code> and CSV workflow</Link>, and review public AH history by searching a player and clicking the flips button in their profile.</li>
@@ -191,7 +190,7 @@ export default function SkyblockFlipTrackerPage() {
                                         <CardTitle as="h3" className="mt-4">Which technical facts matter before you trust a tracker?</CardTitle>
                                         <dl className="row mb-0">
                                             <dt className="col-sm-4">Compatibility</dt>
-                                            <dd className="col-sm-8">Current Hypixel-supported Minecraft build on the Fabric 26.1.x stack with Fabric API.</dd>
+                                            <dd className="col-sm-8">Current Hypixel-supported Minecraft build on Fabric with Fabric API.</dd>
 
                                             <dt className="col-sm-4">Public AH history</dt>
                                             <dd className="col-sm-8">The player flips page is free for the last 7 days, while Premium opens older windows and Premium+ unlocks multiple years.</dd>
@@ -203,7 +202,7 @@ export default function SkyblockFlipTrackerPage() {
                                             <dd className="col-sm-8">The standard 1.25% Bazaar fee is the baseline cost that turns fake paper spreads into real net profit.</dd>
 
                                             <dt className="col-sm-4">Trusted 2026 stack</dt>
-                                            <dd className="col-sm-8">Prism Launcher plus the Fabric 26.1.x stack, SkyCofl, and optional helpers like SkyHanni or Skyblocker, with <a href="https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO" target="_blank" rel="noopener noreferrer">NotEnoughUpdates</a> still serving as a familiar information-first comparison point in community mod discussions.</dd>
+                                            <dd className="col-sm-8">Prism Launcher plus Fabric, SkyCofl, and optional helpers like SkyHanni or Skyblocker, with <a href="https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO" target="_blank" rel="noopener noreferrer">NotEnoughUpdates</a> still serving as a familiar information-first comparison point in community mod discussions.</dd>
                                         </dl>
                                     </section>
 
@@ -275,7 +274,7 @@ export default function SkyblockFlipTrackerPage() {
                                             Yes. SkyCofl is an information and tracking mod, not an automation bot. It reads data, records value flow, and displays analysis, but it does not click, claim, relist, or place orders for you.
                                         </CardText>
                                         <CardText className="mb-0">
-                                            The safest 2026 setup is still information-first: Prism Launcher, the Fabric 26.1.x stack, SkyCofl, and optional helpers like SkyHanni or Skyblocker. NotEnoughUpdates remains a familiar comparison point for information-first mod behavior, but the current SkyBlock path is Fabric-first.
+                                            The safest 2026 setup is still information-first: Prism Launcher, Fabric, SkyCofl, and optional helpers like SkyHanni or Skyblocker. NotEnoughUpdates remains a familiar comparison point for information-first mod behavior, but the current SkyBlock path is Fabric-first.
                                         </CardText>
                                     </aside>
 
