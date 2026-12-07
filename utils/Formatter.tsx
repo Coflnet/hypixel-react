@@ -220,6 +220,17 @@ export function formatToPriceToShorten(num: number, decimals: number = 0): strin
     return (num / mult.mult).toFixed(decimals) + mult.suffix
 }
 
+/*
+ Rounds a coin amount to at most one decimal so it can be shown in full (bazaar prices are often fractional).
+ Example: 11234567.891 => 11234567.9
+*/
+export function roundCoins(value?: number | null): number {
+    if (!value || !isFinite(value)) {
+        return 0
+    }
+    return Math.round(value * 10) / 10
+}
+
 export function getThousandSeparator() {
     let langTag = isClientSideRendering() ? navigator.language : 'en'
     if (langTag.startsWith('en')) {
