@@ -139,7 +139,7 @@ export default function UpdatesRootPage() {
               </ul>
               <CardText>
                 For the latest changes, check the <Link href={`/updates/${currentYear}/${currentMonth}`}>current month</Link>.
-                You can also view the <Link href="https://github.com/Coflnet/SkyblockMod/releases" target="_blank" rel="noopener noreferrer">GitHub releases</Link> for mod-only changes.
+                You can also view the <Link href="https://github.com/Coflnet/SkyblockModFabric/releases" target="_blank" rel="noopener noreferrer">GitHub releases</Link> for mod-only changes.
               </CardText>
             </CardBody>
           </Card>

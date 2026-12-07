@@ -654,7 +654,7 @@ export default function SafetySquadGuide() {
             <a href="https://www.curseforge.com/minecraft/mc-mods/skycofl" target="_blank" rel="noopener noreferrer">CurseForge</a> (recommended as they manually review each release)
           </li>
           <li>
-            <a href="https://github.com/Coflnet/SkyblockMod" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <a href="https://github.com/Coflnet/SkyblockModFabric" target="_blank" rel="noopener noreferrer">GitHub</a>
           </li>
         </ul>
 

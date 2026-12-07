@@ -75,7 +75,7 @@ function ModDetails() {
                             Download
                             <DownloadIcon />
                         </Button>
-                        <a href="https://github.com/coflnet/skyblockmod/">
+                        <a href="https://github.com/Coflnet/SkyblockModFabric">
                             <Image src="/github_logo.png" alt="Github logo" width="38" height="38" />
                         </a>
                     </div>
