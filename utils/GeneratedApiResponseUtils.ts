@@ -184,6 +184,15 @@ export function unwrapGeneratedApiArrayResponse<T>(response: GeneratedApiRespons
     throw createGeneratedApiError(response, fallbackMessage)
 }
 
+/** The body of a 2xx response; any other status throws an Error carrying the API's message, slug and status. */
+export function unwrapGeneratedApiResponse<T>(response: GeneratedApiResponse<unknown>, fallbackMessage: string): T {
+    if (response?.status && response.status >= 200 && response.status < 300) {
+        return response.data as T
+    }
+
+    throw createGeneratedApiError(response, fallbackMessage)
+}
+
 function createGeneratedApiError(response: GeneratedApiResponse, fallbackMessage: string): GeneratedApiError {
     const data = response?.data as any
     const status = response?.status ?? undefined
