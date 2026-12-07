@@ -69,8 +69,8 @@ export const COMPARE_GROUPS: CompareGroup[] = [
             { label: 'Max. notifications', cells: ['3', '10', '100', '1,000'], clipId: 'notifiers' },
             { label: 'Market analysis range', cells: ['7 days', '30 days', '1 year', '1 year'] },
             { label: 'List of low supply items', cells: [N, N, Y, Y] },
-            { label: 'Access to archive', cells: [N, N, N, Y], clipId: 'archive' },
-            { label: 'CSV file exports', cells: [N, N, N, Y], clipId: 'archive' },
+            { label: 'Access to archive', cells: [N, N, '30 days', Y], clipId: 'archive' },
+            { label: 'CSV file exports', cells: [N, N, '30 days', Y], clipId: 'archive' },
             { label: 'Bazaar data export (JSON)', cells: [N, N, '180 days', `~${getBazaarHistoryYears()} years`], clipId: 'archive' },
             { label: 'Access to BazaarPro (pro.skyblock.bz)', cells: [N, N, N, Y] },
             { label: 'API: lift an IP rate-limit ban', cells: [N, N, N, Y] }

@@ -98,8 +98,8 @@ Each auction page shows:
 
 ## Data Export
 
-### Premium+ Features
-- Export historic auction data to CSV
+### Premium and Premium+ Features
+- Export archived auction data to CSV: Premium can export the last 30 days, Premium+ older data too
 - Custom date ranges
 - Advanced filtering options
 - Discord webhook delivery when export is done
