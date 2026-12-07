@@ -15,6 +15,9 @@ export const metadata: Metadata = getHeadMetadata(
         "skycofl profit",
         "hypixel skyblock profit tracking",
         "minecraft mod profit tracker",
+        "fabric 26.2",
+        "fabric 26.3",
+        "fabric 26.4",
         "csv export"
     ],
     undefined,

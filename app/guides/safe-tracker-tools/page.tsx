@@ -14,6 +14,9 @@ export const metadata: Metadata = getHeadMetadata(
     [
         "safe skycofl tracking",
         "minecraft mod hypixel skyblock",
+        "fabric 26.2",
+        "fabric 26.3",
+        "fabric 26.4",
         "automation risks",
         "profit tracking safety"
     ],
