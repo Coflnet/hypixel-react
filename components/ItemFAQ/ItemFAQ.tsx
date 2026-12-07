@@ -1,10 +1,10 @@
 import Link from 'next/link'
+import { JsonLd } from '../JsonLd/JsonLd'
 import { numberWithThousandsSeparators, convertTagToName } from '../../utils/Formatter'
 import type { Item } from '../../api/_generated/skyApi.schemas'
 import type { CachedItemInfo } from '../../utils/ItemsCache'
 import type { ItemTaskLink } from '../../utils/ItemTaskSources'
 import { getTaskPath } from '../Tasks/taskUtils'
-import { JsonLd } from '../Tasks/JsonLd'
 
 type PriceValue = number | string | boolean | null
 

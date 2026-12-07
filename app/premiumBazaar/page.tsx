@@ -1,4 +1,5 @@
 import { Metadata } from 'next'
+import { JsonLd } from '../../components/JsonLd/JsonLd'
 import { getHeadMetadata, getCanonicalUrl } from '../../utils/SSRUtils'
 import NavBar from '../../components/NavBar/NavBar'
 import { Container } from 'react-bootstrap'
@@ -60,10 +61,7 @@ export default async function Page() {
             </Container>
             <BottomBanner />
 
-            <script
-                type="application/ld+json"
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(faqStructuredData) }}
-            />
+            <JsonLd data={faqStructuredData} />
         </>
     )
 }

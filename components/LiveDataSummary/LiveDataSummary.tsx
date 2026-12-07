@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { formatDateAndTime } from '../../utils/DateFormatUtils'
 import { buildLiveItemList, LiveSummaryEntry } from '../../utils/LiveDataSummary'
-import { JsonLd } from '../Tasks/JsonLd'
+import { JsonLd } from '../JsonLd/JsonLd'
 
 interface Props {
     title: string

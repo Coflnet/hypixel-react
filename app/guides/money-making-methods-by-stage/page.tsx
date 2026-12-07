@@ -1,7 +1,7 @@
 import { Metadata } from 'next'
 import Link from 'next/link'
 import { getCanonicalUrl, getHeadMetadata } from '../../../utils/SSRUtils'
-import { JsonLd } from '../../../components/Tasks/JsonLd'
+import { JsonLd } from '../../../components/JsonLd/JsonLd'
 
 const LAST_UPDATED_ISO = '2026-11-28'
 const LAST_UPDATED_LABEL = 'November 28, 2026'

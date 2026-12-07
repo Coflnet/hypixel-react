@@ -1,4 +1,5 @@
 import { Metadata } from 'next'
+import { JsonLd } from '../../../components/JsonLd/JsonLd'
 import Link from 'next/link'
 
 const LAST_UPDATED_ISO = "2026-06-12";
@@ -15,60 +16,57 @@ export default function SafetySquadGuide() {
   return (
     <div className="flex justify-center">
       <div className="prose prose-invert max-w-4xl">
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              '@context': 'https://schema.org',
-              '@type': 'HowTo',
-              name: 'Hypixel Skyblock Safety Squad Guide',
-              description:
-                'Complete walkthrough of the Safety Squad quest in Hypixel Skyblock. Learn how to become a Safety Advocate, recognize common scams, protect your account, and understand the quiz answers.',
-              step: [
-                {
-                  '@type': 'HowToStep',
-                  position: 1,
-                  name: 'Warp to the Hub',
-                  text: 'Type /hub to warp to the Hub. Turn around 180 degrees, walk to the end of the building, and find Susan on the right.',
-                },
-                {
-                  '@type': 'HowToStep',
-                  position: 2,
-                  name: 'Talk to Susan and volunteer',
-                  text: 'Talk to Susan and select "[Absolutely!]" to volunteer for the Safety Squad. She will register you and send you to the Security Hall.',
-                },
-                {
-                  '@type': 'HowToStep',
-                  position: 3,
-                  name: 'Listen to Brigette\'s safety training',
-                  text: 'Inside the Security Hall, Brigette will teach you about account security, suspicious links, and the /report command.',
-                },
-                {
-                  '@type': 'HowToStep',
-                  position: 4,
-                  name: 'Avoid Jimmy\'s scam',
-                  text: 'Jimmy will try to scam you with a fake trade. Brigette stops him and explains how trading scams work.',
-                },
-                {
-                  '@type': 'HowToStep',
-                  position: 5,
-                  name: 'Complete the Safety Quiz',
-                  text: 'Answer three questions about account security to become a certified Safety Advocate.',
-                },
-                {
-                  '@type': 'HowToStep',
-                  position: 6,
-                  name: 'Receive your Safety Badge',
-                  text: 'Talk to the Security Clerk to receive your official Safety Badge.',
-                },
-                {
-                  '@type': 'HowToStep',
-                  position: 7,
-                  name: 'Claim your Booster Cookie',
-                  text: 'Travel to the Community Center and talk to Elizabeth to receive your Booster Cookie reward.',
-                },
-              ],
-            }),
+        <JsonLd
+          data={{
+            '@context': 'https://schema.org',
+            '@type': 'HowTo',
+            name: 'Hypixel Skyblock Safety Squad Guide',
+            description:
+              'Complete walkthrough of the Safety Squad quest in Hypixel Skyblock. Learn how to become a Safety Advocate, recognize common scams, protect your account, and understand the quiz answers.',
+            step: [
+              {
+                '@type': 'HowToStep',
+                position: 1,
+                name: 'Warp to the Hub',
+                text: 'Type /hub to warp to the Hub. Turn around 180 degrees, walk to the end of the building, and find Susan on the right.',
+              },
+              {
+                '@type': 'HowToStep',
+                position: 2,
+                name: 'Talk to Susan and volunteer',
+                text: 'Talk to Susan and select "[Absolutely!]" to volunteer for the Safety Squad. She will register you and send you to the Security Hall.',
+              },
+              {
+                '@type': 'HowToStep',
+                position: 3,
+                name: 'Listen to Brigette\'s safety training',
+                text: 'Inside the Security Hall, Brigette will teach you about account security, suspicious links, and the /report command.',
+              },
+              {
+                '@type': 'HowToStep',
+                position: 4,
+                name: 'Avoid Jimmy\'s scam',
+                text: 'Jimmy will try to scam you with a fake trade. Brigette stops him and explains how trading scams work.',
+              },
+              {
+                '@type': 'HowToStep',
+                position: 5,
+                name: 'Complete the Safety Quiz',
+                text: 'Answer three questions about account security to become a certified Safety Advocate.',
+              },
+              {
+                '@type': 'HowToStep',
+                position: 6,
+                name: 'Receive your Safety Badge',
+                text: 'Talk to the Security Clerk to receive your official Safety Badge.',
+              },
+              {
+                '@type': 'HowToStep',
+                position: 7,
+                name: 'Claim your Booster Cookie',
+                text: 'Travel to the Community Center and talk to Elizabeth to receive your Booster Cookie reward.',
+              },
+            ],
           }}
         />
 
