@@ -36,6 +36,8 @@ const ArchivedAuctionsList = (props: Props) => {
     const [noResults, setNoResults] = useState(false)
     const [showExportDataDialog, setShowExportDataDialog] = useState(false)
     const wasAlreadyLoggedIn = useWasAlreadyLoggedIn()
+    // the stored token was rejected (e.g. unknown account); GoogleSignIn logged out, so stop waiting for the login
+    const [loginFailed, setLoginFailed] = useState(false)
 
     const currentPageRef = useRef(currentPage)
     currentPageRef.current = currentPage
@@ -137,11 +139,11 @@ const ArchivedAuctionsList = (props: Props) => {
         }
     }
 
-    if (wasAlreadyLoggedIn && !isLoggedIn) {
+    if (wasAlreadyLoggedIn && !isLoggedIn && !loginFailed) {
         return (
             <>
                 {getLoadingElement()}
-                <GoogleSignIn key="googleSignin" onAfterLogin={onAfterLogin} />
+                <GoogleSignIn key="googleSignin" onAfterLogin={onAfterLogin} onLoginFail={() => setLoginFailed(true)} />
             </>
         )
     }

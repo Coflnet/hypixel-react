@@ -16,6 +16,7 @@ import AgreementDocumentList from '../Legal/AgreementDocumentList'
 import { isTermsReminderPostponed, postponeTermsReminder } from '../../utils/TermsReminderUtils'
 import { usePremiumVariant } from '../Premium/PremiumVariantContext'
 import { formatEventName } from '../../utils/PremiumTracking'
+import { isTokenUnexpired } from '../../utils/LoginTokenUtils'
 
 const USER_CHANGED_RELOAD_KEY = 'userChangedReload'
 // a closing dialog gives the focus back to the control that opened it; without preventScroll the browser scrolls
@@ -341,9 +342,7 @@ export function isValidTokenAvailable(token?: string | null) {
         return
     }
     try {
-        const details = JSON.parse(atobUnicode(token.split('.')[1]))
-        const expirationDate = new Date(parseInt(details.exp) * 1000)
-        return expirationDate.getTime() - 10000 > new Date().getTime()
+        return isTokenUnexpired(token)
     } catch {
         toast.warn("Parsing issue with the google token. Can't automatically login!")
         return false

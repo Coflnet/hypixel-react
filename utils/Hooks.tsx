@@ -4,6 +4,7 @@ import { getCurrentCoflCoins, subscribeToCoflcoinChange } from './CoflCoinsUtils
 import { getURLSearchParam } from './Parser/URLParser'
 import { isClientSideRendering } from './SSRUtils'
 import { detectVisitorCountryCode } from './CountryDetection'
+import { isUsableStoredToken } from './LoginTokenUtils'
 
 export function useForceUpdate() {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -104,10 +105,11 @@ export function useCoflCoins() {
     return coflCoins
 }
 
+// true only if GoogleSignIn logs in on its own; with an expired token it waits for a click on "Sign in"
 export function useWasAlreadyLoggedIn() {
     const [wasAlreadyLoggedIn, setWasAlreadyLoggedIn] = useState(false)
     useEffect(() => {
-        setWasAlreadyLoggedIn(localStorage.getItem('googleId') !== null)
+        setWasAlreadyLoggedIn(isUsableStoredToken(localStorage.getItem('googleId')))
     }, [])
 
     return wasAlreadyLoggedIn
