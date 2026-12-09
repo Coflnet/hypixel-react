@@ -338,14 +338,17 @@ const ArchivedAuctionsList = (props: Props) => {
                 >
                     <SearchIcon /> Search
                 </Button>
-                <Button
-                    variant="secondary"
-                    onClick={() => {
-                        setShowExportDataDialog(true)
-                    }}
-                >
-                    Export Data
-                </Button>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 15 }}>
+                    <Link href="/exports">Your exports</Link>
+                    <Button
+                        variant="secondary"
+                        onClick={() => {
+                            setShowExportDataDialog(true)
+                        }}
+                    >
+                        Export Data
+                    </Button>
+                </div>
             </div>
             <hr />
             {!hasSearched ? <ArchiveSearchHint /> : null}

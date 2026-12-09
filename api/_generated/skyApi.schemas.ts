@@ -2069,6 +2069,8 @@ export interface ExportRequestCreate {
      * @nullable
      */
   discordWebhookUrl?: string | null;
+  /** Export full auctions (every bid, enchantments, flattened nbt and the item bytes) instead of the summary columns, like the bazaar's full order book. Counts double toward the 4 exports a user may have queued. */
+  fullAuctions?: boolean;
 }
 
 /**
@@ -6166,6 +6168,68 @@ export interface ValidatedDiscount {
   /** @nullable */
   duration?: string | null;
   durationInMonths: number;
+}
+
+/**
+ * Item filters of the export, without the time range.
+ * @nullable
+ */
+export type ArchiveExportSummaryFilters = {[key: string]: string | null} | null;
+
+/**
+ * One archive export of the signed-in user as the exports page shows it. Carries no email, webhook url or storage key;
+ * DownloadUrl is a link signed by SkyAuctions on this request that stops working at ExpiresAt.
+ */
+export interface ArchiveExportSummary {
+  /** Id of the export. */
+  jobId?: string;
+  /**
+     * Item tag.
+     * @nullable
+     */
+  itemTag?: string | null;
+  /** Start of the exported range (UTC, inclusive). */
+  start?: string;
+  /** End of the exported range (UTC, exclusive). */
+  end?: string;
+  /** When it was requested (UTC). */
+  requestedAt?: string;
+  /**
+     * When it finished, failed or was aborted (UTC).
+     * @nullable
+     */
+  completedAt?: string | null;
+  /**
+     * Pending, InProgress, Done, Failed, Aborted or Deleted.
+     * @nullable
+     */
+  status?: string | null;
+  /** Rows in the file once done. */
+  rowCount?: number;
+  /**
+     * Why it failed, only for Failed.
+     * @nullable
+     */
+  error?: string | null;
+  /**
+     * Signed download link while the file is available, else null.
+     * @nullable
+     */
+  downloadUrl?: string | null;
+  /**
+     * When the file and its link expire (UTC), set once done.
+     * @nullable
+     */
+  expiresAt?: string | null;
+  /**
+     * Item filters of the export, without the time range.
+     * @nullable
+     */
+  filters?: ArchiveExportSummaryFilters;
+  /** Full auctions (every bid, enchantments, nbt and item bytes) instead of the summary columns. */
+  fullAuctions?: boolean;
+  /** Only the last sale of each item. */
+  onlyLastSale?: boolean;
 }
 
 export type GetApiAuctionRandomParams = {

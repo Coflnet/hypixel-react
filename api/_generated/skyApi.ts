@@ -31,6 +31,7 @@ import type {
   AdvancedAnalysisResult,
   AiChatRequest,
   AiChatResponse,
+  ArchiveExportSummary,
   ArchiveResponse,
   AttributeFlip,
   AuctionPreview,
@@ -67,7 +68,6 @@ import type {
   DescModification,
   DiscordMessage,
   ErrorResponse,
-  ExportRequest,
   ExportRequestCreate,
   ExtractedInfo,
   FilterOptions,
@@ -1847,17 +1847,17 @@ export function useGetApiAuctionsTagItemTagArchiveOverview<TData = Awaited<Retur
 
 
 export type postApiAuctionsTagItemTagArchiveExportResponse200TextPlain = {
-  data: ExportRequest
+  data: ArchiveExportSummary
   status: 200
 }
 
 export type postApiAuctionsTagItemTagArchiveExportResponse200ApplicationJson = {
-  data: ExportRequest
+  data: ArchiveExportSummary
   status: 200
 }
 
 export type postApiAuctionsTagItemTagArchiveExportResponse200TextJson = {
-  data: ExportRequest
+  data: ArchiveExportSummary
   status: 200
 }
 
@@ -23693,5 +23693,203 @@ export const useDeleteApiUserMe = <TError = DeleteApiUserMe401One | string | voi
         TContext
       > => {
       return useMutation(getDeleteApiUserMeMutationOptions(options), queryClient);
+    }
+
+export type getApiAuctionsArchiveExportsResponse200TextPlain = {
+  data: ArchiveExportSummary[]
+  status: 200
+}
+
+export type getApiAuctionsArchiveExportsResponse200ApplicationJson = {
+  data: ArchiveExportSummary[]
+  status: 200
+}
+
+export type getApiAuctionsArchiveExportsResponse200TextJson = {
+  data: ArchiveExportSummary[]
+  status: 200
+}
+
+export type getApiAuctionsArchiveExportsResponseSuccess = (getApiAuctionsArchiveExportsResponse200TextPlain | getApiAuctionsArchiveExportsResponse200ApplicationJson | getApiAuctionsArchiveExportsResponse200TextJson) & {
+  headers: Headers;
+};
+;
+
+export type getApiAuctionsArchiveExportsResponse = (getApiAuctionsArchiveExportsResponseSuccess)
+
+export const getGetApiAuctionsArchiveExportsUrl = () => {
+
+
+
+
+  return `https://sky.coflnet.com/api/auctions/archive/exports`
+}
+
+/**
+ * @summary The archive exports of the signed-in user, newest first: waiting and running ones, and finished ones for 7 days, with a download
+link while the file is available. Needs a login, no premium (an export stays downloadable after premium ran out).
+ */
+export const getApiAuctionsArchiveExports = async ( options?: RequestInit): Promise<getApiAuctionsArchiveExportsResponse> => {
+
+  const res = await fetch(getGetApiAuctionsArchiveExportsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getApiAuctionsArchiveExportsResponse['data'] = parseGeneratedResponseBody(body)
+  return { data, status: res.status, headers: res.headers } as getApiAuctionsArchiveExportsResponse
+}
+
+
+
+
+
+export const getGetApiAuctionsArchiveExportsQueryKey = () => {
+    return [
+    `https://sky.coflnet.com/api/auctions/archive/exports`
+    ] as const;
+    }
+
+
+export const getGetApiAuctionsArchiveExportsQueryOptions = <TData = Awaited<ReturnType<typeof getApiAuctionsArchiveExports>>, TError = unknown>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getApiAuctionsArchiveExports>>, TError, TData>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetApiAuctionsArchiveExportsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiAuctionsArchiveExports>>> = ({ signal }) => getApiAuctionsArchiveExports({ signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiAuctionsArchiveExports>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetApiAuctionsArchiveExportsQueryResult = NonNullable<Awaited<ReturnType<typeof getApiAuctionsArchiveExports>>>
+export type GetApiAuctionsArchiveExportsQueryError = unknown
+
+
+/**
+ * @summary The archive exports of the signed-in user, newest first: waiting and running ones, and finished ones for 7 days, with a download
+link while the file is available. Needs a login, no premium (an export stays downloadable after premium ran out).
+ */
+
+export function useGetApiAuctionsArchiveExports<TData = Awaited<ReturnType<typeof getApiAuctionsArchiveExports>>, TError = unknown>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getApiAuctionsArchiveExports>>, TError, TData>, fetch?: RequestInit}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetApiAuctionsArchiveExportsQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type postApiAuctionsArchiveExportsJobIdAbortResponse200 = {
+  data: void
+  status: 200
+}
+
+export type postApiAuctionsArchiveExportsJobIdAbortResponseSuccess = (postApiAuctionsArchiveExportsJobIdAbortResponse200) & {
+  headers: Headers;
+};
+;
+
+export type postApiAuctionsArchiveExportsJobIdAbortResponse = (postApiAuctionsArchiveExportsJobIdAbortResponseSuccess)
+
+export const getPostApiAuctionsArchiveExportsJobIdAbortUrl = (jobId: string,) => {
+
+
+
+
+  return `https://sky.coflnet.com/api/auctions/archive/exports/${jobId}/abort`
+}
+
+/**
+ * @summary Stops a waiting or running archive export of the signed-in user.
+ */
+export const postApiAuctionsArchiveExportsJobIdAbort = async (jobId: string, options?: RequestInit): Promise<postApiAuctionsArchiveExportsJobIdAbortResponse> => {
+
+  const res = await fetch(getPostApiAuctionsArchiveExportsJobIdAbortUrl(jobId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: postApiAuctionsArchiveExportsJobIdAbortResponse['data'] = parseGeneratedResponseBody(body)
+  return { data, status: res.status, headers: res.headers } as postApiAuctionsArchiveExportsJobIdAbortResponse
+}
+
+
+
+
+
+export const getPostApiAuctionsArchiveExportsJobIdAbortMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiAuctionsArchiveExportsJobIdAbort>>, TError,{jobId: string}, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof postApiAuctionsArchiveExportsJobIdAbort>>, TError,{jobId: string}, TContext> => {
+
+const mutationKey = ['postApiAuctionsArchiveExportsJobIdAbort'];
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postApiAuctionsArchiveExportsJobIdAbort>>, {jobId: string}> = (props) => {
+          const {jobId} = props ?? {};
+
+          return  postApiAuctionsArchiveExportsJobIdAbort(jobId,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostApiAuctionsArchiveExportsJobIdAbortMutationResult = NonNullable<Awaited<ReturnType<typeof postApiAuctionsArchiveExportsJobIdAbort>>>
+
+    export type PostApiAuctionsArchiveExportsJobIdAbortMutationError = unknown
+
+    /**
+ * @summary Stops a waiting or running archive export of the signed-in user.
+ */
+export const usePostApiAuctionsArchiveExportsJobIdAbort = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiAuctionsArchiveExportsJobIdAbort>>, TError,{jobId: string}, TContext>, fetch?: RequestInit}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof postApiAuctionsArchiveExportsJobIdAbort>>,
+        TError,
+        {jobId: string},
+        TContext
+      > => {
+      return useMutation(getPostApiAuctionsArchiveExportsJobIdAbortMutationOptions(options));
     }
 
