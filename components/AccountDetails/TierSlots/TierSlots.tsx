@@ -7,8 +7,13 @@ import type { OwnedTierSlot, SlotRecipient } from '../../../api/_generated/skyAp
 import { GOOGLE_EMAIL, getSetting } from '../../../utils/SettingsUtils'
 
 function recipientName(slot: OwnedTierSlot) {
+    const minecraft = slot.minecraftName || slot.minecraftUuid
     return (
-        [slot.recipientEmail || (slot.assignedUserId ? `Account #${slot.assignedUserId}` : ''), slot.minecraftName || slot.minecraftUuid]
+        [
+            slot.recipientEmail || (slot.assignedUserId ? `Account #${slot.assignedUserId}` : ''),
+            // Slots assigned to a Minecraft account before assignments went to accounts move on its next mod connection.
+            minecraft && !slot.assignedUserId ? `${minecraft} (moves to their SkyCofl account when they next connect with the mod)` : minecraft
+        ]
             .filter(Boolean)
             .join(' / ') || 'Unassigned'
     )
@@ -211,7 +216,7 @@ export default function TierSlots({ subscriptions, onCancelSubscription }: Props
                             <Form.Text>
                                 {mode === 'email'
                                     ? 'Use the email they sign in to SkyCofl with. They must have signed in at least once.'
-                                    : 'This slot applies only to this Minecraft account.'}
+                                    : 'We look up the SkyCofl account that verified this Minecraft account with the mod. The slot belongs to that account, on the website and in the mod, and stays with it if the Minecraft account changes later.'}
                             </Form.Text>
                         </Form.Group>
                         {mode === 'email' && getSetting(GOOGLE_EMAIL) ? (
