@@ -5,6 +5,7 @@ import { CraftingRecipe } from '../CraftingRecipe/CraftingRecipe'
 import { CostBreakdown } from '../CostBreakdown/CostBreakdown'
 import { TrackGoalButton } from '../../Goals/TrackGoalButton'
 import { convertTagToName, toVariantItemTag } from '../../../utils/Formatter'
+import styles from './CraftDetails.module.css'
 
 interface Props {
     craft: ProfitableCraft
@@ -50,15 +51,11 @@ export function CraftDetails(props: Props) {
         <div>
             <TrackGoalButton kind="craft" itemTag={props.craft.item.tag} itemName={props.craft.item.name ?? convertTagToName(props.craft.item.tag)} />
             <h3>Recipe</h3>
-            <div style={{ height: '170px', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-                <div style={{ float: 'left' }}>
-                    <CraftingRecipe itemTag={props.craft.item.tag} onIngredientClick={openItem} />
-                </div>
-                <span style={{ marginLeft: '20px' }}>
-                    <Badge style={{ marginLeft: '5px' }} bg="secondary">
-                        <Number number={Math.round(props.craft.sellPrice)} /> Coins
-                    </Badge>
-                </span>
+            <div className={styles.recipeRow}>
+                <CraftingRecipe itemTag={props.craft.item.tag} onIngredientClick={openItem} />
+                <Badge className={styles.sellPrice} bg="secondary">
+                    <Number number={Math.round(props.craft.sellPrice)} /> Coins
+                </Badge>
             </div>
             <hr />
             {props.planError ? <Alert variant="warning">Live acquisition data is unavailable; showing the cached craft estimate.</Alert> : null}

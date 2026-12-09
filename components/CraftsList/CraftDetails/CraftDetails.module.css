@@ -1,0 +1,13 @@
+.recipeRow {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 10px 20px;
+    min-height: 170px;
+    margin-bottom: 10px;
+}
+
+.sellPrice {
+    font-size: 0.9rem;
+}
