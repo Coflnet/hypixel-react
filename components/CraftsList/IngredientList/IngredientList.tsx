@@ -313,7 +313,7 @@ export function IngredientList(props: Props) {
                         </div>
 
                         {ingredient.ingredients && !collapsed && (
-                            <div style={{ marginLeft: '20px' }}>
+                            <div className={styles.nestedIngredients}>
                                 <IngredientList
                                     ingredients={ingredient.ingredients}
                                     onItemClick={props.onItemClick}
