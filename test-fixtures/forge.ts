@@ -13,7 +13,8 @@ export const subcraft: ProfitableCraft = {
 }
 
 export const forgeFlips: ForgeFlip[] = ['REFINED_MITHRIL', 'REFINED_TITANIUM', 'MITHRIL_PLATE', 'GOLDEN_PLATE'].map((itemId, index) => ({
-    duration: 3600, requiredHotMLevel: 3, profitPerHour: 4000 - index * 1000,
+    // Golden Plate forges 2 Refined Mithril itself, so its combined duration is 1 h + 2 × 1 h.
+    duration: index === 3 ? 3 * 3600 : 3600, requiredHotMLevel: 3, profitPerHour: 4000 - index * 1000,
     craftData: {
         ...subcraft, itemId, type: 'forge', sellPrice: 5000, craftCost: 200, buyOrderCraftCost: 160,
         ingredients: [{

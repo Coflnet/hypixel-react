@@ -34,7 +34,7 @@ const SORT_OPTIONS: SortOption<ForgeFlip>[] = [
         sortFunction: items => items.sort((a, b) => a.requiredHotMLevel - b.requiredHotMLevel)
     },
     {
-        label: 'Median profit',
+        label: 'Forge profit',
         value: 'median',
         sortFunction: items => items.sort((a, b) => getCraftProfit(b.craftData) - getCraftProfit(a.craftData))
     },
@@ -53,27 +53,63 @@ function getCraftProfit(craft?: GeneratedProfitableCraft | null) {
 }
 
 function formatDuration(seconds: number) {
-    // API provides duration in seconds. Convert to minutes/hours/days for display.
+    // API provides duration in seconds. Show the two largest units so long forges stay readable (e.g. "3 d 10 h").
     if (!Number.isFinite(seconds) || seconds <= 0) {
         return 'Unknown'
     }
-    const minutes = seconds / 60
-    const hours = minutes / 60
-
-    if (minutes < 1) {
+    if (seconds < 60) {
         return `${Math.round(seconds)} s`
     }
-
-    if (hours < 1) {
-        return `${Math.round(minutes)} min`
+    const totalMinutes = Math.round(seconds / 60)
+    if (totalMinutes < 60) {
+        return `${totalMinutes} min`
     }
-
-    const days = hours / 24
-    if (days >= 1) {
-        return `${days.toFixed(days >= 2 ? 0 : 1)} d`
+    if (seconds < 24 * 3600) {
+        const hours = Math.floor(totalMinutes / 60)
+        const minutes = totalMinutes % 60
+        return minutes ? `${hours} h ${minutes} min` : `${hours} h`
     }
+    const totalHours = Math.round(seconds / 3600)
+    const days = Math.floor(totalHours / 24)
+    const hours = totalHours % 24
+    return hours ? `${days} d ${hours} h` : `${days} d`
+}
 
-    return `${hours.toFixed(hours >= 10 ? 0 : 1)} h`
+interface SubForgeStep {
+    tag: string
+    count: number
+    duration: number
+}
+
+interface ForgeTimeBreakdown {
+    ownDuration: number
+    subForges: SubForgeStep[]
+}
+
+/**
+ * The API reports the combined time: the item's own forge time plus every input the cheapest path forges itself
+ * (ingredient type "craft"), each counted once per unit and run one after another.
+ * Split it back up so users can match the item's own time against the in-game forge.
+ */
+function getForgeTimeBreakdown(flip: ForgeFlip, forgeDurations: Map<string, number>): ForgeTimeBreakdown {
+    const subForges = (flip.craftData?.ingredients ?? []).flatMap(ingredient => {
+        if (ingredient.type !== 'craft' || !ingredient.itemId) {
+            return []
+        }
+        const duration = forgeDurations.get(ingredient.itemId) ?? ingredient.forgeDuration ?? 0
+        return duration > 0 ? [{ tag: ingredient.itemId, count: ingredient.count, duration }] : []
+    })
+    const subForgeTotal = subForges.reduce((sum, step) => sum + step.count * step.duration, 0)
+    const ownDuration = flip.duration - subForgeTotal
+    // Durations from different snapshots could disagree; never show a negative own time.
+    if (subForges.length === 0 || ownDuration < 0) {
+        return { ownDuration: flip.duration, subForges: [] }
+    }
+    return { ownDuration, subForges }
+}
+
+function getSubForgeTotal(breakdown: ForgeTimeBreakdown) {
+    return breakdown.subForges.reduce((sum, step) => sum + step.count * step.duration, 0)
 }
 
 function getForgeOutputTag(flip: ForgeFlip): string | null {
@@ -89,12 +125,14 @@ function getOutputName(flip: ForgeFlip) {
 }
 
 function renderRequirements(requirements: ForgeFlip['requirements']) {
-    if (!requirements || Object.keys(requirements).length === 0) {
+    // HotM is already shown on its own, so skip the duplicate badge.
+    const entries = Object.entries(requirements ?? {}).filter(([key]) => key.toLowerCase() !== 'hotm')
+    if (entries.length === 0) {
         return null
     }
     return (
         <div className={styles.requirements}>
-            {Object.entries(requirements).map(([key, value]) => (
+            {entries.map(([key, value]) => (
                 <Badge key={key} bg="secondary">
                     {convertTagToName(key)}: {value}
                 </Badge>
@@ -114,9 +152,10 @@ function getForgeHeader(flip: ForgeFlip) {
     )
 }
 
-function renderForgeFlip(flip: ForgeFlip) {
+function renderForgeFlip(flip: ForgeFlip, forgeDurations: Map<string, number>) {
     const craft = flip.craftData
     const profit = getCraftProfit(craft)
+    const timeBreakdown = getForgeTimeBreakdown(flip, forgeDurations)
 
     return (
         <>
@@ -147,8 +186,13 @@ function renderForgeFlip(flip: ForgeFlip) {
                     </strong>
                 </div>
                 <div>
-                    <span>Duration</span>
+                    <span>{timeBreakdown.subForges.length ? 'Total duration' : 'Duration'}</span>
                     <strong>{formatDuration(flip.duration)}</strong>
+                    {timeBreakdown.subForges.length ? (
+                        <small className={styles.durationNote} title="Includes forging the inputs listed in the details yourself">
+                            {formatDuration(timeBreakdown.ownDuration)} + {formatDuration(getSubForgeTotal(timeBreakdown))} sub-forges
+                        </small>
+                    ) : null}
                 </div>
                 <div>
                     <span>Volume</span>
@@ -163,14 +207,51 @@ function renderForgeFlip(flip: ForgeFlip) {
     )
 }
 
+function ForgeTimeDetails({ flip, breakdown }: { flip: ForgeFlip; breakdown: ForgeTimeBreakdown }) {
+    if (breakdown.subForges.length === 0) {
+        return null
+    }
+    return (
+        <div className={styles.forgeTime}>
+            <table>
+                <tbody>
+                    <tr>
+                        <td>{getOutputName(flip)} itself</td>
+                        <td>{formatDuration(breakdown.ownDuration)}</td>
+                    </tr>
+                    {breakdown.subForges.map(step => (
+                        <tr key={step.tag}>
+                            <td>
+                                + {step.count > 1 ? `${step.count}× ` : ''}
+                                {convertTagToName(step.tag)}
+                            </td>
+                            <td>{formatDuration(step.count * step.duration)}</td>
+                        </tr>
+                    ))}
+                    <tr className={styles.forgeTimeTotal}>
+                        <td>Total</td>
+                        <td>{formatDuration(flip.duration)}</td>
+                    </tr>
+                </tbody>
+            </table>
+            <small>
+                The total assumes you forge these inputs yourself, one after another, because that is cheaper than buying them. Buying them or using
+                several forge slots in parallel finishes sooner; profit / hour is based on the total.
+            </small>
+        </div>
+    )
+}
+
 function ForgeDetails({
     flip,
+    timeBreakdown,
     craft,
     isLoadingSubcrafts,
     noWait,
     onNoWaitChange
 }: {
     flip: ForgeFlip
+    timeBreakdown: ForgeTimeBreakdown
     craft?: ProfitableCraft
     isLoadingSubcrafts: boolean
     noWait: boolean
@@ -189,16 +270,17 @@ function ForgeDetails({
             {flip.craftData?.itemId && <TrackGoalButton kind="forge" itemTag={flip.craftData.itemId} itemName={getOutputName(flip)} />}
             <div className={styles.detailsSummary}>
                 <div>
-                    <span>Median sell price</span>
+                    <span>Sell price</span>
                     <strong>
                         <NumberElement number={Math.round(flip.craftData?.sellPrice ?? 0)} /> Coins
                     </strong>
                 </div>
                 <div>
-                    <span>Forge time</span>
+                    <span>{timeBreakdown.subForges.length ? 'Total forge time' : 'Forge time'}</span>
                     <strong>{formatDuration(flip.duration)}</strong>
                 </div>
             </div>
+            <ForgeTimeDetails flip={flip} breakdown={timeBreakdown} />
             <div className={styles.detailsRequirements}>
                 <Badge bg="secondary">Heart of the Mountain {flip.requiredHotMLevel}</Badge>
                 {renderRequirements(flip.requirements)}
@@ -244,7 +326,12 @@ export function ForgeFlips() {
     const safeFlips = useMemo(() => (hasSuccessfulArrayResponse<ForgeFlip>(response) ? response.data : []), [response])
     const craftResponse = craftQuery.data
     const safeCrafts = useMemo(() => (hasSuccessfulArrayResponse<GeneratedProfitableCraft>(craftResponse) ? craftResponse.data : []), [craftResponse])
-    const forgeTags = useMemo(() => new Set(safeFlips.flatMap(flip => (flip.craftData?.itemId ? [flip.craftData.itemId] : []))), [safeFlips])
+    const forgeDurations = useMemo(
+        () => new Map(safeFlips.flatMap(flip => (flip.craftData?.itemId ? [[flip.craftData.itemId, flip.duration] as const] : []))),
+        [safeFlips]
+    )
+    const forgeTags = useMemo(() => new Set(forgeDurations.keys()), [forgeDurations])
+    const renderFlipContent = useCallback((flip: ForgeFlip) => renderForgeFlip(flip, forgeDurations), [forgeDurations])
     const expandedForgeCrafts = useMemo(() => {
         const forgeCrafts = safeFlips.flatMap(flip => (flip.craftData?.itemId && flip.craftData.ingredients ? [flip.craftData] : []))
         const normalCrafts = safeCrafts.filter(craft => craft.type !== 'forge' && craft.itemId && craft.ingredients)
@@ -278,6 +365,7 @@ export function ForgeFlips() {
                 tooltipContent={
                     <ForgeDetails
                         flip={flip}
+                        timeBreakdown={getForgeTimeBreakdown(flip, forgeDurations)}
                         craft={tag ? expandedForgeCrafts.get(tag) : undefined}
                         isLoadingSubcrafts={craftQuery.isFetching}
                         noWait={noWaitOnly}
@@ -303,7 +391,7 @@ export function ForgeFlips() {
                     <li>Pick a flip with strong profit and volume to ensure demand.</li>
                     <li>Gather or buy the required materials listed under Ingredients.</li>
                     <li>Start the forge process (respect the duration and required HotM level).</li>
-                    <li>List the finished item for at least the median sell price shown.</li>
+                    <li>List the finished item for at least the sell price shown.</li>
                 </ol>
             </details>
             <details>
@@ -311,6 +399,10 @@ export function ForgeFlips() {
                 <ul>
                     <li>
                         <strong>Profit / hour:</strong> Adjusted for forge time so you can compare long vs short crafts.
+                    </li>
+                    <li>
+                        <strong>Duration:</strong> Includes forging cheaper-to-forge inputs yourself (sub-forges), so it can be longer than the in-game
+                        forge time of the item. Open a flip to see the split.
                     </li>
                     <li>
                         <strong>Volume:</strong> Higher volume means faster sales.
@@ -330,7 +422,7 @@ export function ForgeFlips() {
                 <GenericFlipList
                     items={safeFlips}
                     sortOptions={SORT_OPTIONS}
-                    renderFlipContentAction={renderForgeFlip}
+                    renderFlipContentAction={renderFlipContent}
                     filterFunction={forgeFilterFunction}
                     getItemKeyAction={flip => flip.craftData?.itemId ?? `forge-${flip.duration}-${flip.requiredHotMLevel}`}
                     premiumMessage="The top 3 flips can only be seen with starter premium or better"
