@@ -909,26 +909,51 @@ describe('Purchased slot assignments', () => {
         cy.get('[data-testid="tier-slot"]').should('contain.text', 'friend@example.com')
     })
 
-    it('assigns a Minecraft name and displays the resolved name', () => {
-        let slot = { ...purchasedSlot }
+    it('assigns by Minecraft name to the account that verified it', () => {
+        let slot: typeof purchasedSlot = { ...purchasedSlot }
         cy.intercept('GET', '**/api/premium/slots', request => request.reply({ body: [slot] })).as('slots')
         cy.intercept('PUT', '**/api/premium/slots/*/assignment', request => {
             expect(request.body).to.deep.equal({ minecraftAccount: 'Notch', version: 7 })
-            slot = { ...purchasedSlot, version: 8, minecraftUuid: '069a79f444e94726a5befca90e38aaf5', minecraftName: 'Notch' }
+            slot = { ...purchasedSlot, version: 8, assignedUserId: '1234', recipientEmail: 'notch@example.com' }
             request.reply({ statusCode: 204 })
         }).as('assignSlot')
+        visitSlots()
+        cy.contains('button', 'Assign slot').click()
+        cy.get('#slot-recipient-type').select('minecraft')
+        cy.contains('verified this Minecraft account').should('be.visible')
+        cy.get('#slot-recipient').type('Notch')
+        cy.contains('button', 'Save assignment').click()
+        cy.wait('@assignSlot')
+        cy.get('[data-testid="tier-slot"]').should('contain.text', 'notch@example.com')
+        // Close the confirmation instead of waiting for its auto-close, it would cover the screenshot.
+        cy.contains('.Toastify__toast', 'Slot assigned').should('be.visible')
+        cy.get('.Toastify__close-button').click({ multiple: true })
+        cy.get('.Toastify__toast').should('not.exist')
+        if (SCREENSHOTS) cy.get('#purchased-slots').screenshot('purchased-slot-management')
+    })
+
+    it('tells the purchaser when no account has verified the Minecraft name', () => {
+        cy.intercept('GET', '**/api/premium/slots', request => request.reply({ body: [purchasedSlot] })).as('slots')
+        cy.intercept('PUT', '**/api/premium/slots/*/assignment', request =>
+            request.reply({
+                statusCode: 400,
+                body: 'No SkyCofl account has verified Notch yet. They need to connect with the mod and verify that Minecraft account, then assign the slot again.'
+            })
+        ).as('assignSlot')
         visitSlots()
         cy.contains('button', 'Assign slot').click()
         cy.get('#slot-recipient-type').select('minecraft')
         cy.get('#slot-recipient').type('Notch')
         cy.contains('button', 'Save assignment').click()
         cy.wait('@assignSlot')
-        cy.get('[data-testid="tier-slot"]').should('contain.text', 'Notch')
-        // Close the confirmation instead of waiting for its auto-close, it would cover the screenshot.
-        cy.contains('.Toastify__toast', 'Slot assigned').should('be.visible')
-        cy.get('.Toastify__close-button').click({ multiple: true })
-        cy.get('.Toastify__toast').should('not.exist')
-        if (SCREENSHOTS) cy.get('#purchased-slots').screenshot('purchased-slot-management')
+        cy.get('[role="dialog"]').should('contain.text', 'No SkyCofl account has verified Notch yet.')
+    })
+
+    it('marks a slot still assigned to a Minecraft account as moving on the next connection', () => {
+        const slot = { ...purchasedSlot, minecraftUuid: '069a79f444e94726a5befca90e38aaf5', minecraftName: 'Notch' }
+        cy.intercept('GET', '**/api/premium/slots', request => request.reply({ body: [slot] })).as('slots')
+        visitSlots()
+        cy.get('[data-testid="tier-slot"]').should('contain.text', 'Notch (moves to their SkyCofl account when they next connect with the mod)')
     })
 
     it('can use the current account and release an assignment without retaining either recipient field', () => {
