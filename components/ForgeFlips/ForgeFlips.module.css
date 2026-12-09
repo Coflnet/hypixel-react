@@ -70,3 +70,36 @@
         grid-template-columns: 1fr;
     }
 }
+
+.durationNote {
+    color: #adb5bd;
+    font-size: 0.75rem;
+}
+
+.forgeTime {
+    margin-top: 8px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.forgeTime table {
+    width: 100%;
+    font-size: 0.9rem;
+}
+
+.forgeTime td:last-child {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.forgeTime small {
+    display: block;
+    margin-top: 6px;
+    color: #adb5bd;
+}
+
+.forgeTimeTotal td {
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+    font-weight: 600;
+}
