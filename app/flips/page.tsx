@@ -25,7 +25,7 @@ export default function FlippingHubPage() {
                 <ul>
                     <li>Use <Link href="/bazaar">Bazaar Flips</Link> or <Link href="/npc">NPC Flips</Link> when you want simple, repeatable profit with smaller bankrolls.</li>
                     <li>Use <Link href="/crafts">Craft Flips</Link>, <Link href="/bookFlips">Book Flips</Link>, or <Link href="/forge">Forge Flips</Link> when value comes from turning inputs into a more expensive output.</li>
-                    <li>Use <Link href="/flipper">Item Flipper</Link>, <Link href="/attributeFlips">Attribute Flips</Link>, or <Link href="/kat">Kat Flips</Link> when you understand item quality and are comfortable with longer holds.</li>
+                    <li>Use <Link href="/flipper">Auction Flipper</Link>, <Link href="/attributeFlips">Attribute Flips</Link>, or <Link href="/kat">Kat Flips</Link> when you understand item quality and are comfortable with longer holds.</li>
                     <li>Use <Link href="/topMovers">Top Movers</Link>, <Link href="/lowSupply">Low Supply Items</Link>, and <Link href="/recentFlips">Recent Flips</Link> as research tools that improve timing and market validation.</li>
                 </ul>
 

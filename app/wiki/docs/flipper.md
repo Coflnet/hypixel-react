@@ -1,12 +1,12 @@
 ---
-title: "Item Flipper"
+title: "Auction Flipper"
 description: "Master the art of auction house flipping"
 order: 4
 ---
 
-# Item Flipper
+# Auction Flipper
 
-The Item Flipper is SkyCofl's flagship feature that helps you find profitable auction house flips in Hypixel SkyBlock.
+The Auction Flipper is SkyCofl's flagship feature that helps you find profitable auction house flips in Hypixel SkyBlock.
 
 ## How It Works
 
