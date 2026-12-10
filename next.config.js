@@ -60,6 +60,12 @@ const nextConfig = {
                 source: '/a/:auctionUUID*',
                 destination: '/auction/:auctionUUID*',
                 permanent: true
+            },
+            {
+                // the lava fishing hunting split was merged into Crimson Fishing (SkyPlayerState #99)
+                source: '/tasks/crimson-fishing-hunting',
+                destination: '/tasks/crimson-fishing',
+                permanent: true
             }
         ]
     },
