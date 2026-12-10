@@ -19,6 +19,19 @@ Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
 The page will reload if you make edits.<br />
 You will also see any lint errors in the console.
 
+### Update SkyBlock icons
+
+The web font used for mayor perks and item lore comes from Hypixel's default SkyBlock text font.
+To refresh every icon, run the following from the repository root with Python 3.
+
+```sh
+python3 -m venv /tmp/skyblock-font-env
+/tmp/skyblock-font-env/bin/pip install Pillow FontTools Brotli
+/tmp/skyblock-font-env/bin/python scripts/update-skyblock-symbols.py
+```
+
+The updater downloads the newest pack format from the [Hypixel pack API](https://api.hypixel.net/v2/resources/packs), verifies its published hash, and writes the WOFF2 font and upstream license to `styles/fonts/`. For an offline rebuild, pass `--pack path/to/SkyBlock.zip`.
+
 ### Cypress tests
 
 Use the production server, as `.github/workflows/playwright.yml` does:
