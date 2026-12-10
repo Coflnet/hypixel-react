@@ -204,10 +204,16 @@ export const SITEMAP_CONFIG = {
         {
             url: '/mayor',
             priority: 0.7,
+            changefreq: 'hourly' as const,
+            title: 'Hypixel SkyBlock Mayor Elections and Mayor Flips',
+            description: 'Current and previous mayors, the next election, voting times, active perks, and items affected by mayor changes.'
+        },
+        {
+            url: '/mayor/all',
+            priority: 0.6,
             changefreq: 'daily' as const,
-            title: 'Mayor Flips - Election Price Prediction & Historic Analysis',
-            description: 'Maximize profits with Hypixel SkyBlock mayor flips! Discover items predicted to change value when the next mayor is elected based on historic price data.',
-            keywords: ['mayor flips', 'hypixel skyblock', 'mayor election', 'derpy mayor', 'diana mayor', 'price prediction', 'election profit', 'historic prices']
+            title: 'Hypixel SkyBlock Mayor Election History',
+            description: 'Find past mayor election results, terms, candidates and perks by SkyBlock year.'
         },
         // Wiki pages
         {

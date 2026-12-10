@@ -269,6 +269,11 @@ function Startpage({ likelyPromotion }: Props) {
                 </div>
             ) : null}
 
+            <p className="text-center mb-4">
+                <Link href="/mayor">SkyBlock mayor elections</Link>
+                {' · Current mayor, voting times, and election history'}
+            </p>
+
             {/* News Section — hidden if API is unavailable */}
             {!updatesFailed && (
                 <Card className={styles.startpageCard} style={{ marginBottom: '30px', borderLeft: '5px solid #007bff' }}>

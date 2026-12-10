@@ -2,6 +2,7 @@ import { MetadataRoute } from 'next'
 import { SITEMAP_CONFIG, getFullUrl } from '../utils/sitemap-config'
 import { generateGuideSitemapEntries, generateWikiSitemapEntries } from '../utils/sitemap-discovery'
 import { getPublicTasks } from '../api/publicTaskApi'
+import { getMayorElectionHistory } from '../api/MayorElectionApi'
 
 interface Item {
     tag: string;
@@ -76,6 +77,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         console.log(`Added ${taskEntries.length} task pages to sitemap`)
     } catch (error) {
         console.error('Error adding task pages to sitemap:', error)
+    }
+
+    const elections = await getMayorElectionHistory()
+    for (const election of elections ?? []) {
+        sitemapEntries.push({
+            url: getFullUrl(`/mayor/${election.electionYear}`),
+            changeFrequency: 'monthly',
+            priority: 0.5
+        })
     }
 
     // Add auction items (limited for sitemap size)

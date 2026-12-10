@@ -94,11 +94,11 @@ function renderMayorFlip(flip: MayorDiffFlip) {
             <p>
                 <span style={{ width: '200px', float: 'left' }}>Based on</span>
                 {flip.usedPricesAfterCurrentMayor && flip.usedPricesBeforeNextMayor
-                    ? 'Current & Next Mayor'
+                    ? 'Current mayor and projected winner'
                     : flip.usedPricesAfterCurrentMayor
-                      ? 'Prices after Current Mayor'
+                      ? 'Prices after the current mayor took office'
                       : flip.usedPricesBeforeNextMayor
-                        ? 'Prices on start of next mayor'
+                        ? 'Prices at the start of past terms for the projected winner'
                         : 'Historic Data'}
             </p>
         </>
@@ -219,16 +219,14 @@ export function MayorFlips() {
         setHasPremium(false)
     }, [loadPremiumStatus])
 
-    // Get current and next mayor from the first flip in the list
     const currentMayor = safeFlips.length > 0 ? safeFlips[0].currentMayor : null
-    const nextMayor = safeFlips.length > 0 ? safeFlips[0].nextMayor : null
+    const projectedMayor = safeFlips.length > 0 ? safeFlips[0].nextMayor : null
 
     return (
         <div>
             <p>
-                Capitalize on Hypixel SkyBlock mayor election cycles with data-driven flips. Our analysis tracks historic price patterns from previous mayor
-                terms to predict which items will surge or drop when the next mayor is elected. Perfect for players looking to maximize profits around election
-                events.
+                These flip predictions use price history from past Hypixel SkyBlock mayor terms to estimate how items may move if the projected candidate
+                wins the election.
             </p>
             {isAuthResolved && !hasPremium && !isPremiumRequired && !isUnauthorized ? (
                 <div data-nosnippet data-robots="noindex">
@@ -287,8 +285,7 @@ export function MayorFlips() {
                         We calculate the average price difference for items between different mayor periods (e.g., prices during Diana vs. prices during Barry).
                     </li>
                     <li>
-                        Based on the current and predicted next mayor, we estimate how item prices will change when the next mayor is elected on Hypixel
-                        SkyBlock.
+                        We compare the current mayor and projected winner to estimate how item prices may change after the election.
                     </li>
                     <li>Buy items before the election that are expected to increase in value, then sell after the new mayor takes office.</li>
                 </ol>
@@ -301,19 +298,19 @@ export function MayorFlips() {
                         price patterns.
                     </li>
                     <li>
-                        <strong>Price Change %:</strong> The percentage increase or decrease expected when the next mayor is elected.
+                        <strong>Price Change %:</strong> The estimated percentage change if the projected candidate wins.
                     </li>
                     <li>
                         <strong>Current Price:</strong> The current median price on the auction house.
                     </li>
                     <li>
-                        <strong>Expected Price:</strong> The predicted median price after the next mayor is elected, based on historic data.
+                        <strong>Expected Price:</strong> The projected median price if the candidate wins, based on historic data.
                     </li>
                     <li>
                         <strong>Volume:</strong> Recent trading volume - higher volume means more market activity and easier buying/selling.
                     </li>
                     <li>
-                        <strong>Data Source:</strong> Which historic mayor price data was used to calculate the prediction (current mayor, next mayor, or both).
+                        <strong>Data Source:</strong> Which mayor terms supplied the historic data (current mayor, projected winner, or both).
                     </li>
                 </ul>
             </details>
@@ -322,12 +319,12 @@ export function MayorFlips() {
                 <ul>
                     <li>Check the mayor election calendar - flips work best when timed close to the election.</li>
                     <li>Higher volume items are safer as they're easier to buy and sell quickly.</li>
-                    <li>Consider the specific perks of the next mayor - some predictions are based on known mayor abilities (e.g., Diana buffs mythological events).</li>
+                    <li>Check the projected winner's listed perks. Diana's Mythological Ritual, for example, supplies Griffin Feathers.</li>
                     <li>Don't invest all your coins in one flip - diversify to reduce risk.</li>
                     <li>Monitor prices as the election approaches - real market conditions may differ from historic predictions.</li>
                 </ul>
             </details>
-            {currentMayor || nextMayor ? (
+            {currentMayor || projectedMayor ? (
                 <div style={{ 
                     padding: '15px', 
                     marginBottom: '20px',
@@ -340,9 +337,9 @@ export function MayorFlips() {
                             <strong>Current Mayor:</strong> {currentMayor}
                         </p>
                     )}
-                    {nextMayor && (
+                    {projectedMayor && (
                         <p style={{ marginBottom: '0' }}>
-                            <strong>Next Mayor:</strong> {nextMayor}
+                            <strong>Projected Winner:</strong> {projectedMayor}
                         </p>
                     )}
                 </div>

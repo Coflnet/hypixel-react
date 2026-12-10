@@ -2,12 +2,16 @@ import { skyApiFixtures as data } from './skyApi'
 import { forgeFlips } from './forge'
 import { taskFixtures } from './tasks'
 import { bazaarSpreadFlips, itemNames, katFlips, minionRanking } from './liveData'
+import { getMayorFixtures } from './mayor'
 
 // Called only by the guarded Node instrumentation hook. Match exact public API
 // request families used by the historical Cypress routes; an unknown fixture URL
 // is an error, so these tests cannot quietly fall back to changing live data.
 export function getSsrFixture(input: RequestInfo | URL, init?: RequestInit): Response | undefined {
     const raw = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+    if (raw === 'https://api.hypixel.net/v2/resources/skyblock/election') {
+        return Response.json(getMayorFixtures(Date.now()).hypixel)
+    }
     if (!raw.startsWith('https://sky.coflnet.com/api/')) return undefined
     const url = new URL(raw)
     const method = init?.method || (input instanceof Request ? input.method : 'GET')
@@ -23,6 +27,17 @@ export function getSsrFixture(input: RequestInfo | URL, init?: RequestInit): Res
     else if (path === 'kat/profit') body = katFlips
     else if (path === 'flip/bazaar/spread') body = bazaarSpreadFlips
     else if (path === 'minions/best') body = minionRanking
+    else if (path === 'mayor') {
+        const from = Date.parse(url.searchParams.get('from') ?? '')
+        const to = Date.parse(url.searchParams.get('to') ?? '')
+        body = getMayorFixtures(Date.now()).elections
+            .filter(record => Date.parse(record.start ?? '') >= from && Date.parse(record.start ?? '') <= to)
+            .map(record => ({ ...record, candidates: null }))
+    }
+    else if (path.startsWith('mayor/')) {
+        const election = getMayorFixtures(Date.now()).elections.find(record => path === `mayor/${record.year}`)
+        return election ? Response.json({ ...election, start: null, end: null }) : Response.json({ message: 'Election not found' }, { status: 404 })
+    }
     else if (path === 'tasks') body = url.searchParams.get('includeUnavailable') === 'true' ? [...taskFixtures.list, ...taskFixtures.unavailable] : taskFixtures.list
     else if (path.startsWith('tasks/')) return getTaskFixture(path.slice('tasks/'.length))
     else if (path === 'items/bazaar/tags') body = data.bazaarTags

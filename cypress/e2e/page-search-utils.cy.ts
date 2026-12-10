@@ -18,7 +18,10 @@ describe('Page search registry', () => {
             notifier: '/subscriptions',
             alerts: '/subscriptions',
             lb: '/profitLeaderboard',
-            changelog: '/updates'
+            changelog: '/updates',
+            'coins per hour': '/tasks',
+            'best minions': '/minions',
+            export: '/exports'
         }
         for (const [query, route] of Object.entries(expectations)) {
             const matches = matchPages(query)
@@ -36,6 +39,26 @@ describe('Page search registry', () => {
     it('supports multi-word queries', () => {
         expect(routesOf('low sup')).to.include('/lowSupply')
         expect(routesOf('bazaar flip')[0]).to.equal('/bazaar')
+    })
+
+    it('matches mayor questions, election history, and flips to their destinations', () => {
+        const expectations: Record<string, string> = {
+            'Who is the current mayor?': '/mayor',
+            'When does the next election open?': '/mayor',
+            'When will next election open?': '/mayor',
+            'When will the next mayor be in office?': '/mayor',
+            'When does the election end?': '/mayor',
+            'Who was the last mayor?': '/mayor',
+            'When did the last election close?': '/mayor',
+            'Who won the last election?': '/mayor',
+            'election history': '/mayor/all',
+            'mayor flips': '/mayor#mayor-flips'
+        }
+        for (const [query, route] of Object.entries(expectations)) {
+            const matches = matchPages(query)
+            expect(matches[0].entry.route, query).to.equal(route)
+            expect(matches[0].exact, query).to.equal(true)
+        }
     })
 
     it('limits the amount of non exact matches', () => {
@@ -73,9 +96,10 @@ describe('Page search registry', () => {
     it('only links to existing pages', () => {
         const sitemapUrls = new Set(['/', ...SITEMAP_CONFIG.staticPages.map(p => p.url)])
         // routes that exist in app/ but are intentionally not part of the sitemap
-        const notInSitemap = new Set(['/updates', '/data', '/ref'])
+        const notInSitemap = new Set(['/updates', '/data', '/ref', '/exports'])
         for (const entry of PAGE_SEARCH_ENTRIES) {
-            expect(sitemapUrls.has(entry.route) || notInSitemap.has(entry.route), entry.route).to.equal(true)
+            const [pathname] = entry.route.split('#')
+            expect(sitemapUrls.has(pathname) || notInSitemap.has(pathname), entry.route).to.equal(true)
         }
     })
 

@@ -237,7 +237,7 @@ export default function AvoidTaxesAndLossesPage() {
                                 <li><Link href="/guides/how-to-flip">How to Flip</Link> — mechanics review</li>
                                 <li><Link href="/guides/tracking-profits-automatically">Track Profits Automatically</Link> — SkyCofl Mod setup</li>
                                 <li><Link href="/guides/how-to-avoid-scams">How to Avoid Scams</Link></li>
-                                <li><Link href="/mayor">Mayor Flips</Link> — see mayor perks affecting prices</li>
+                                <li><Link href="/mayor#mayor-flips">Mayor Flips</Link> — see mayor perks affecting prices</li>
                                 <li><Link href="/topMovers">Top Movers</Link> — avoid volatile items</li>
                             </ul>
                             <Link href="/guides" passHref>

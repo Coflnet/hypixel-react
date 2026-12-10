@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { Container } from 'react-bootstrap'
 import { initAPI } from '../../api/ApiHelper'
 import { BottomBanner } from '../../components/BottomBanner/BottomBanner'
@@ -68,6 +69,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Min
                 <Search />
                 <h1>Hypixel SkyBlock Minion Calculator</h1>
                 <p className="lead">Find the best minion for the time you actually leave it running.</p>
+                <p>
+                    Planning a collection around Derpy? Check the <Link href="/mayor">current mayor and election schedule</Link>.
+                </p>
                 <hr />
                 <MinionSummary ranking={ranking} options={options} productNames={productNames} />
                 <MinionCalculator initialRanking={ranking} initialOptions={options} initialProductNames={productNames} />

@@ -417,7 +417,7 @@ export function getMinecraftColorCodedElement(text: string = '', autoFormat = tr
 
     elements = addBreaks(elements)
 
-    return <span>{elements}</span>
+    return <span className="skyblock-text">{elements}</span>
 }
 
 export function removeMinecraftColorCoding(text: string = ''): string {

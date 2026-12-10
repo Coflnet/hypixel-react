@@ -111,7 +111,7 @@ const flipKinds = [
     },
     {
         name: 'Mayor Flips',
-        path: '/mayor',
+        path: '/mayor#mayor-flips',
         description:
             'Capitalize on Hypixel SkyBlock mayor elections! Our analysis uses historic price data from previous mayor terms to predict which items will surge or drop when the next mayor is elected. Perfect for planning ahead and maximizing election profits.',
         icon: <HowToVote fontSize="large" />

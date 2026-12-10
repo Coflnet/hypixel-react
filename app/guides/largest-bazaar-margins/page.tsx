@@ -125,7 +125,7 @@ export default function LargestBazaarMarginsPage() {
                             <CardText>
                                 <strong>Derpy mayor:</strong> AH claiming taxes increase during the event → players may offload inventory differently once claiming is more expensive, so prices can adjust (some drop, some spike based on buyer demand).
                                 <br />
-                                <strong>Action:</strong> Check <Link href="/mayor">Mayor Flips</Link> for predicted changes. Front-run the crowd.
+                                <strong>Action:</strong> Check <Link href="/mayor#mayor-flips">Mayor Flips</Link> for predicted changes. Front-run the crowd.
                             </CardText>
 
                             <CardTitle as="h3">3. Supply shocks (temporary)</CardTitle>
