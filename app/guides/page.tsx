@@ -156,7 +156,7 @@ export default function GuidesPage() {
                             <CardTitle as="h2" className="mt-4">Check an opportunity before you buy</CardTitle>
                             <ul>
                                 <li>Compare <Link href="/bazaar">Bazaar orders</Link> with recent prices and look for changes on <Link href="/topMovers">Top Movers</Link>.</li>
-                                <li>Use <Link href="/flipper">Item Flipper</Link> to find auctions, then check <Link href="/recentFlips">Recent Flips</Link> for comparable sales.</li>
+                                <li>Use <Link href="/flipper">Auction Flipper</Link> to find auctions, then check <Link href="/recentFlips">Recent Flips</Link> for comparable sales.</li>
                                 <li>Compare the full ingredient cost on <Link href="/crafts">Craft Flips</Link> or <Link href="/bookFlips">Book Flips</Link>. For timed recipes, check <Link href="/forge">Forge Flips</Link> and follow the <Link href="/wiki/forge-flips">Forge walkthrough</Link>.</li>
                                 <li><Link href="/topMovers">Top Movers</Link>, <Link href="/lowSupply">Low Supply Items</Link>, and <Link href="/recentFlips">Recent Flips</Link> after real-time market guides when timing and validation matter most.</li>
                                 <li><Link href="/profitLeaderboard">Profit Leaderboard</Link> after the profit-tracking and strategy pages when you want to benchmark long-run results.</li>
