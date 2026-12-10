@@ -11,12 +11,12 @@ The SkyCofl mod brings auction house data, ah flips, bazaar flips, craft flips e
 ## Installation
 
 ### Requirements
-Use the current Hypixel-supported Minecraft build with the Fabric 26.1.x stack and Fabric API (like most SkyBlock mods).
+Use the current Hypixel-supported Minecraft build with Fabric and Fabric API (like most SkyBlock mods).
 
 ### Recommended setup
 1. **Install Prism Launcher**: from [prismlauncher.org](https://prismlauncher.org/).
 2. **Create a new `Instance`**: Use the `Create Instance` button (may be localized, but on the top left)
-3. **Select the current Minecraft version with the Fabric 26.1.x stack**: This is the recommended path for compatibility with other mods.
+3. **Select the current Minecraft version with Fabric**: This is the recommended path for compatibility with other mods.
 3. **Save configuration**: Click `Create Instance` to save, then select the instance you just created and click `Edit Instance`.
 4. **Add mods**: Click `Mods`, then `Download mods`, search for `Fabric API` and select it, then search for `SkyCofl` and select it, then click `Download and Install`.
 5. **Launch Minecraft**: Click `Play` to start Minecraft with the mod installed. Optionally add other mods like `SkyHanni` or `Skyblocker` for additional features.

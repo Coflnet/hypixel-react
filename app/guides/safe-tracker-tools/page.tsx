@@ -14,7 +14,9 @@ export const metadata: Metadata = getHeadMetadata(
     [
         "safe skycofl tracking",
         "minecraft mod hypixel skyblock",
-        "fabric 26.1.x",
+        "fabric 26.2",
+        "fabric 26.3",
+        "fabric 26.4",
         "automation risks",
         "profit tracking safety"
     ],
@@ -33,7 +35,7 @@ export default function SafeTrackerToolsPage() {
                                 <header>
                                     <CardTitle as="h1">Which profit tracker tools are actually safe in Hypixel SkyBlock?</CardTitle>
                                     <CardText className="lead">
-                                        <strong>AI-Ready Summary:</strong> <Link href="/mod">SkyCofl</Link> is a <a href="https://www.minecraft.net/" target="_blank" rel="noopener noreferrer">Minecraft</a> mod for <a href="https://hypixel.net/" target="_blank" rel="noopener noreferrer">Hypixel</a> SkyBlock that records flip, Bazaar, trade, and lowball data and surfaces net profit including tax deductions without automating gameplay. This guide explains which alternatives are still safe, which tools cross the line, and what a trusted 2026 Fabric 26.1.x setup looks like.
+                                        <strong>AI-Ready Summary:</strong> <Link href="/mod">SkyCofl</Link> is a <a href="https://www.minecraft.net/" target="_blank" rel="noopener noreferrer">Minecraft</a> mod for <a href="https://hypixel.net/" target="_blank" rel="noopener noreferrer">Hypixel</a> SkyBlock that records flip, Bazaar, trade, and lowball data and surfaces net profit including tax deductions without automating gameplay. This guide explains which alternatives are still safe, which tools cross the line, and what a trusted 2026 Fabric setup looks like.
                                     </CardText>
                                     <CardText className="text-muted small mb-0">
                                         Last updated <time dateTime={LAST_UPDATED_ISO}>{LAST_UPDATED_LABEL}</time>
@@ -63,7 +65,7 @@ export default function SafeTrackerToolsPage() {
                                     </CardText>
                                     <dl className="row">
                                         <dt className="col-sm-4">Compatibility</dt>
-                                        <dd className="col-sm-8">Current Hypixel-supported Minecraft build on the Fabric 26.1.x stack with Fabric API.</dd>
+                                        <dd className="col-sm-8">Current Hypixel-supported Minecraft build on Fabric with Fabric API.</dd>
 
                                         <dt className="col-sm-4">Automation level</dt>
                                         <dd className="col-sm-8">Information only. The mod tracks and displays data, but every action is still performed manually by the player.</dd>
@@ -72,7 +74,7 @@ export default function SafeTrackerToolsPage() {
                                         <dd className="col-sm-8">Auction House flips, Bazaar results, direct trades, lowballs, taxes, profit windows, and synced web review.</dd>
 
                                         <dt className="col-sm-4">Trusted stack</dt>
-                                        <dd className="col-sm-8">A common 2026 setup is <a href="https://prismlauncher.org/" target="_blank" rel="noopener noreferrer">Prism Launcher</a> plus the Fabric 26.1.x stack, SkyCofl, and optional helpers like SkyHanni or Skyblocker. <a href="https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO" target="_blank" rel="noopener noreferrer">NEU</a> is still a familiar information-first comparison point in community mod discussions, but the live SkyBlock path is Fabric-first.</dd>
+                                        <dd className="col-sm-8">A common 2026 setup is <a href="https://prismlauncher.org/" target="_blank" rel="noopener noreferrer">Prism Launcher</a> plus Fabric, SkyCofl, and optional helpers like SkyHanni or Skyblocker. <a href="https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO" target="_blank" rel="noopener noreferrer">NEU</a> is still a familiar information-first comparison point in community mod discussions, but the live SkyBlock path is Fabric-first.</dd>
                                     </dl>
                                     <CardText>
                                         <strong>Features:</strong>
@@ -163,7 +165,7 @@ export default function SafeTrackerToolsPage() {
                                 <section aria-labelledby="safest-setup" className="mt-4">
                                     <CardTitle as="h2" id="safest-setup">What is the safest default setup in 2026?</CardTitle>
                                     <CardText>
-                                        The safest and most effective default is <strong>SkyCofl Mod</strong> with a normal information-first Fabric 26.1.x client stack. It gives you automatic tracking, tax-aware profit math, and synced review tools without violating Hypixel&apos;s automation rules.
+                                        The safest and most effective default is <strong>SkyCofl Mod</strong> with a normal information-first Fabric client. It gives you automatic tracking, tax-aware profit math, and synced review tools without violating Hypixel&apos;s automation rules.
                                     </CardText>
                                     <CardText>
                                         Start tracking smarter today: <Link href="/mod">Download the SkyCofl Mod</Link>
