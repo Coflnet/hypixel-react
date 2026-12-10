@@ -142,7 +142,7 @@ function NavBar(props: Props) {
                                 Flipping hub
                             </MenuItem>
                             <MenuItem className={styles.menuItem} component={<Link href={'/flipper'} />} icon={<StorefrontIcon />}>
-                                Item Flipper
+                                Auction Flipper
                             </MenuItem>
                             <MenuItem className={styles.menuItem} component={<Link href={'/tasks'} />} icon={<PaidIcon />}>
                                 Money Making
