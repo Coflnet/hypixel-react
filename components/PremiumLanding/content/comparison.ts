@@ -73,7 +73,8 @@ export const COMPARE_GROUPS: CompareGroup[] = [
             { label: 'CSV file exports', cells: [N, N, N, Y], clipId: 'archive' },
             { label: 'Bazaar data export (JSON)', cells: [N, N, '180 days', `~${getBazaarHistoryYears()} years`], clipId: 'archive' },
             { label: 'Access to BazaarPro (pro.skyblock.bz)', cells: [N, N, N, Y] },
-            { label: 'API: lift an IP rate-limit ban', cells: [N, N, N, Y] }
+            { label: 'API: lift an IP rate-limit ban', cells: [N, N, N, Y] },
+            { label: 'MCP Tools for AI Assistants', cells: [N, N, Y, Y] }
         ]
     },
     {

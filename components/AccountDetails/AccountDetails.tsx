@@ -22,6 +22,7 @@ import PrivacySettings from './PrivacySettings/PrivacySettings'
 import { GOOGLE_EMAIL, GOOGLE_NAME, GOOGLE_PROFILE_PICTURE_URL, getSetting, removeSettings } from '../../utils/SettingsUtils'
 import TransactionHistory from './TransactionHistory/TransactionHistory'
 import TierSlots from './TierSlots/TierSlots'
+import McpSettings from './McpSettings/McpSettings'
 import usePremiumRefresh from '../../hooks/usePremiumRefresh'
 import { useExtensionLinks } from '../../hooks/useExtensionLinks'
 import { PLAY_SUBSCRIPTION_MANAGEMENT } from '../../utils/PlaySubscriptions'
@@ -289,6 +290,15 @@ function AccountDetails() {
                 <div style={{ marginTop: '20px' }}>
                     <Button onClick={onLogout}>Logout</Button>
                 </div>
+            ) : null}
+            {isLoggedIn ? (
+                <>
+                    <hr />
+                    <h2 style={{ marginBottom: '30px' }} id="ai-assistants">
+                        AI assistants
+                    </h2>
+                    <McpSettings />
+                </>
             ) : null}
             <hr />
             <h2 style={{ marginBottom: '30px' }}>Settings</h2>
