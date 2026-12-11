@@ -135,6 +135,7 @@ import type {
   GetApiPlayerPlayerUuidAuctionsParams,
   GetApiPlayerPlayerUuidBidsParams,
   GetApiPremiumDiscountAutoParams,
+  GetApiPremiumPaymentsParams,
   GetApiPremiumSlots401One,
   GetApiPremiumSlotsAssigned401One,
   GetApiPremiumSlotsProducts401One,
@@ -195,6 +196,7 @@ import type {
   NotificationTarget,
   NpcFlip,
   OwnedTierSlot,
+  PaymentAttemptStatus,
   PetLevelingFlip,
   PlaySubscriptionCheckout,
   PlaySubscriptionPurchase,
@@ -17623,6 +17625,349 @@ export const usePostApiBlacklistUnblock = <TError = unknown,
       > => {
       return useMutation(getPostApiBlacklistUnblockMutationOptions(options), queryClient);
     }
+
+export type getApiPremiumPaymentsResponse200TextPlain = {
+  data: PaymentAttemptStatus[]
+  status: 200
+}
+
+export type getApiPremiumPaymentsResponse200ApplicationJson = {
+  data: PaymentAttemptStatus[]
+  status: 200
+}
+
+export type getApiPremiumPaymentsResponse200TextJson = {
+  data: PaymentAttemptStatus[]
+  status: 200
+}
+
+export type getApiPremiumPaymentsResponse401TextPlain = {
+  data: ProblemDetails
+  status: 401
+}
+
+export type getApiPremiumPaymentsResponse401ApplicationJson = {
+  data: ProblemDetails
+  status: 401
+}
+
+export type getApiPremiumPaymentsResponse401TextJson = {
+  data: ProblemDetails
+  status: 401
+}
+
+export type getApiPremiumPaymentsResponse403 = {
+  data: void
+  status: 403
+}
+
+export type getApiPremiumPaymentsResponseSuccess = (getApiPremiumPaymentsResponse200TextPlain | getApiPremiumPaymentsResponse200ApplicationJson | getApiPremiumPaymentsResponse200TextJson) & {
+  headers: Headers;
+};
+export type getApiPremiumPaymentsResponseError = (getApiPremiumPaymentsResponse401TextPlain | getApiPremiumPaymentsResponse401ApplicationJson | getApiPremiumPaymentsResponse401TextJson | getApiPremiumPaymentsResponse403) & {
+  headers: Headers;
+};
+
+export type getApiPremiumPaymentsResponse = (getApiPremiumPaymentsResponseSuccess | getApiPremiumPaymentsResponseError)
+
+export const getGetApiPremiumPaymentsUrl = (params?: GetApiPremiumPaymentsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `https://sky.coflnet.com/api/premium/payments?${stringifiedParams}` : `https://sky.coflnet.com/api/premium/payments`
+}
+
+/**
+ * @summary The most recent payment attempts of the logged-in user, newest first, so the website can explain what
+happened to a checkout (for example a rejected PayPal payment).
+ */
+export const getApiPremiumPayments = async (params?: GetApiPremiumPaymentsParams, options?: RequestInit): Promise<getApiPremiumPaymentsResponse> => {
+
+  const res = await fetch(getGetApiPremiumPaymentsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getApiPremiumPaymentsResponse['data'] = parseGeneratedResponseBody(body)
+  return { data, status: res.status, headers: res.headers } as getApiPremiumPaymentsResponse
+}
+
+
+
+
+
+export const getGetApiPremiumPaymentsQueryKey = (params?: GetApiPremiumPaymentsParams,) => {
+    return [
+    `https://sky.coflnet.com/api/premium/payments`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetApiPremiumPaymentsQueryOptions = <TData = Awaited<ReturnType<typeof getApiPremiumPayments>>, TError = ProblemDetails | void>(params?: GetApiPremiumPaymentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiPremiumPayments>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetApiPremiumPaymentsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiPremiumPayments>>> = ({ signal }) => getApiPremiumPayments(params, { signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiPremiumPayments>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetApiPremiumPaymentsQueryResult = NonNullable<Awaited<ReturnType<typeof getApiPremiumPayments>>>
+export type GetApiPremiumPaymentsQueryError = ProblemDetails | void
+
+
+export function useGetApiPremiumPayments<TData = Awaited<ReturnType<typeof getApiPremiumPayments>>, TError = ProblemDetails | void>(
+ params: undefined |  GetApiPremiumPaymentsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiPremiumPayments>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiPremiumPayments>>,
+          TError,
+          Awaited<ReturnType<typeof getApiPremiumPayments>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetApiPremiumPayments<TData = Awaited<ReturnType<typeof getApiPremiumPayments>>, TError = ProblemDetails | void>(
+ params?: GetApiPremiumPaymentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiPremiumPayments>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiPremiumPayments>>,
+          TError,
+          Awaited<ReturnType<typeof getApiPremiumPayments>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetApiPremiumPayments<TData = Awaited<ReturnType<typeof getApiPremiumPayments>>, TError = ProblemDetails | void>(
+ params?: GetApiPremiumPaymentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiPremiumPayments>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary The most recent payment attempts of the logged-in user, newest first, so the website can explain what
+happened to a checkout (for example a rejected PayPal payment).
+ */
+
+export function useGetApiPremiumPayments<TData = Awaited<ReturnType<typeof getApiPremiumPayments>>, TError = ProblemDetails | void>(
+ params?: GetApiPremiumPaymentsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiPremiumPayments>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetApiPremiumPaymentsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getApiPremiumPaymentsReferenceResponse200TextPlain = {
+  data: PaymentAttemptStatus
+  status: 200
+}
+
+export type getApiPremiumPaymentsReferenceResponse200ApplicationJson = {
+  data: PaymentAttemptStatus
+  status: 200
+}
+
+export type getApiPremiumPaymentsReferenceResponse200TextJson = {
+  data: PaymentAttemptStatus
+  status: 200
+}
+
+export type getApiPremiumPaymentsReferenceResponse400TextPlain = {
+  data: ProblemDetails
+  status: 400
+}
+
+export type getApiPremiumPaymentsReferenceResponse400ApplicationJson = {
+  data: ProblemDetails
+  status: 400
+}
+
+export type getApiPremiumPaymentsReferenceResponse400TextJson = {
+  data: ProblemDetails
+  status: 400
+}
+
+export type getApiPremiumPaymentsReferenceResponse401TextPlain = {
+  data: ProblemDetails
+  status: 401
+}
+
+export type getApiPremiumPaymentsReferenceResponse401ApplicationJson = {
+  data: ProblemDetails
+  status: 401
+}
+
+export type getApiPremiumPaymentsReferenceResponse401TextJson = {
+  data: ProblemDetails
+  status: 401
+}
+
+export type getApiPremiumPaymentsReferenceResponse403 = {
+  data: void
+  status: 403
+}
+
+export type getApiPremiumPaymentsReferenceResponse404TextPlain = {
+  data: ProblemDetails
+  status: 404
+}
+
+export type getApiPremiumPaymentsReferenceResponse404ApplicationJson = {
+  data: ProblemDetails
+  status: 404
+}
+
+export type getApiPremiumPaymentsReferenceResponse404TextJson = {
+  data: ProblemDetails
+  status: 404
+}
+
+export type getApiPremiumPaymentsReferenceResponseSuccess = (getApiPremiumPaymentsReferenceResponse200TextPlain | getApiPremiumPaymentsReferenceResponse200ApplicationJson | getApiPremiumPaymentsReferenceResponse200TextJson) & {
+  headers: Headers;
+};
+export type getApiPremiumPaymentsReferenceResponseError = (getApiPremiumPaymentsReferenceResponse400TextPlain | getApiPremiumPaymentsReferenceResponse400ApplicationJson | getApiPremiumPaymentsReferenceResponse400TextJson | getApiPremiumPaymentsReferenceResponse401TextPlain | getApiPremiumPaymentsReferenceResponse401ApplicationJson | getApiPremiumPaymentsReferenceResponse401TextJson | getApiPremiumPaymentsReferenceResponse403 | getApiPremiumPaymentsReferenceResponse404TextPlain | getApiPremiumPaymentsReferenceResponse404ApplicationJson | getApiPremiumPaymentsReferenceResponse404TextJson) & {
+  headers: Headers;
+};
+
+export type getApiPremiumPaymentsReferenceResponse = (getApiPremiumPaymentsReferenceResponseSuccess | getApiPremiumPaymentsReferenceResponseError)
+
+export const getGetApiPremiumPaymentsReferenceUrl = (reference: string,) => {
+
+
+
+
+  return `https://sky.coflnet.com/api/premium/payments/${reference}`
+}
+
+/**
+ * @summary One payment attempt of the logged-in user.
+ */
+export const getApiPremiumPaymentsReference = async (reference: string, options?: RequestInit): Promise<getApiPremiumPaymentsReferenceResponse> => {
+
+  const res = await fetch(getGetApiPremiumPaymentsReferenceUrl(reference),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getApiPremiumPaymentsReferenceResponse['data'] = parseGeneratedResponseBody(body)
+  return { data, status: res.status, headers: res.headers } as getApiPremiumPaymentsReferenceResponse
+}
+
+
+
+
+
+export const getGetApiPremiumPaymentsReferenceQueryKey = (reference: string,) => {
+    return [
+    `https://sky.coflnet.com/api/premium/payments/${reference}`
+    ] as const;
+    }
+
+
+export const getGetApiPremiumPaymentsReferenceQueryOptions = <TData = Awaited<ReturnType<typeof getApiPremiumPaymentsReference>>, TError = ProblemDetails | void>(reference: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiPremiumPaymentsReference>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetApiPremiumPaymentsReferenceQueryKey(reference);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiPremiumPaymentsReference>>> = ({ signal }) => getApiPremiumPaymentsReference(reference, { signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: reference !== null && reference !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiPremiumPaymentsReference>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetApiPremiumPaymentsReferenceQueryResult = NonNullable<Awaited<ReturnType<typeof getApiPremiumPaymentsReference>>>
+export type GetApiPremiumPaymentsReferenceQueryError = ProblemDetails | void
+
+
+export function useGetApiPremiumPaymentsReference<TData = Awaited<ReturnType<typeof getApiPremiumPaymentsReference>>, TError = ProblemDetails | void>(
+ reference: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiPremiumPaymentsReference>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiPremiumPaymentsReference>>,
+          TError,
+          Awaited<ReturnType<typeof getApiPremiumPaymentsReference>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetApiPremiumPaymentsReference<TData = Awaited<ReturnType<typeof getApiPremiumPaymentsReference>>, TError = ProblemDetails | void>(
+ reference: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiPremiumPaymentsReference>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiPremiumPaymentsReference>>,
+          TError,
+          Awaited<ReturnType<typeof getApiPremiumPaymentsReference>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetApiPremiumPaymentsReference<TData = Awaited<ReturnType<typeof getApiPremiumPaymentsReference>>, TError = ProblemDetails | void>(
+ reference: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiPremiumPaymentsReference>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary One payment attempt of the logged-in user.
+ */
+
+export function useGetApiPremiumPaymentsReference<TData = Awaited<ReturnType<typeof getApiPremiumPaymentsReference>>, TError = ProblemDetails | void>(
+ reference: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiPremiumPaymentsReference>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetApiPremiumPaymentsReferenceQueryOptions(reference,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export type postApiPremiumSubscriptionProductSlugPlaystoreResponse200TextPlain = {
   data: PlaySubscriptionCheckout

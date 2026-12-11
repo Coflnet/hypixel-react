@@ -7,13 +7,12 @@ import GoogleSignIn from '../../GoogleSignIn/GoogleSignIn'
 import NavBar from '../../NavBar/NavBar'
 import { usePaymentConfirmation } from './usePaymentConfirmation'
 import { usePlaySubscriptionResult } from '../../../hooks/usePlaySubscriptionResult'
+import { ACTION_REQUIRED_MESSAGE, type AttemptFailure } from '../../../utils/PaymentAttempts'
+import { FailureReason, SupportContacts, TryAgainLink, SupportLinks, CopyableReference } from './PaymentFailureDetails'
 import { getPlaySubscriptionLabel, type PlaySubscriptionSlug } from '../../../utils/PlaySubscriptions'
 
 // The success page after a payment provider sent the buyer back: it waits for Payments to confirm the purchase instead of
 // claiming success while the provider is still confirming the payment.
-
-const DISCORD_URL = 'https://discord.gg/wvKXfTgCfb'
-const SUPPORT_EMAIL = 'support@coflnet.com'
 
 function Title({ children, color }: { children: ReactNode; color?: string }) {
     return (
@@ -30,13 +29,10 @@ function SupportHint({ reference }: { reference: string | null }) {
             Some payment methods take longer to confirm, for example bank transfers or crypto payments. You can keep this page open or come back
             later: your purchase is added to your account automatically once the payment is confirmed. If your Premium isn&apos;t active within a
             few minutes (or your CoflCoins haven&apos;t arrived after your bank transfer or crypto payment went through), please reach out to us on{' '}
-            <a href={DISCORD_URL} target="_blank" rel="noreferrer">
-                Discord
-            </a>{' '}
-            or at <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a> and quote{' '}
+            <SupportContacts /> and quote{' '}
             {reference ? (
                 <>
-                    the reference <code data-testid="payment-reference">{reference}</code>
+                    the reference <CopyableReference reference={reference} />
                 </>
             ) : (
                 'the email address of your account and the time of your purchase'
@@ -46,13 +42,14 @@ function SupportHint({ reference }: { reference: string | null }) {
     )
 }
 
-function Waiting({ slow, reference }: { slow: boolean; reference: string | null }) {
+function Waiting({ slow, actionRequired, reference }: { slow: boolean; actionRequired?: boolean; reference: string | null }) {
     return (
         <>
             <Title>
                 <Spinner animation="border" size="sm" aria-hidden="true" /> Waiting for payment confirmation…
             </Title>
             <p>Thank you for your purchase! Your payment provider is confirming the payment. This page updates on its own as soon as it is confirmed.</p>
+            {actionRequired ? <p data-testid="payment-action-required">{ACTION_REQUIRED_MESSAGE}</p> : null}
             {slow ? <SupportHint reference={reference} /> : null}
         </>
     )
@@ -76,6 +73,28 @@ function Confirmed() {
     )
 }
 
+function Rejected({ rejection, reference }: { rejection: AttemptFailure; reference: string | null }) {
+    const title = rejection.refunding ? 'Payment will be refunded' : 'Payment not completed'
+    return (
+        <>
+            <Title color={rejection.final ? 'red' : 'darkorange'}>{rejection.final ? title : 'Payment not completed yet'}</Title>
+            <FailureReason text={rejection} />
+            {!rejection.final ? (
+                <p data-testid="payment-still-watching">
+                    <Spinner animation="border" size="sm" aria-hidden="true" /> This page updates if a retry succeeds.
+                    Please check your account before paying again.
+                </p>
+            ) : null}
+            <SupportLinks reference={reference} />
+            {rejection.canRetry ? (
+                <TryAgainLink>{rejection.final ? 'Try again' : 'Start a new purchase instead'}</TryAgainLink>
+            ) : (
+                <Link href="/account">Go to your account</Link>
+            )}
+        </>
+    )
+}
+
 function LoggedOut({ onLogin }: { onLogin(): void }) {
     return (
         <>
@@ -91,10 +110,11 @@ function LoggedOut({ onLogin }: { onLogin(): void }) {
 }
 
 function Confirmation({ playSubscription }: { playSubscription?: PlaySubscriptionSlug }) {
-    const { status, slow, reference, recheck } = usePaymentConfirmation(playSubscription)
+    const { status, rejection, actionRequired, slow, reference, recheck } = usePaymentConfirmation(playSubscription)
     if (status === 'loggedOut') return <LoggedOut onLogin={recheck} />
     if (status === 'confirmed') return <Confirmed />
-    return <Waiting slow={slow} reference={reference} />
+    if (status === 'rejected' && rejection) return <Rejected rejection={rejection} reference={reference} />
+    return <Waiting slow={slow} actionRequired={actionRequired} reference={reference} />
 }
 
 export default function PaymentConfirmation() {
