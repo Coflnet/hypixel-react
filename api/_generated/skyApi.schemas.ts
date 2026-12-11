@@ -3932,6 +3932,71 @@ export interface OwnerShip {
   canManage: boolean;
 }
 
+export type PaymentAttemptKind = typeof PaymentAttemptKind[keyof typeof PaymentAttemptKind];
+
+
+export const PaymentAttemptKind = {
+  TopUp: 'TopUp',
+  SubscriptionCheckout: 'SubscriptionCheckout',
+  SubscriptionRenewal: 'SubscriptionRenewal',
+} as const;
+
+export type PaymentAttemptState = typeof PaymentAttemptState[keyof typeof PaymentAttemptState];
+
+
+export const PaymentAttemptState = {
+  Started: 'Started',
+  Processing: 'Processing',
+  ActionRequired: 'ActionRequired',
+  Succeeded: 'Succeeded',
+  Failed: 'Failed',
+  Expired: 'Expired',
+  Canceled: 'Canceled',
+  RefundPending: 'RefundPending',
+} as const;
+
+export type PaymentFailureReason = typeof PaymentFailureReason[keyof typeof PaymentFailureReason];
+
+
+export const PaymentFailureReason = {
+  Declined: 'Declined',
+  InsufficientFunds: 'InsufficientFunds',
+  CardExpired: 'CardExpired',
+  IncorrectDetails: 'IncorrectDetails',
+  AuthenticationFailed: 'AuthenticationFailed',
+  PaymentMethodNotSupported: 'PaymentMethodNotSupported',
+  TryAgainLater: 'TryAgainLater',
+  CountryNotSupported: 'CountryNotSupported',
+  PurchaseLimitReached: 'PurchaseLimitReached',
+  CryptoUnderpaid: 'CryptoUnderpaid',
+  CheckoutExpired: 'CheckoutExpired',
+  ProviderError: 'ProviderError',
+  Unknown: 'Unknown',
+} as const;
+
+export interface PaymentAttemptStatus {
+  kind?: PaymentAttemptKind;
+  state?: PaymentAttemptState;
+  reason?: PaymentFailureReason;
+  /** @nullable */
+  provider?: string | null;
+  /** @nullable */
+  reference?: string | null;
+  /** @nullable */
+  country?: string | null;
+  /** @nullable */
+  productSlug?: string | null;
+  /** @nullable */
+  amount?: number | null;
+  /** @nullable */
+  currency?: string | null;
+  /** @nullable */
+  subscriptionId?: string | null;
+  failedTries: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 /**
  * Profit opportunity from buying a low level pet and selling it once leveled
  */
@@ -6766,6 +6831,13 @@ export type PutApiPremiumSubscriptionExternalIdSwitch401One = {
 
 export type GetApiPremiumSubscriptionExternalIdPlans401One = {
   message?: string;
+};
+
+export type GetApiPremiumPaymentsParams = {
+/**
+ * How many attempts to return, 1 to 20
+ */
+limit?: number;
 };
 
 export type PostApiPremiumSubscriptionProductSlugPlaystore401One = {
