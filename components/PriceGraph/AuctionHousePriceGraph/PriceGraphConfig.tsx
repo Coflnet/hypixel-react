@@ -75,7 +75,7 @@ const option = {
             position: 'right',
             symbol: 'none',
             axisLabel: {
-                formatter: numberWithThousandsSeparators
+                formatter: (value: number) => numberWithThousandsSeparators(value)
             }
         }
     ],
@@ -131,7 +131,7 @@ const option = {
             smooth: true,
             animationThreshold: ANIMATION_THRESHOLD,
             tooltip: {
-                valueFormatter: numberWithThousandsSeparators
+                valueFormatter: (value: number) => numberWithThousandsSeparators(value)
             },
             data: [] as (number | string)[]
         },
