@@ -364,7 +364,7 @@ interface API {
     connectMinecraftAccount(playerUUID: string): Promise<MinecraftConnectionInfo>
     getAccountInfo(): Promise<AccountInfo>
     itemSearch(searchText: string): Promise<SearchResultItem[]>
-    authenticateModConnection(conId: string, googleToken: string): Promise<void>
+    authenticateModConnection(conId: string, googleToken: string, loginId?: string | null, confirmed?: boolean): Promise<'authorized' | 'confirmationRequired'>
     getFlipUpdateTime(): Promise<Date>
     playerSearch(playerName: string): Promise<Player[]>
     sendFeedback(feedbackKey: string, feedback: any): Promise<void>

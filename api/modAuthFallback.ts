@@ -6,7 +6,7 @@ export function getFallbackModAuthUrl(origin: string, connectionId: string): str
 export function postFallbackModAuth(origin: string, connectionId: string, options: RequestInit): Promise<Response> | null {
     const url = getFallbackModAuthUrl(origin, connectionId)
     return url ? fetch(url, { ...options, method: 'POST' }).then(response => {
-        if (!response.ok) throw new Error(`Mod authentication failed (${response.status})`)
+        if (!response.ok && response.status !== 409) throw new Error(`Mod authentication failed (${response.status})`)
         return response
     }) : null
 }
