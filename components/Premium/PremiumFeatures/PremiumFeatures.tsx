@@ -382,6 +382,29 @@ function PremiumFeatures() {
                         {checkIconElement}
                     </tr>
                     <tr>
+                        <td className={styles.featureColumn}>
+                            MCP Tools for AI Assistants
+                            <Tooltip
+                                content={
+                                    <span style={{ marginLeft: '5px' }}>
+                                        <HelpIcon />
+                                    </span>
+                                }
+                                type="hover"
+                                tooltipContent={
+                                    <p>
+                                        Ask Claude, ChatGPT, Cursor or another MCP app about prices, flips and your account. Read only, it never controls the
+                                        game.
+                                    </p>
+                                }
+                            />
+                        </td>
+                        {xIconElement}
+                        {xIconElement}
+                        {checkIconElement}
+                        {checkIconElement}
+                    </tr>
+                    <tr>
                         <td className={styles.featureColumn}>Max. Recent/Active Auctions</td>
                         <td className={styles.premiumProductColumn}>12</td>
                         <td className={styles.premiumProductColumn}>60</td>

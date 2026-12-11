@@ -69,6 +69,25 @@ const nextConfig = {
             }
         ]
     },
+    async rewrites() {
+        // MCP clients look up the OAuth metadata of https://sky.coflnet.com/api/mcp at the root (RFC 8414 / RFC 9728),
+        // SkyApi serves it below /api/mcp; an absolute destination because /api is routed past Next.js
+        const skyApi = process.env.SKY_API_ORIGIN || 'https://sky.coflnet.com'
+        return [
+            {
+                source: '/.well-known/oauth-protected-resource/api/mcp',
+                destination: `${skyApi}/api/mcp/.well-known/oauth-protected-resource`
+            },
+            {
+                source: '/.well-known/oauth-authorization-server/api/mcp',
+                destination: `${skyApi}/api/mcp/.well-known/oauth-authorization-server`
+            },
+            {
+                source: '/.well-known/openid-configuration/api/mcp',
+                destination: `${skyApi}/api/mcp/.well-known/openid-configuration`
+            }
+        ]
+    },
     async headers() {
         return [
             {
