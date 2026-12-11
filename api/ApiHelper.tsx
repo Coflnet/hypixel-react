@@ -1367,7 +1367,7 @@ export function initAPI(returnSSRResponse: boolean = false): API {
             })
     }
 
-    let authenticateModConnection = async (conId: string, googleToken: string): Promise<void> => {
+    let authenticateModConnection = async (conId: string, googleToken: string, loginId?: string | null, confirmed = false): Promise<'authorized' | 'confirmationRequired'> => {
         let timeout = setTimeout(() => {
             toast.warn(
                 <span>
@@ -1376,17 +1376,22 @@ export function initAPI(returnSSRResponse: boolean = false): API {
                 </span>
             )
         }, 10000)
-        const request = (typeof window !== 'undefined' && postFallbackModAuth(window.location.origin, conId, googleTokenHeaders(googleToken)))
-            || postApiModAuth({ newId: conId }, googleTokenHeaders(googleToken))
-        return request
-            .then(() => {
-                clearTimeout(timeout)
-            })
-            .catch(error => {
-                clearTimeout(timeout)
-                apiErrorHandler(RequestType.AUTHENTICATE_MOD_CONNECTION, error, conId)
-                throw error
-            })
+        const options = googleTokenHeaders(googleToken, {
+            ...(loginId ? { 'X-Mod-Login-Id': loginId } : {}),
+            ...(confirmed ? { 'X-Confirm-Mod-Login': 'true' } : {})
+        })
+        try {
+            const response = await ((typeof window !== 'undefined' && postFallbackModAuth(window.location.origin, conId, options))
+                || postApiModAuth({ newId: conId }, options))
+            if (response.status === 409) return 'confirmationRequired'
+            if (response.status < 200 || response.status >= 300) throw new Error(`Mod authentication failed (${response.status})`)
+            return 'authorized'
+        } catch (error) {
+            apiErrorHandler(RequestType.AUTHENTICATE_MOD_CONNECTION, error, conId)
+            throw error
+        } finally {
+            clearTimeout(timeout)
+        }
     }
 
     let getFlipUpdateTime = (): Promise<Date> => {

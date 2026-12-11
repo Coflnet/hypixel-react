@@ -41,3 +41,13 @@ test('sky-commands fallback POST succeeds on its same-origin path', async () => 
     }
     assert.equal(await postFallbackModAuth('https://sky-commands.coflnet.com', 'connection/id', { headers: { GoogleToken: 'google-token' } }), response)
 })
+
+test('fallback preserves the confirmation challenge and sends explicit confirmation on retry', async () => {
+    const origin = 'https://sky-commands.coflnet.com'
+    globalThis.fetch = async (_url, init) => new Response(null, {
+        status: init.headers['X-Confirm-Mod-Login'] === 'true' ? 204 : 409
+    })
+    const headers = { GoogleToken: 'test-token', 'X-Mod-Login-Id': 'test-login' }
+    assert.equal((await postFallbackModAuth(origin, 'id', { headers })).status, 409)
+    assert.equal((await postFallbackModAuth(origin, 'id', { headers: { ...headers, 'X-Confirm-Mod-Login': 'true' } })).status, 204)
+})
