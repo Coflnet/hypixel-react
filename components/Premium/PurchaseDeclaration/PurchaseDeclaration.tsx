@@ -1,14 +1,9 @@
 'use client'
 import { Alert, Button, Form } from 'react-bootstrap'
 import type { PurchaseDeclarationState } from '../../../hooks/usePurchaseDeclaration'
-import type { LegalLocale } from '../../../utils/LegalLinks'
+import { getWithdrawalUrl, type LegalLocale } from '../../../utils/LegalLinks'
 
 // The early start declaration and the withdrawal instructions, shown before every Premium payment (prepaid and subscriptions).
-
-const WITHDRAWAL_URLS: Record<LegalLocale, string> = {
-    en: 'https://coflnet.com/withdrawal#withdraw-contract',
-    de: 'https://coflnet.com/de/withdrawal#withdraw-contract'
-}
 
 const TEXT: Record<LegalLocale, { unavailable: string; retry: string; loading: string; withdrawal: string }> = {
     en: {
@@ -60,7 +55,7 @@ export default function PurchaseDeclaration({ state, id }: Props) {
         <div data-testid="purchase-declaration">
             <DeclarationCheck state={state} id={id} />
             <p>
-                <a href={WITHDRAWAL_URLS[state.locale]} target="_blank" rel="noopener noreferrer">
+                <a href={getWithdrawalUrl(state.locale)} target="_blank" rel="noopener noreferrer">
                     {TEXT[state.locale].withdrawal}
                 </a>
             </p>

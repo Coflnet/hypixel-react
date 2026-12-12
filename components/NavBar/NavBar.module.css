@@ -78,3 +78,22 @@
     text-decoration: underline;
     text-underline-offset: 3px;
 }
+
+/* emphasised and on its own line, so it is not mistaken for the cancellation link */
+.withdrawContractLink {
+    display: block;
+    width: fit-content;
+    margin-top: 16px;
+    padding: 6px 12px;
+    color: #ffc107;
+    font-weight: 600;
+    text-decoration: none;
+    border: 2px solid #ffc107;
+    border-radius: 6px;
+}
+
+.withdrawContractLink:hover,
+.withdrawContractLink:focus-visible {
+    background-color: #ffc107;
+    color: #000;
+}

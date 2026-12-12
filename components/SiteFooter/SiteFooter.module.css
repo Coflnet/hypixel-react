@@ -1,6 +1,9 @@
 .footer {
     display: flex;
     justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px 32px;
     margin-top: 40px;
     padding: 16px;
     /* room for the fixed cookie banner and anchor ad (set by SiteFooter while they are shown) */
@@ -18,4 +21,20 @@
 .link:focus-visible {
     text-decoration: underline;
     text-underline-offset: 3px;
+}
+
+/* emphasised (§ 356a BGB: prominently placed): bold, accent coloured button outline, set apart from the plain cancellation link */
+.withdrawLink {
+    color: #ffc107;
+    font-weight: 600;
+    text-decoration: none;
+    padding: 6px 16px;
+    border: 2px solid #ffc107;
+    border-radius: 6px;
+}
+
+.withdrawLink:hover,
+.withdrawLink:focus-visible {
+    background-color: #ffc107;
+    color: #000;
 }
