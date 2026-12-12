@@ -393,8 +393,8 @@ function PremiumFeatures() {
                                 type="hover"
                                 tooltipContent={
                                     <p>
-                                        Ask Claude, ChatGPT, Cursor or another MCP app about prices, flips and your account. Read only, it never controls the
-                                        game.
+                                        Ask Claude, ChatGPT, Cursor or another MCP app about prices, flips and your account, and let it set up notifiers, goals
+                                        and your flip filter if you allow it. It never controls the game.
                                     </p>
                                 }
                             />

@@ -33,7 +33,7 @@ SkyCofl offers several premium tiers to enhance your SkyBlock experience and sup
 - Notifications: 100
 - Low supply items access
 - Extended flip tracking
-- MCP Tools for AI Assistants: connect Claude, ChatGPT, Cursor or another MCP app on the account page to ask about prices, flips and your account. Read only, it never controls the game
+- MCP Tools for AI Assistants: connect Claude, ChatGPT, Cursor or another MCP app on the account page to ask about prices, flips and your account. If you allow it, the AI can also set up notifiers, goals and your flip filter (every filter change can be undone). It never controls the game
 - Priority feature requests
 - Discord role
 - Green chat color in mod

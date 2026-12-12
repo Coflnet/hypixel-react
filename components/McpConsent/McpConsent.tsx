@@ -10,7 +10,7 @@ import GoogleSignIn from '../GoogleSignIn/GoogleSignIn'
 
 /**
  * Consent page of the MCP OAuth login: an AI app (Claude, ChatGPT, Cursor ...) sent the user here to connect to their account.
- * The user logs in, picks what the app may see and is sent back to the app.
+ * The user logs in, picks what the app may see and change and is sent back to the app.
  */
 export default function McpConsent() {
     const [requestId, setRequestId] = useState<string | null>(null)
@@ -86,8 +86,8 @@ export default function McpConsent() {
                     continue if you just started connecting this app yourself.
                 </p>
                 <ul>
-                    <li>The app can only read data, it can&apos;t change your settings and can&apos;t do anything in the game.</li>
-                    <li>You can change what it sees or disconnect it at any time on your account page.</li>
+                    <li>The app can only change notifiers, goals or your flip filter if you allow that below. It can&apos;t do anything in the game.</li>
+                    <li>You can change what it may do or disconnect it at any time on your account page.</li>
                 </ul>
                 {!isLoggedIn ? <p>Log in with the Google account you use on SkyCofl:</p> : null}
                 <GoogleSignIn onAfterLogin={onLogin} onLoginFail={() => setIsLoggedIn(false)} />
@@ -103,7 +103,7 @@ export default function McpConsent() {
                 ) : null}
                 {isLoggedIn && blocked === null ? (
                     <>
-                        <h5 className="mt-3">What the app may see</h5>
+                        <h5 className="mt-3">What the app may see and change</h5>
                         <Form>
                             {request.groups.map(group => (
                                 <Form.Check

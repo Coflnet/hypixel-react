@@ -39,7 +39,7 @@ function summarizeFunctions(functions?: Record<string, number> | null) {
 
 /**
  * AI assistants (MCP) section of the account page: the server address to add in an AI app,
- * the connected apps and api keys with what each may see, and the log of their calls.
+ * the connected apps and api keys with what each may see and change, and the log of their calls.
  */
 export default function McpSettings() {
     const [settings, setSettings] = useState<Settings>()
@@ -112,8 +112,8 @@ export default function McpSettings() {
 
     const intro = (
         <p>
-            Connect Claude, ChatGPT, Cursor or another AI app that supports MCP to ask about prices, flips and your own account. Add this server in the
-            app, it then opens a SkyCofl login where you choose what it may see.
+            Connect Claude, ChatGPT, Cursor or another AI app that supports MCP to ask about prices, flips and your own account. Add this server in the app, it
+            then opens a SkyCofl login where you choose what it may see and change.
         </p>
     )
 
@@ -142,8 +142,8 @@ export default function McpSettings() {
                     </div>
                     <p className="text-muted">
                         <small>
-                            Apps without login support can send an api key (create one in game with <code>/cofl api new</code>) in the{' '}
-                            <code>X-Api-Key</code> header. The AI can only read data and never controls the game.
+                            Apps without login support can send an api key (create one in game with <code>/cofl api new</code>) in the <code>X-Api-Key</code>{' '}
+                            header. The AI only changes what you allow it to and never controls the game.
                         </small>
                     </p>
                 </>
