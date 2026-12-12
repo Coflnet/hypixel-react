@@ -19,6 +19,7 @@ import { useLiveAuctionSubscription } from '../../hooks/useLiveAuctionSubscripti
 import { getLoadingElement } from '../../utils/LoadingUtils'
 import { isClientSideRendering } from '../../utils/SSRUtils'
 import { CopyButton } from '../CopyButton/CopyButton'
+import { AuctionCraftCost } from './AuctionCraftCost'
 import FlipBased from '../Flipper/FlipBased/FlipBased'
 import SubscribeButton from '../SubscribeButton/SubscribeButton'
 import Tooltip from '../Tooltip/Tooltip'
@@ -36,6 +37,7 @@ interface Props {
     retryCounter?: number
     unparsedAuctionDetails?: Parameters<typeof parseAuctionDetails>[0]
     copyButtonValue: 'ingame' | 'web'
+    showCraftCost?: boolean
 }
 
 function AuctionDetails(props: Props) {
@@ -510,6 +512,7 @@ function AuctionDetails(props: Props) {
                             </span>
                         </div>
                     ) : null}
+                    {props.showCraftCost && unparsedAuctionDetails ? <AuctionCraftCost auction={unparsedAuctionDetails} /> : null}
                 </div>
                 <div style={{ overflow: 'auto', marginTop: '15px' }}>
                     <span className={auctionDetails && auctionDetails!.enchantments.length > 0 ? styles.labelForList : styles.label}>
