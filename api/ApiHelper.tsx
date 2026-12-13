@@ -886,9 +886,11 @@ export function initAPI(returnSSRResponse: boolean = false): API {
             type: RequestType.SUBSCRIBE_UPDATES,
             data: { topic: `auction/${auctionUUID}` },
             callback: function (response) {
-                if (response.type === 'auctionUpdate') {
-                    onUpdate(parseAuctionDetails(response.data))
+                // a malformed update must not throw out of the websocket message handler
+                if (response.type !== 'auctionUpdate' || !response.data || typeof response.data !== 'object') {
+                    return
                 }
+                onUpdate(parseAuctionDetails(response.data))
             },
             resubscribe: function () {
                 subscribeAuctionUpdates(auctionUUID, onUpdate, onErrorCallback)

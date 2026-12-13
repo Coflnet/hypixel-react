@@ -3,6 +3,8 @@
 import { CSSProperties, useRef, useEffect, useState } from 'react'
 import { useAds } from '../Providers/AdsProvider'
 import { useNitroAds } from '../../hooks/useNitroAds'
+import { useIsMounted } from '../../utils/Hooks'
+import { shouldRenderAdSlot } from '../../utils/AdSlotVisibility'
 
 interface NitroAdSlotProps {
     slotId: string
@@ -12,7 +14,9 @@ interface NitroAdSlotProps {
 }
 
 export default function NitroAdSlot({ slotId, config, className, style }: NitroAdSlotProps) {
-    const { shouldShowAds } = useAds()
+    const { shouldShowAds, serverShowsAds } = useAds()
+    const isHydrated = useIsMounted()
+    const isSlotRendered = shouldRenderAdSlot(isHydrated, serverShowsAds, shouldShowAds)
     const wrapperRef = useRef<HTMLDivElement>(null)
     const [hasError, setHasError] = useState(false)
     
@@ -21,7 +25,8 @@ export default function NitroAdSlot({ slotId, config, className, style }: NitroA
 
     // Set up the ad container outside of React's control
     useEffect(() => {
-        if (!shouldShowAds || !wrapperRef.current) return
+        // a premium visitor's slot still renders its (empty) container until it has hydrated
+        if (!shouldShowAds || !isSlotRendered || !wrapperRef.current) return
 
         const adSlot = document.createElement('div')
         adSlot.id = slotId
@@ -39,7 +44,7 @@ export default function NitroAdSlot({ slotId, config, className, style }: NitroA
                 console.warn('Error cleaning up ad slot:', e)
             }
         }
-    }, [slotId, shouldShowAds])
+    }, [slotId, shouldShowAds, isSlotRendered])
 
     useEffect(() => {
         const handleError = (event: ErrorEvent) => {
@@ -60,7 +65,7 @@ export default function NitroAdSlot({ slotId, config, className, style }: NitroA
         return () => window.removeEventListener('error', handleError, true)
     }, [])
 
-    if (!shouldShowAds || hasError) {
+    if (hasError || !isSlotRendered) {
         return null
     }
 

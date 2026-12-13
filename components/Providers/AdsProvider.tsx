@@ -8,6 +8,8 @@ import properties from '../../properties'
 
 interface AdsContextValue {
     shouldShowAds: boolean
+    // what the server rendered: content that hydrates after the premium cache check must render this to match the HTML
+    serverShowsAds: boolean
     // false until the browser's premium cache has been checked after mount
     isAdsEligibilityKnown: boolean
     refreshAdsVisibility: () => void
@@ -78,7 +80,7 @@ export function AdsProvider({ children, enabled }: AdsProviderProps) {
         }
     }, [refreshAdsVisibility])
 
-    return <AdsContext.Provider value={{ shouldShowAds, isAdsEligibilityKnown, refreshAdsVisibility }}>{children}</AdsContext.Provider>
+    return <AdsContext.Provider value={{ shouldShowAds, serverShowsAds: enabled, isAdsEligibilityKnown, refreshAdsVisibility }}>{children}</AdsContext.Provider>
 }
 
 export function useAds(): AdsContextValue {
