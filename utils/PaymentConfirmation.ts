@@ -1,18 +1,10 @@
 import type { CoinTransaction } from '../api/_generated/skyApi.schemas'
 import type { PlaySubscriptionSlug } from './PlaySubscriptions'
 
-// Whether a purchase the buyer just returned from (subscription, slot or CoflCoins top-up) is confirmed. Payments credits every
-// confirmed payment as a CoflCoins top-up transaction (a subscription period is credited and spent on the plan in the same
-// database transaction), so a new payment credit means the premium state or the balance already reflects the purchase.
-
 /** the success page's url parameter with the server time (ms) the buyer returned from the payment provider; it survives a reload */
 export const RETURNED_AT_PARAM = 'returnedAt'
 
-/**
- * How long before the return a credit still counts. Only a webhook that beats the redirect needs it: Stripe and Lemon Squeezy
- * book the payment within seconds of it, and the buyer comes back right after. Two minutes cover that (plus a short stay on the
- * provider's confirmation page) while a payment of a separate, earlier checkout rarely falls into it.
- */
+/** Allow a webhook to arrive shortly before the provider redirects the buyer. */
 export const RECENT_CREDIT_MS = 2 * 60 * 1000
 
 /** after this long without a confirmation the page explains that some payment methods take longer */
@@ -36,11 +28,21 @@ export function getPurchaseReturn(search: string): PurchaseReturn {
     return 'unknown'
 }
 
-/** the PayPal id of the purchase from the return url's query, for the buyer to quote to support; null without one */
-export function getPurchaseReference(search: string): string | null {
+const PAYPAL_ORDER_ID = /^[A-Z0-9]{5,40}$/
+const PAYPAL_SUBSCRIPTION_ID = /^I-[A-Za-z0-9]{5,60}$/
+const STRIPE_SESSION_ID = /^cs_[A-Za-z0-9_]{5,120}$/
+
+/** Only validated provider IDs may be put in a request path or quoted to support. */
+export function getAttemptReference(search: string, hash = ''): string | null {
+    if (hash.startsWith('#billing_')) return null
     const params = new URLSearchParams(search)
-    const reference = ['subscription_id', 'token'].map(name => params.get(name)?.trim()).find(value => !!value)
-    return reference || null
+    const subscription = params.get('subscription_id')?.trim() ?? ''
+    const session = params.get('session_id')?.trim() ?? ''
+    const order = params.get('token')?.trim() ?? ''
+    // PayPal also sends a billing agreement token on subscription returns.
+    if (subscription || params.has('ba_token')) return PAYPAL_SUBSCRIPTION_ID.test(subscription) ? subscription : null
+    if (params.has('session_id')) return STRIPE_SESSION_ID.test(session) ? session : null
+    return PAYPAL_ORDER_ID.test(order) ? order : null
 }
 
 /** the server's time of a response from its `Date` header, the device's `deviceNow` without a readable one */
@@ -70,13 +72,6 @@ function isPaymentCredit(transaction: CoinTransaction): boolean {
     return transaction.amount > 0 && PAYMENT_PRODUCT.test(transaction.productId ?? '')
 }
 
-/** a PayPal return can only be confirmed by a PayPal credit: a subscription's grant (`paypal-sale-…`), an order's `p_` product */
-function fitsReturn(credit: CoinTransaction, purchase: PurchaseReturn): boolean {
-    if (purchase === 'paypalSubscription') return credit.reference?.startsWith('paypal-sale-') === true
-    if (purchase === 'paypalOrder') return credit.productId?.startsWith('p_') === true
-    return true
-}
-
 function getTransactionKey(transaction: CoinTransaction): string {
     return `${transaction.reference ?? ''}|${transaction.timeStamp}|${transaction.amount}`
 }
@@ -95,19 +90,15 @@ export interface PurchaseLookup {
     playSubscription?: PlaySubscriptionSlug
 }
 
-/**
- * Whether a payment credit confirms the purchase. The first lookup looks for one booked since shortly before the return; later
- * lookups for one that is not among the credits of the first. A PayPal return only accepts a PayPal credit.
- */
-export function isPurchaseConfirmed(transactions: CoinTransaction[], lookup: PurchaseLookup): boolean {
-    return transactions.filter(isPaymentCredit).some(credit => fitsPurchase(credit, lookup) && isNewCredit(credit, lookup))
+export function hasRecentPaymentCredit(transactions: CoinTransaction[], lookup: PurchaseLookup): boolean {
+    return transactions.some(credit => isPaymentCredit(credit) && fitsReturn(credit, lookup) && isNewCredit(credit, lookup))
 }
 
-function fitsPurchase(credit: CoinTransaction, lookup: PurchaseLookup): boolean {
-    if (lookup.playSubscription) {
-        return credit.productId === lookup.playSubscription && credit.reference?.startsWith('googleplay-order-') === true
-    }
-    return fitsReturn(credit, lookup.purchase)
+function fitsReturn(credit: CoinTransaction, { playSubscription, purchase }: PurchaseLookup): boolean {
+    if (playSubscription) return credit.productId === playSubscription && credit.reference?.startsWith('googleplay-order-') === true
+    if (purchase === 'paypalSubscription') return credit.reference?.startsWith('paypal-sale-') === true
+    if (purchase === 'paypalOrder') return credit.productId?.startsWith('p_') === true
+    return true
 }
 
 function isNewCredit(credit: CoinTransaction, { returnedAt, baseline }: PurchaseLookup): boolean {

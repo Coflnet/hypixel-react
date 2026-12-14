@@ -1,4 +1,5 @@
 import { pageText, tickUntil } from '../support/clock'
+import type { PaymentAttemptStatus } from '../../api/_generated/skyApi.schemas'
 import { formatMoney } from '../../utils/PricingUtils'
 import { withVariantOverride } from '../../utils/PremiumExperiment'
 import { getBazaarHistoryYears } from '../../utils/DataHistory'
@@ -18,6 +19,7 @@ before(() => {
 
 beforeEach(() => {
     cy.intercept('GET', '**/api/premium/slots', { body: [] })
+    cy.intercept('GET', '**/api/premium/payments*', { body: [] })
     // Until the backend offers Stripe and PayPal the checkout keeps the single Lemon Squeezy button without a promotion.
     cy.intercept('GET', '**/api/premium/subscription/providers*', { statusCode: 404, body: {} })
     cy.intercept('GET', '**/api/premium/discount/auto*', { statusCode: 204 })
@@ -249,6 +251,67 @@ describe('Google Play subscription management', () => {
             visitAuthenticatedPage('/account', window => playContext(window, enabled))
             cy.get('#subscription-active-subscription').should('contain.text', 'Canceled')
                 .find('[data-testid="reactivate-subscription"]').should(enabled ? 'not.exist' : 'be.visible')
+        })
+    }
+})
+
+describe('Recent payments on the account page', () => {
+    const attempt = (extra: Partial<PaymentAttemptStatus>): PaymentAttemptStatus => ({
+        provider: 'stripe', kind: 'TopUp', state: 'Succeeded', productSlug: 'premium_plus-weeks', amount: 9.99, currency: 'EUR',
+        createdAt: '2026-12-07T10:00:00', updatedAt: '2026-12-07T10:01:00', failedTries: 0, ...extra
+    })
+
+    beforeEach(() => {
+        stubProducts()
+        stubSubscriptions({ body: [] })
+    })
+
+    it('shows payment outcomes, failure reasons and the link to update a failed renewal', () => {
+        cy.intercept('GET', '**/api/premium/payments*', { body: [
+            attempt({ reference: 'test-paid' }),
+            attempt({ reference: 'test-declined', state: 'Failed', reason: 'InsufficientFunds', productSlug: 'premium' }),
+            attempt({ reference: 'test-renewal', provider: 'paypal', kind: 'SubscriptionRenewal', state: 'Failed', reason: 'CardExpired' }),
+            attempt({ reference: 'test-country', state: 'Failed', reason: 'CountryNotSupported', country: 'PE' }),
+            attempt({ reference: 'test-refund', state: 'RefundPending', reason: 'ProviderError' })
+        ] }).as('payments')
+        visitAuthenticatedPage()
+        cy.wait('@payments').its('request.headers').should('have.property', 'googletoken', googleToken)
+        cy.contains('h3', /^Recent payments$/).should('be.visible')
+        cy.get('[data-testid="recent-payment"]').should('have.length', 5)
+        cy.get('[data-testid="recent-payment"]').eq(0).should('contain.text', 'Premium+').and('contain.text', 'Paid')
+        cy.get('[data-testid="recent-payment"]').eq(1).should('contain.text', 'Not enough funds or a spending limit was reached.').and('contain.text', 'Premium')
+        cy.get('[data-testid="recent-payment"]').eq(2).should('contain.text', 'The card has expired.')
+            .find('[data-testid="payment-manage-link"]').should('have.attr', 'href').and('include', 'paypal.com')
+        cy.get('[data-testid="recent-payment"]').eq(3).should('contain.text', "We can't sell to Peru with this payment method.")
+        cy.get('[data-testid="recent-payment"]').eq(4).should('contain.text', 'Being refunded').and('not.contain.text', 'not charged')
+        cy.get('[data-testid="recent-payments"]').should('not.contain.text', 'ProviderError').and('not.contain.text', 'InsufficientFunds')
+    })
+
+    for (const statusCode of [404, 401]) {
+        it(`hides the recent payments section after HTTP ${statusCode}`, () => {
+            cy.intercept('GET', '**/api/premium/payments*', { statusCode, body: {} }).as('payments')
+            visitAuthenticatedPage()
+            cy.wait('@payments')
+            cy.contains('Recent payments could not be loaded.').should('not.exist')
+            cy.contains('h3', /^Recent payments$/).should('not.exist')
+            cy.contains('button', /^Try again$/).should('not.exist')
+            cy.contains('Account details').should('be.visible')
+        })
+    }
+
+    for (const [failure, response] of Object.entries({
+        'a server error': { statusCode: 500, body: {} },
+        'a network error': { forceNetworkError: true }
+    })) {
+        it(`keeps the account usable and lets the buyer retry after ${failure}`, () => {
+            cy.intercept('GET', '**/api/premium/payments*', response)
+            visitAuthenticatedPage()
+            cy.contains('Recent payments could not be loaded.').should('be.visible')
+            cy.contains('Account details').should('be.visible')
+
+            cy.intercept('GET', '**/api/premium/payments*', { body: [] })
+            cy.contains('button', 'Try again').click()
+            cy.contains('No payments in the last 30 days.').should('be.visible')
         })
     }
 })

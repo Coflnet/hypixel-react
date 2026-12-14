@@ -1,43 +1,22 @@
 'use client'
 import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react'
 import { useQuery, type Query } from '@tanstack/react-query'
-import { getApiPremiumTransactions } from '../../../api/_generated/skyApi'
+import { getApiPremiumPaymentsReference, getApiPremiumTransactions } from '../../../api/_generated/skyApi'
 import { useGoogleToken } from '../../../hooks/useGoogleToken'
 import type { PlaySubscriptionSlug } from '../../../utils/PlaySubscriptions'
 import {
     RETURNED_AT_PARAM,
     SLOW_CONFIRMATION_MS,
+    getAttemptReference,
     getCreditKeys,
     getPollDelay,
-    getPurchaseReference,
     getPurchaseReturn,
     getServerNow,
-    getServerReturnedAt,
-    isPurchaseConfirmed
+    getServerReturnedAt
 } from '../../../utils/PaymentConfirmation'
+import { keepsPolling } from '../../../utils/PaymentAttempts'
+import { lookUpAttempt, lookUpCredit, type LookupData } from '../../../utils/PaymentLookup'
 import { refreshPremiumProducts } from '../PaymentStatusRefresh'
-
-// Watches the account after the buyer returned from a payment provider until Payments confirmed the purchase.
-
-type LookupResult = 'waiting' | 'confirmed' | 'loggedOut'
-
-export type PaymentConfirmationStatus = LookupResult
-
-export interface PaymentConfirmation {
-    status: PaymentConfirmationStatus
-    /** no confirmation within SLOW_CONFIRMATION_MS of the page load */
-    slow: boolean
-    /** PayPal's id of the purchase from the return url, null without one */
-    reference: string | null
-    /** looks again right away, e.g. after a login */
-    recheck(): void
-}
-
-interface LookupData {
-    status: LookupResult
-    /** the server time of the return, null when no lookup answered yet */
-    returnedAt: number | null
-}
 
 /** what an account's first lookup found: later lookups only accept a credit that is not among its `keys` */
 interface FirstLookup {
@@ -95,31 +74,54 @@ function getReturnedAt(headers: Headers, loadedAt: number): number {
     return getServerReturnedAt(new URLSearchParams(window.location.search).get(RETURNED_AT_PARAM), loadedAt, serverNow, deviceNow)
 }
 
-async function lookUpPurchase(token: string, loadedAt: number, first: RefObject<FirstLookup | null>, signal: AbortSignal, playSubscription?: PlaySubscriptionSlug): Promise<LookupData> {
-    const response = await getApiPremiumTransactions({ headers: { GoogleToken: token }, signal })
-    if (response.status === 401 || response.status === 403) return { status: 'loggedOut', returnedAt: null }
-    if (response.status !== 200 || !Array.isArray(response.data)) return { status: 'waiting', returnedAt: null }
+async function lookUpPaymentReference(reference: string, options: RequestInit, loadedAt: number, knownReturnedAt?: number) {
+    const response = await getApiPremiumPaymentsReference(reference, options).catch(error => {
+        if (reference.startsWith('cs_') || options.signal?.aborted) throw error
+        return null
+    })
+    if (!response) return null
+    return lookUpAttempt(response, reference, knownReturnedAt ?? getReturnedAt(response.headers, loadedAt))
+}
+
+async function lookUpPurchase(
+    token: string,
+    reference: string | null,
+    loadedAt: number,
+    first: RefObject<FirstLookup | null>,
+    signal: AbortSignal,
+    playSubscription?: PlaySubscriptionSlug
+): Promise<LookupData> {
+    const options = { headers: { GoogleToken: token }, signal }
     const known = first.current?.token === token ? first.current : null
+    if (reference) {
+        const attempt = await lookUpPaymentReference(reference, options, loadedAt, known?.returnedAt)
+        if (attempt) return attempt
+    }
+
+    const response = await getApiPremiumTransactions(options)
     const returnedAt = known?.returnedAt ?? getReturnedAt(response.headers, loadedAt)
     const purchase = getPurchaseReturn(window.location.search)
-    const confirmed = isPurchaseConfirmed(response.data, { returnedAt, baseline: known?.keys ?? null, purchase, playSubscription })
-    if (!known) first.current = { token, returnedAt, keys: getCreditKeys(response.data) }
-    if (!confirmed) return { status: 'waiting', returnedAt }
-    // the premium and account pages read the cached ownership; the buttons of the success state lead there
-    await refreshPremiumProducts().catch(() => {})
-    return { status: 'confirmed', returnedAt }
+    if (!known && response.status === 200 && Array.isArray(response.data)) {
+        first.current = { token, returnedAt, keys: getCreditKeys(response.data) }
+    }
+    return lookUpCredit(response, { returnedAt, baseline: known?.keys ?? null, purchase, playSubscription })
 }
 
 function isWaiting(query: Query<LookupData, Error, LookupData, readonly unknown[]>): boolean {
-    return query.state.data?.status !== 'confirmed' && query.state.data?.status !== 'loggedOut'
+    const data = query.state.data
+    return keepsPolling(data?.status, data?.rejection?.final)
 }
 
-/** polls the transactions with backoff while waiting; stops once confirmed, logged out or the page is left */
-function usePurchaseLookup(token: string | null, loadedAt: number | null, playSubscription?: PlaySubscriptionSlug) {
+/** polls the checkout or account with backoff while waiting; stops once confirmed, finally rejected, logged out or the page is left */
+function usePurchaseLookup(token: string | null, reference: string | null, loadedAt: number | null, playSubscription?: PlaySubscriptionSlug) {
     const first = useRef<FirstLookup | null>(null)
     return useQuery({
-        queryKey: ['paymentConfirmation', token, loadedAt, playSubscription],
-        queryFn: ({ signal }) => lookUpPurchase(token!, loadedAt!, first, signal, playSubscription),
+        queryKey: ['paymentConfirmation', token, reference, loadedAt, playSubscription],
+        queryFn: async ({ signal }) => {
+            const result = await lookUpPurchase(token!, reference, loadedAt!, first, signal, playSubscription)
+            if (result.status === 'confirmed') await refreshPremiumProducts().catch(() => {})
+            return result
+        },
         enabled: !!token && loadedAt !== null,
         staleTime: 0,
         retry: false,
@@ -128,20 +130,21 @@ function usePurchaseLookup(token: string | null, loadedAt: number | null, playSu
     })
 }
 
-function getStatus(hydrated: boolean, token: string | null, result: LookupResult | undefined): PaymentConfirmationStatus {
-    if (!hydrated) return 'waiting'
-    if (!token) return 'loggedOut'
-    return result ?? 'waiting'
-}
-
-export function usePaymentConfirmation(playSubscription?: PlaySubscriptionSlug): PaymentConfirmation {
+export function usePaymentConfirmation(playSubscription?: PlaySubscriptionSlug) {
     const hydrated = useHydrated()
     const token = useGoogleToken()
     const loadedAt = useLoadedAt()
-    const lookup = usePurchaseLookup(token, loadedAt, playSubscription)
+    const reference = hydrated ? getAttemptReference(window.location.search, window.location.hash) : null
+    const lookup = usePurchaseLookup(token, reference, loadedAt, playSubscription)
     useReturnedAtInUrl(lookup.data?.returnedAt)
-    const status = getStatus(hydrated, token, lookup.data?.status)
+    const status = hydrated && !token ? 'loggedOut' : lookup.data?.status ?? 'waiting'
     const slow = useHasPassed(loadedAt === null ? null : loadedAt + SLOW_CONFIRMATION_MS)
-    const reference = hydrated ? getPurchaseReference(window.location.search) : null
-    return { status, slow: slow && status === 'waiting', reference, recheck: () => void lookup.refetch() }
+    return {
+        status,
+        rejection: lookup.data?.rejection,
+        actionRequired: lookup.data?.actionRequired,
+        slow,
+        reference,
+        recheck: () => void lookup.refetch()
+    }
 }

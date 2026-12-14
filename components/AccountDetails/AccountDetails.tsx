@@ -20,6 +20,7 @@ import Tooltip from '../Tooltip/Tooltip'
 import styles from './AccountDetails.module.css'
 import PrivacySettings from './PrivacySettings/PrivacySettings'
 import { GOOGLE_EMAIL, GOOGLE_NAME, GOOGLE_PROFILE_PICTURE_URL, getSetting, removeSettings } from '../../utils/SettingsUtils'
+import RecentPayments from './RecentPayments'
 import TransactionHistory from './TransactionHistory/TransactionHistory'
 import TierSlots from './TierSlots/TierSlots'
 import usePremiumRefresh from '../../hooks/usePremiumRefresh'
@@ -281,6 +282,7 @@ function AccountDetails() {
                             tooltipTitle={<span>Transaction History</span>}
                         />
                     </p>
+                    <RecentPayments />
                 </div>
             ) : null}
             {isLoading ? getLoadingElement() : null}
