@@ -30,6 +30,9 @@ import type { PriceStatistics, CoflnetSkyMayorModelsModelElectionPeriod, Auction
 import { hasHighEnoughPremium, PREMIUM_RANK } from '../../../utils/PremiumTypeUtils'
 import NitroAdSlot from '../../Ads/NitroAdSlot'
 import { getItemFilterFromUrl } from '../../../utils/Parser/URLParser'
+import { orFallback } from '../../../utils/PromiseUtils'
+import { getInitialGraphFilter } from '../../../utils/GraphFilter'
+import { keepKnownFilterKeys } from '../../../utils/Parser/ItemFilterParams'
 
 const HOUR_IN_MS = 60 * 60 * 1000
 
@@ -158,8 +161,8 @@ function AuctionHousePriceGraph(props: Props) {
     useEffect(() => {
         loadFilters().then(filters => {
             const requestedRange = getValidatedRange(searchParams.get('range'))
-            const prefilledFilter = getPrefillFilter(filters)
-            initialUrlFilter.current = Object.keys(getItemFilterFromUrl()).length > 0 ? JSON.stringify(prefilledFilter) : null
+            const prefilledFilter = getInitialGraphFilter(filters, getPrefillFilter(filters))
+            initialUrlFilter.current = Object.keys(keepKnownFilterKeys(getItemFilterFromUrl(), filters)).length > 0 ? JSON.stringify(prefilledFilter) : null
             setFetchspan(requestedRange)
             setItemFilter(prefilledFilter)
             setFilters(filters)
@@ -405,8 +408,10 @@ function AuctionHousePriceGraph(props: Props) {
         }
     }
 
-    function loadFilters() {
-        return api.getFilters(props.item.tag)
+    // when the filter options fail to load (empty fallback) the price history still loads, but unfiltered: the filter UI
+    // is not shown without options, so a filter from the URL must not be applied silently
+    function loadFilters(): Promise<FilterOptions[]> {
+        return orFallback(api.getFilters(props.item.tag), [])
     }
 
     function setSelectedLegendOptionsFromLocalStorage() {

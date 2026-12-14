@@ -89,10 +89,6 @@ function visitFlipper(
         }
     })
     cy.wait('@updateTime')
-    if (options.failCountdown) {
-        cy.get('.Toastify__close-button').click()
-        cy.get('.Toastify__toast').should('not.exist')
-    }
     cy.contains('Clear flips!').click()
 }
 
@@ -187,6 +183,8 @@ describe('Flipper recovery', () => {
         emitFlip('Reconnected Test Flip')
         cy.contains('Reconnected Test Flip').should('be.visible')
         cy.contains('Waiting for new auctions').should('not.exist')
+        // Both countdown requests failed long before the flip showed; the countdown shows "..." instead of an error toast.
+        cy.contains('.Toastify__toast', 'Request-Type: flip/update/when').should('not.exist')
     })
 
     it('keeps an anonymous tab open when another tab signs in', () => {

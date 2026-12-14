@@ -13,7 +13,7 @@ function loadModule(path, stubs = {}) {
     return context.exports
 }
 
-const utils = loadModule('../utils/ActiveAuctionUtils.ts')
+const utils = loadModule('../utils/ActiveAuctionUtils.ts', { './Parser/ItemFilterParams': loadModule('../utils/Parser/ItemFilterParams.ts') })
 const parser = loadModule('../utils/Parser/APIResponseParser.tsx')
 
 const auction = (uuid, price, end, extra = {}) => ({ uuid, tag: 'T', startingBid: price, highestBidAmount: 0, end: new Date(end), ...extra })
@@ -92,6 +92,13 @@ test('url params round trip and keep unknown keys as filters', () => {
     assert.equal(params.tags, 'A,B')
     assert.equal(params.Sharpness, '7')
     assert.deepEqual({ ...utils.stateFromSearchParams(utils.stateToSearchString(state)).filters }, { Sharpness: '7' })
+})
+
+// Regression: params from tracking links and extensions (Coupert's `coupert_at_worker`) were sent to the API as item filters
+test('tracking and extension params never become explorer filters', () => {
+    const state = utils.stateFromSearchParams('tags=A&coupert_at_worker=1&utm_source=x&fbclid=y&gclid=z&ref=r&apply=true&Sharpness=7')
+    assert.deepEqual({ ...state.filters }, { Sharpness: '7' })
+    assert.deepEqual({ ...utils.cleanFilters({ utm_campaign: 'c', Rarity: 'EPIC' }) }, { Rarity: 'EPIC' })
 })
 
 test('defaults are omitted from the url and invalid order falls back', () => {

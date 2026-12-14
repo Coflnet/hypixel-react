@@ -295,6 +295,17 @@ function subscribe(subscription: ApiSubscription): void {
     sendWhenReady()
 }
 
+/**
+ * Sends a message nobody waits a reply for: the reply (ok, or an older backend's unknown-command error) is dropped since no
+ * request or subscription has its mId. Skipped while the socket isn't ready: a new socket has no server state.
+ */
+function sendWithoutReply(type: RequestType, data: any): void {
+    if (!websocket || !_isWebsocketReady(type, websocket) || !isSessionReady) {
+        return
+    }
+    websocket.send(JSON.stringify({ type, data: btoaUnicode(JSON.stringify(data)), mId: getNextMessageId() }))
+}
+
 function findForEqualSentRequest(request: ApiRequest) {
     return requests.filter(r => {
         return r.type === request.type && r.data === request.data && r.mId !== request.mId
@@ -348,5 +359,6 @@ export let websocketHelper: WebsocketHelper = {
     sendRequest: sendRequest,
     subscribe: subscribe,
     removeOldSubscriptionByType: removeOldSubscriptionByType,
+    sendWithoutReply: sendWithoutReply,
     disconnect: disconnect
 }

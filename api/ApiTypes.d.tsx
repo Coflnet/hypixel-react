@@ -28,6 +28,7 @@ export enum RequestType {
     SUBSCRIBE_FLIPS = 'subFlip',
     UNSUBSCRIBE_FLIPS = 'unsubFlip',
     SUBSCRIBE_UPDATES = 'subUpdates',
+    UNSUBSCRIBE_UPDATES = 'unsubUpdates',
     GET_FLIPS = 'getFlips',
     GET_FILTER = 'getFilter',
     NEW_AUCTIONS = 'newAuctions',
@@ -156,6 +157,7 @@ export interface Connection {
 export interface WebsocketHelper extends Connection {
     subscribe(subscription: ApiSubscription): void
     removeOldSubscriptionByType(type: RequestType): void
+    sendWithoutReply(type: RequestType, data: any): void
     disconnect(): void
 }
 

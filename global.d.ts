@@ -305,7 +305,7 @@ interface API {
     subscribeActiveAuctions(
         tags: string[],
         filter: { [key: string]: string },
-        knownUuids: string[],
+        getKnownUuids: () => string[],
         onAuction: (auction: ActiveAuctionPreview) => void,
         onGone: (gone: { uuid: string; reason: string }) => void,
         onErrorCallback?: Function
@@ -731,6 +731,8 @@ interface BazaarSnapshot {
     timeStamp: Date
     buyOrders: BazaarOrder[]
     sellOrders: BazaarOrder[]
+    // Server clock when the response was sent (HTTP Date header), for scheduling the next poll
+    serverTime?: Date
 }
 
 enum DateRange {

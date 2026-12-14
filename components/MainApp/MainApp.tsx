@@ -2,12 +2,12 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useMatomo } from '@jonkoops/matomo-tracker-react'
 import CookieConsent from 'react-cookie-consent'
-import { ToastContainer } from 'react-toastify'
+import { ToastContainer, toast } from 'react-toastify'
 import { OfflineBanner } from '../OfflineBanner/OfflineBanner'
 import registerNotificationCallback from '../../utils/NotificationUtils'
 import { getURLSearchParam } from '../../utils/Parser/URLParser'
 import Cookies from 'js-cookie'
-import { Modal } from 'react-bootstrap'
+import { Button, Modal } from 'react-bootstrap'
 import ReloadDialog from '../ReloadDialog/ReloadDialog'
 import { startMigrations } from '../../migrations/MigrationUtils'
 import { v4 as generateUUID } from 'uuid'
@@ -21,6 +21,7 @@ import GlobalSearchShortcut from '../Search/GlobalSearchShortcut'
 import { initCoflCoinManager } from '../../utils/CoflCoinsUtils'
 import properties from '../../properties'
 import { isStaleChunkError, recoverFromStaleChunks } from '../../utils/StaleChunkUtils'
+import { claimReloadFeedbackToast, getReloadFeedbackPrompt, isReloadNavigation, ReloadFeedbackToast } from '../../utils/ReloadFeedbackUtils'
 import SiteFooter from '../SiteFooter/SiteFooter'
 
 initCoflCoinManager()
@@ -35,7 +36,6 @@ function hasGlobalPrivacyControl() {
 
 export function MainApp(props: { children: ReactNode }) {
     const [showRefreshFeedbackDialog, setShowRefreshFeedbackDialog] = useState(false)
-    const [isReloadTracked, setIsReloadTracked] = useState(false)
     const [hasNitroCMP, setHasNitroCMP] = useState(false)
     const [privacySignal, setPrivacySignal] = useState<boolean | null>(null)
     const { trackPageView, pushInstruction } = useMatomo()
@@ -162,30 +162,36 @@ export function MainApp(props: { children: ReactNode }) {
     }, [privacySignal, isClientSideRendering() ? document.title : null])
 
     function checkForReload() {
-        const preventReloadDialog = localStorage.getItem('rememberHideReloadDialog') === 'true'
-        if (preventReloadDialog || isReloadTracked) {
+        const prompt = getReloadFeedbackPrompt(isReloadNavigation(window.performance), Date.now(), localStorage, sessionStorage)
+        if (!prompt) {
             return
         }
-
-        // check if page was reloaded
-        if (
-            window.performance
-                .getEntriesByType('navigation')
-                .map(nav => (nav as PerformanceNavigationTiming).type)
-                .includes('reload')
-        ) {
-            // sessionStorage is scoped per-tab, so reloads in different tabs are tracked separately
-            const lastReloadTime = sessionStorage.getItem('lastReloadTime')
-            // Check if the last reload was less than 30 seconds ago
-            if (lastReloadTime && 30_000 > new Date().getTime() - Number(lastReloadTime)) {
-                setTimeout(() => {
-                    setShowRefreshFeedbackDialog(true)
-                }, 1000)
-            } else {
-                setIsReloadTracked(true)
-                sessionStorage.setItem('lastReloadTime', new Date().getTime().toString())
+        setTimeout(() => {
+            // the cooldown starts only now: a reload within this second must not use it up without a toast
+            if (claimReloadFeedbackToast(Date.now(), localStorage)) {
+                showReloadFeedbackToast(prompt)
             }
-        }
+        }, 1000)
+    }
+
+    function showReloadFeedbackToast(prompt: ReloadFeedbackToast) {
+        const toastId = toast.info(
+            <div>
+                <span>{prompt.text}</span>
+                <Button
+                    size="sm"
+                    variant="light"
+                    style={{ marginLeft: '10px' }}
+                    onClick={() => {
+                        toast.dismiss(toastId)
+                        setShowRefreshFeedbackDialog(true)
+                    }}
+                >
+                    {prompt.buttonLabel}
+                </Button>
+            </div>,
+            { autoClose: prompt.autoCloseMs, role: 'status' }
+        )
     }
 
     function setTrackingAllowed() {

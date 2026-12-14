@@ -29,7 +29,8 @@ export function useActiveAuctionSubscription(options: Options): () => void {
             api.subscribeActiveAuctions(
                 o.tags,
                 o.filter,
-                o.getKnownUuids().slice(0, MAX_KNOWN_UUIDS),
+                // evaluated on every (re)subscribe, also the automatic one after a reconnect
+                () => optionsRef.current.getKnownUuids().slice(0, MAX_KNOWN_UUIDS),
                 auction => optionsRef.current.onAuction(auction),
                 gone => optionsRef.current.onGone(gone)
             )

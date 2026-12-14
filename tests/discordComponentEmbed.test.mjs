@@ -662,3 +662,11 @@ test('item embed: none when the prices fail, tracking params never reach the pri
     assert.ok(text.startsWith(`${heading}\n📊 Average price (Last 7 days): **1B**`), text)
     assert.match(text, /🔍 Filters: Rarity `LEGENDARY`$/)
 })
+
+// Regression: extension params (Coupert's `coupert_at_worker`) and unknown keys reached the server-side price request
+test('item page: only filter keys the item has options for reach the price request', async () => {
+    const { module, priceRequests } = loadItemData({ pricesFail: false })
+    const data = await module.getItemData({ range: 'week', coupert_at_worker: '1', utm_source: 'x', some_param: 'y', Rarity: 'EPIC' }, { tag: 'HYPERION' })
+    assert.deepEqual(priceRequests, [['week', { Rarity: 'EPIC' }]])
+    assert.deepEqual(plain(data.filter), { Rarity: 'EPIC' })
+})

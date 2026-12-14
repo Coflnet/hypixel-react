@@ -10,6 +10,7 @@ import { errorJsonReplacer, serializeError } from '../utils/ErrorDiagnostics'
 import { getFlipCustomizeSettings } from '../utils/FlipUtils'
 import { enchantmentAndReforgeCompare, toVariantItemTag } from '../utils/Formatter'
 import { filterBazaarPriceOutliers } from '../utils/BazaarPriceFilter'
+import { parseHttpDate } from '../utils/BazaarSnapshotPolling'
 import {
     parseAccountInfo,
     parseAuction,
@@ -69,6 +70,8 @@ import { USER_CHANGED_SLUG, websocketHelper } from './WebsocketHelper'
 import { canUseClipBoard, writeToClipboard } from '../utils/ClipboardUtils'
 import properties from '../properties'
 import { getCurrentCoflCoins } from '../utils/CoflCoinsUtils'
+import { parseFlipUpdateTime } from '../utils/FlipUpdateTimeUtils'
+import { createDeferredAction } from '../utils/DeferredAction'
 import { getGeneratedApiMessage, isRateLimitError, unwrapGeneratedApiArrayResponse, unwrapGeneratedApiPlayerNameResponse } from '../utils/GeneratedApiResponseUtils'
 import {
     getApiSearchSearchVal,
@@ -228,6 +231,10 @@ function setAuthenticatedCache<T>(key: string | undefined, value: T, persistent 
     } catch {}
 }
 
+// the backend unsubscribe of live updates is only sent when no new live subscription follows in the same task (see
+// createDeferredAction); module level so every API instance shares it
+const backendUnsubscribeUpdates = createDeferredAction(() => websocketHelper.sendWithoutReply(RequestType.UNSUBSCRIBE_UPDATES, ''))
+
 export function initAPI(returnSSRResponse: boolean = false): API {
     let httpApi: HttpApi
     if (isClientSideRendering()) {
@@ -249,9 +256,10 @@ export function initAPI(returnSSRResponse: boolean = false): API {
 
     // RatChecker already shows a per-file "scanner unavailable"/"rate limited" message inline with a link to
     // isthisarat.com, and the player auction/bid lists show a rate limit inline with its cooldown - the generic
-    // toast would just duplicate that on top of it.
+    // toast would just duplicate that on top of it. The flipper shows "..." for an unknown update countdown, a
+    // failure there leaves the flips working and is no reason for an error toast.
     let showsErrorInline = (requestType: RequestType, error: any): boolean => {
-        if (requestType === RequestType.CHECK_FOR_RAT || requestType === RequestType.ARCHIVED_AUCTIONS) {
+        if (requestType === RequestType.CHECK_FOR_RAT || requestType === RequestType.ARCHIVED_AUCTIONS || requestType === RequestType.FLIP_UPDATE_TIME) {
             return true
         }
         const isPlayerList = requestType === RequestType.PLAYER_AUCTION || requestType === RequestType.PLAYER_BIDS
@@ -875,13 +883,19 @@ export function initAPI(returnSSRResponse: boolean = false): API {
         })
     }
 
+    /** drops the current live subscription locally; the new subscribe replaces the backend's slot, so no unsubscribe is sent */
+    let replaceLiveSubscription = (): void => {
+        backendUnsubscribeUpdates.cancel()
+        websocketHelper.removeOldSubscriptionByType(RequestType.SUBSCRIBE_UPDATES)
+    }
+
     /**
      * Subscribes to live updates for a single auction. Whenever a new bid is placed on it, the backend
      * resends the full auction state and `onUpdate` is called with the freshly parsed details.
      * Only one live-update subscription (auction or sold) can be active per connection; this replaces any previous one.
      */
     let subscribeAuctionUpdates = (auctionUUID: string, onUpdate: (auctionDetails: AuctionDetails) => void, onErrorCallback?: Function): void => {
-        websocketHelper.removeOldSubscriptionByType(RequestType.SUBSCRIBE_UPDATES)
+        replaceLiveSubscription()
         websocketHelper.subscribe({
             type: RequestType.SUBSCRIBE_UPDATES,
             data: { topic: `auction/${auctionUUID}` },
@@ -914,7 +928,7 @@ export function initAPI(returnSSRResponse: boolean = false): API {
         onSold: (auction: RecentAuction) => void,
         onErrorCallback?: Function
     ): void => {
-        websocketHelper.removeOldSubscriptionByType(RequestType.SUBSCRIBE_UPDATES)
+        replaceLiveSubscription()
         // strip UI-only keys before sending (mirrors the notification subscribe)
         let filter = { ...(itemFilter || {}) } as { [key: string]: any }
         delete filter._hide
@@ -938,13 +952,13 @@ export function initAPI(returnSSRResponse: boolean = false): API {
         })
     }
 
-    // Stops receiving live updates. This is a local-only cleanup: it drops the subscription so its
-    // callback no longer fires and it isn't restored on reconnect. There is no backend round-trip -
-    // the backend keeps a single slot per connection that is replaced by the next subscribe and freed
-    // when the connection closes, so an explicit unsubscribe message (which could race a newer
-    // subscribe, since the backend dispatches each socket message on its own task) isn't needed.
+    // Stops receiving live updates: drops the subscription locally (its callback no longer fires and it isn't restored on
+    // reconnect) and, unless a new live subscription follows right away, tells the backend to stop pushing. The backend
+    // compares message ids, so a reordered unsubscribe never cancels a newer subscribe; an older backend without the
+    // command just answers with an ignored error and frees the slot on the next subscribe or when the socket closes.
     let unsubscribeUpdates = (): void => {
         websocketHelper.removeOldSubscriptionByType(RequestType.SUBSCRIBE_UPDATES)
+        backendUnsubscribeUpdates.request()
     }
 
     let getFilters = (tag: string): Promise<FilterOptions[]> => {
@@ -1284,12 +1298,12 @@ export function initAPI(returnSSRResponse: boolean = false): API {
     let subscribeActiveAuctions = (
         tags: string[],
         filter: { [key: string]: string },
-        knownUuids: string[],
+        getKnownUuids: () => string[],
         onAuction: (auction: ActiveAuctionPreview) => void,
         onGone: (gone: { uuid: string; reason: string }) => void,
         onErrorCallback?: Function
     ): void => {
-        websocketHelper.removeOldSubscriptionByType(RequestType.SUBSCRIBE_UPDATES)
+        replaceLiveSubscription()
         const cleanFilter = { ...(filter || {}) } as { [key: string]: any }
         delete cleanFilter._hide
         delete cleanFilter._sellerName
@@ -1298,7 +1312,8 @@ export function initAPI(returnSSRResponse: boolean = false): API {
             data: {
                 topic: tags.length > 0 ? `active/${tags.join(',')}` : 'active/*',
                 filter: cleanFilter,
-                knownUuids: knownUuids.slice(0, 200)
+                // read now, so a resubscribe after a reconnect sends the uuids shown at that time
+                knownUuids: getKnownUuids().slice(0, 200)
             },
             callback: function (response) {
                 if (response.type === 'activeAuction') {
@@ -1308,7 +1323,7 @@ export function initAPI(returnSSRResponse: boolean = false): API {
                 }
             },
             resubscribe: function () {
-                subscribeActiveAuctions(tags, filter, knownUuids, onAuction, onGone, onErrorCallback)
+                subscribeActiveAuctions(tags, filter, getKnownUuids, onAuction, onGone, onErrorCallback)
             },
             onError: function (message) {
                 if (onErrorCallback) {
@@ -1398,7 +1413,7 @@ export function initAPI(returnSSRResponse: boolean = false): API {
 
     let getFlipUpdateTime = (): Promise<Date> => {
         return getApiFlipUpdateWhen()
-            .then(response => new Date(response.data as any))
+            .then(response => parseFlipUpdateTime(response.data))
             .catch(error => {
                 apiErrorHandler(RequestType.FLIP_UPDATE_TIME, error, '')
                 throw error
@@ -1726,10 +1741,12 @@ export function initAPI(returnSSRResponse: boolean = false): API {
 
     let getBazaarSnapshot = async (
         itemTag: string,
-        timestamp: string | number | Date,
+        timestamp?: string | number | Date,
         shouldReportError: (error: any) => boolean = () => true
     ): Promise<BazaarSnapshot> => {
-        let isoTimestamp = new Date(Math.round(new Date(timestamp).getTime() / 1000) * 1000).toISOString()
+        // No timestamp asks for the current snapshot by the server's clock
+        let isoTimestamp =
+            timestamp === undefined ? undefined : new Date(Math.round(new Date(timestamp).getTime() / 1000) * 1000).toISOString()
 
         return getApiBazaarItemTagSnapshot(itemTag, isoTimestamp ? { timestamp: isoTimestamp } : undefined)
             .then(response => {
@@ -1743,6 +1760,7 @@ export function initAPI(returnSSRResponse: boolean = false): API {
                 if (status >= 400) {
                     throw Object.assign(new Error((data && data.message) || `HTTP ${status}`), { status })
                 }
+                let serverTime = parseHttpDate(response.headers?.get('date'))
                 if (!data) {
                     return {
                         item: {
@@ -1762,10 +1780,11 @@ export function initAPI(returnSSRResponse: boolean = false): API {
                         },
                         sellOrders: [],
                         buyOrders: [],
-                        timeStamp: new Date()
+                        timeStamp: serverTime ?? new Date(),
+                        serverTime
                     }
                 }
-                return parseBazaarSnapshot(data)
+                return { ...parseBazaarSnapshot(data), serverTime }
             })
             .catch(error => {
                 if (shouldReportError(error)) {

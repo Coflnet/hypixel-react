@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { FormControl, InputGroup, ToggleButton, ToggleButtonGroup } from 'react-bootstrap'
 import { Form } from 'react-bootstrap'
 import api from '../../../api/ApiHelper'
+import { orFallback } from '../../../utils/PromiseUtils'
 import { NotificationListener, SubscriptionType } from '../../../api/ApiTypes.d'
 import ItemFilter from '../../ItemFilter/ItemFilter'
 import { formatThousandsSpaced, parseFormattedNumber } from '../../../utils/Formatter'
@@ -37,9 +38,7 @@ function SubscribeItemContent(props: Props) {
     const [showMore, setShowMore] = useState(hasFilters(initialFilter) || prefillIsBin)
 
     useEffect(() => {
-        api.getFilters(props.itemTag).then(options => {
-            setFilterOptions(options)
-        })
+        orFallback(api.getFilters(props.itemTag), []).then(setFilterOptions)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
 

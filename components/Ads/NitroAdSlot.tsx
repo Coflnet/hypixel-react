@@ -20,9 +20,6 @@ export default function NitroAdSlot({ slotId, config, className, style }: NitroA
     const wrapperRef = useRef<HTMLDivElement>(null)
     const [hasError, setHasError] = useState(false)
     
-    // Hook handles all the ad lifecycle logic
-    useNitroAds(slotId, config, shouldShowAds)
-
     // Set up the ad container outside of React's control
     useEffect(() => {
         // a premium visitor's slot still renders its (empty) container until it has hydrated
@@ -45,6 +42,10 @@ export default function NitroAdSlot({ slotId, config, className, style }: NitroA
             }
         }
     }, [slotId, shouldShowAds, isSlotRendered])
+
+    // Hook handles all the ad lifecycle logic. It runs after the effect above: once the Nitro script has loaded,
+    // createAd is no longer queued and needs the slot's element to exist (a rail created later failed to render).
+    useNitroAds(slotId, config, shouldShowAds)
 
     useEffect(() => {
         const handleError = (event: ErrorEvent) => {

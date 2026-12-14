@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Badge, Button, Card, Form, Modal, Spinner } from 'react-bootstrap'
 import { getItemFilterFromUrl, normalizeItemFilter, setFilterIntoUrlParams } from '../../utils/Parser/URLParser'
+import { keepKnownFilterKeys } from '../../utils/Parser/ItemFilterParams'
 import FilterElement from '../FilterElement/FilterElement'
 import DeleteIcon from '@mui/icons-material/Delete'
 import HelpIcon from '@mui/icons-material/Help'
@@ -501,7 +502,7 @@ function ItemFilter(props: Props) {
 export default ItemFilter
 
 export function getPrefillFilter(filterOptions: FilterOptions[] = [], ignoreURL: boolean = false, disableLastUsedFilter: boolean = false) {
-    let itemFilter = !ignoreURL ? getItemFilterFromUrl() : {}
+    let itemFilter = !ignoreURL ? keepKnownFilterKeys(getItemFilterFromUrl(), filterOptions) : {}
     if (Object.keys(itemFilter).length === 0 && !disableLastUsedFilter) {
         itemFilter = getFilterFromLocalStorage(filterOptions) || {}
     }

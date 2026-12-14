@@ -5,7 +5,7 @@ import styles from './Mayor.module.css'
 
 export default function MayorLayout({ children }: { children: React.ReactNode }) {
     return (
-        <main className={styles.page}>
+        <main className={styles.page} data-rail-content>
             <header className={styles.header}>
                 <Search hideOptions />
                 <nav aria-label="Mayor pages" className={styles.nav}>
