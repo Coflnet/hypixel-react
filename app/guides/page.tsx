@@ -149,7 +149,7 @@ export default function GuidesPage() {
                             </CardText>
                             <ul>
                                 <li><Link href="/bazaar">Bazaar Flips</Link> after beginner, volume, and margin guides so you can apply the spread and liquidity rules immediately.</li>
-                                <li><Link href="/flipper">Item Flipper</Link> after Auction House, item-selection, and advanced strategy guides when you want higher-margin opportunities.</li>
+                                <li><Link href="/flipper">Auction Flipper</Link> after Auction House, item-selection, and advanced strategy guides when you want higher-margin opportunities.</li>
                                 <li><Link href="/crafts">Craft Flips</Link>, <Link href="/bookFlips">Book Flips</Link>, and <Link href="/forge">Forge Flips</Link> after craft-oriented guides when you want to convert inputs into higher-value outputs.</li>
                                 <li><Link href="/topMovers">Top Movers</Link>, <Link href="/lowSupply">Low Supply Items</Link>, and <Link href="/recentFlips">Recent Flips</Link> after real-time market guides when timing and validation matter most.</li>
                                 <li><Link href="/profitLeaderboard">Profit Leaderboard</Link> after the profit-tracking and strategy pages when you want to benchmark long-run results.</li>
