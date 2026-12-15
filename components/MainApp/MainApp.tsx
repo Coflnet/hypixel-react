@@ -229,7 +229,7 @@ export function MainApp(props: { children: ReactNode }) {
             <OfflineBanner />
             <TopLoadingAnimation />
             <GlobalSearchShortcut />
-            {props.children}
+            <div className="flex-grow-1">{props.children}</div>
             <SiteFooter />
             {!properties.isTestRunner && !hasNitroCMP && privacySignal === false ? (
                 <CookieConsent

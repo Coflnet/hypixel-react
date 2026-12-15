@@ -498,6 +498,15 @@ describe('Account deletion with subscription lookup', () => {
 
 // regression: the legally required "cancel contracts here" page (§ 312k BGB) was not linked from sky.coflnet.com
 describe('Contract cancellation link', () => {
+    it('places the footer at the bottom of the viewport on a short page', () => {
+        const height = 900
+        cy.viewport(1280, height)
+        cy.visit('/feedback')
+        cy.get('footer[data-testid="site-footer"]').should(footer => {
+            expect(footer[0].getBoundingClientRect().bottom).to.be.closeTo(height, 1)
+        })
+    })
+
     it('is in the footer of every page, in German for a German browser', () => {
         cy.visit('/about')
         cy.get('footer [data-testid="cancel-contract-link"]')
@@ -514,15 +523,16 @@ describe('Contract cancellation link', () => {
             .and('have.text', 'Verträge hier kündigen')
     })
 
-    // § 356a BGB: the withdrawal link is permanent, emphasised and separate from the cancellation link
-    it('has an emphasised withdrawal link in the footer, in German for a German browser', () => {
+    it('has a plain white withdrawal link in the footer, in German for a German browser', () => {
         cy.visit('/about')
         cy.get('footer [data-testid="withdraw-contract-link"]')
             .should('be.visible')
             .and('have.attr', 'href', 'https://coflnet.com/withdrawal#withdraw-contract')
             .and('have.attr', 'target', '_blank')
             .and('have.text', 'Withdraw from contract')
-            .and('have.css', 'font-weight', '600')
+            .and('have.css', 'color', 'rgb(255, 255, 255)')
+            .and('have.css', 'font-weight', '400')
+            .and('have.css', 'border-width', '0px')
         cy.visit('/about', {
             onBeforeLoad(window) {
                 Object.defineProperty(window.navigator, 'language', { value: 'de-DE' })
@@ -570,6 +580,9 @@ describe('Contract cancellation link', () => {
             .should('be.visible')
             .and('have.attr', 'href', 'https://coflnet.com/withdrawal#withdraw-contract')
             .and('have.text', 'Withdraw from contract')
+            .and('have.css', 'color', 'rgb(255, 255, 255)')
+            .and('have.css', 'font-weight', '400')
+            .and('have.css', 'border-width', '0px')
     })
 
     // the account page cancels in place with its own buttons; the footer and the sidebar carry the legal link

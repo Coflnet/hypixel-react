@@ -19,7 +19,7 @@ export default function SiteFooter() {
                 Feedback
             </Link>
             <CancelContractLink className={styles.link} />
-            <WithdrawContractLink className={styles.withdrawLink} />
+            <WithdrawContractLink className={styles.link} />
         </footer>
     )
 }

@@ -182,9 +182,9 @@ function NavBar(props: Props) {
                         </Menu>
                         {/* like YouTube's sidebar: the cancellation link is at hand in the menu, mainly for phones */}
                         {!collapsed ? (
-                            <div className={styles.cancelContract} style={{ paddingBottom: 24 + coveredHeight }}>
-                                <CancelContractLink className={styles.cancelContractLink} />
-                                <WithdrawContractLink className={styles.withdrawContractLink} />
+                            <div className={styles.contractLinks} style={{ paddingBottom: 24 + coveredHeight }}>
+                                <CancelContractLink className={styles.contractLink} />
+                                <WithdrawContractLink className={styles.contractLink} />
                             </div>
                         ) : null}
                     </div>
