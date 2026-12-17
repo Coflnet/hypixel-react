@@ -57,7 +57,7 @@ describe('Enchanting-table enchantment item page', () => {
     })
 
     it('renders an item without any price data that the enchanting table does not offer', () => {
-        // the table offers Looting up to III, so Looting IV keeps the normal price page
+        // The legacy Looting IV tag keeps its historical price page.
         cy.visit('/item/ENCHANTMENT_LOOTING_4')
         cy.contains('No data found').should('be.visible')
         expectPricePage()
