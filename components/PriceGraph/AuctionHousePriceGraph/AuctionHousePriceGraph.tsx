@@ -115,7 +115,7 @@ function AuctionHousePriceGraph(props: Props) {
     const [rangeSelectKey, setRangeSelectKey] = useState(() => generateUUID())
     const [hasPremium, setHasPremium] = useState(false)
     const [yearStatistics, setYearStatistics] = useState<YearStatistics | null>(null)
-    const [yearServerError, setYearServerError] = useState<string | null>(null)
+    const [historyError, setHistoryError] = useState<string | null>(null)
     const [customStartDate, setCustomStartDate] = useState<string>('')
     const [customEndDate, setCustomEndDate] = useState<string>('')
     const [mayorPeriods, setMayorPeriods] = useState<CoflnetSkyMayorModelsModelElectionPeriod[]>([])
@@ -229,7 +229,7 @@ function AuctionHousePriceGraph(props: Props) {
             }
 
             setIsYearLoading(false)
-            setYearServerError(null)
+            setHistoryError(null)
             const data = response.data as (YearStatistics & {
                 trace?: string
                 slug?: string
@@ -242,7 +242,7 @@ function AuctionHousePriceGraph(props: Props) {
             if (status && status >= 500) {
                 const trace = data?.trace || data?.slug || ''
                 setIsLoading(false)
-                setYearServerError(
+                setHistoryError(
                     trace
                         ? `An unexpected server error occurred (Reference: ${trace}). Please contact support with this reference.`
                         : 'An unexpected server error occurred. Please contact support.'
@@ -289,7 +289,7 @@ function AuctionHousePriceGraph(props: Props) {
             console.error(e)
             setIsYearLoading(false)
             setIsLoading(false)
-            setYearServerError(null)
+            setHistoryError(null)
 
             const status = e?.status || e?.response?.status
             const is401 = status === 401 || (e?.message && /\b401\b/.test(e.message))
@@ -297,7 +297,7 @@ function AuctionHousePriceGraph(props: Props) {
 
             if (is500) {
                 const trace = e?.trace || e?.response?.data?.trace || ''
-                setYearServerError(
+                setHistoryError(
                     trace
                         ? `An unexpected server error occurred (Reference: ${trace}). Please contact support with this reference.`
                         : 'An unexpected server error occurred. Please contact support.'
@@ -328,7 +328,7 @@ function AuctionHousePriceGraph(props: Props) {
     const updateChart = (fetchspan: DateRange, itemFilter?: ItemFilter) => {
         const version = ++requestVersion.current
         setYearStatistics(null)
-        setYearServerError(null)
+        setHistoryError(null)
         setIsYearLoading(false)
         setNoDataFound(false)
         setAvgPrice(0)
@@ -375,7 +375,7 @@ function AuctionHousePriceGraph(props: Props) {
             if (!isCurrentRequest(version)) return
             console.error(error)
             setIsLoading(false)
-            setNoDataFound(true)
+            setHistoryError('Could not load price history. Please try again.')
             setAvgPrice(0)
         }
     }
@@ -454,39 +454,40 @@ function AuctionHousePriceGraph(props: Props) {
     ) : noDataFound && !isLoading ? (
         <div className={styles.graphOverlay}>
             <div style={{ textAlign: 'center' }}>
-                <p>No data found</p>
+                {itemFilter && Object.keys(itemFilter).length ? (
+                    <>
+                        <p>No sales matched these filters in this date range.</p>
+                        <p>Try a longer range or select “Clear filters” above to see all sales for this item.</p>
+                    </>
+                ) : (
+                    <p>No data found</p>
+                )}
             </div>
         </div>
     ) : null
 
-    if (fetchspan === DateRange.YEAR && !isLoading && !isYearLoading) {
-        if (yearServerError) {
+    if (!isLoading && !isYearLoading) {
+        if (historyError) {
             graphOverlayElement = (
                 <div className={styles.graphOverlay} style={{ padding: '20px' }}>
                     <div style={{ textAlign: 'center' }}>
                         <div style={{ fontSize: '42px', marginBottom: '10px' }}>⚠️</div>
                         <h5 className="text-danger mb-2">Server Error</h5>
                         <p className="text-light mb-3">
-                            {yearServerError}
+                            {historyError}
                         </p>
                         <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', alignItems: 'center' }}>
                             <a href="https://discord.gg/wvKXSHt" target="_blank" rel="noopener noreferrer">
                                 <button className="btn btn-sm btn-info">Ask for Support</button>
                             </a>
-                            <button
-                                className="btn btn-sm btn-outline-light"
-                                onClick={() => {
-                                    setYearServerError(null)
-                                    updateChart(DateRange.YEAR, itemFilter)
-                                }}
-                            >
+                            <button className="btn btn-sm btn-outline-light" onClick={() => updateChart(fetchspan, itemFilter)}>
                                 Retry
                             </button>
                         </div>
                     </div>
                 </div>
             )
-        } else if (!hasPremium && (yearStatistics?.isPremiumRequired || !isSignedIn)) {
+        } else if (fetchspan === DateRange.YEAR && !hasPremium && (yearStatistics?.isPremiumRequired || !isSignedIn)) {
             graphOverlayElement = (
                 <div className={styles.graphOverlay} style={{ padding: '20px' }}>
                     <div style={{ textAlign: 'center' }}>
@@ -553,7 +554,7 @@ function AuctionHousePriceGraph(props: Props) {
 
             <div style={fetchspan === DateRange.ACTIVE ? { display: 'none' } : {}}>
                 <div className={styles.chartWrapper}>
-                    {!isLoading && !noDataFound && !yearServerError && !(fetchspan === DateRange.YEAR && !hasPremium && (yearStatistics?.isPremiumRequired || !isSignedIn)) ? (
+                    {!isLoading && !noDataFound && !historyError && !(fetchspan === DateRange.YEAR && !hasPremium && (yearStatistics?.isPremiumRequired || !isSignedIn)) ? (
                         <ReactECharts option={chartOptions} className={styles.chart} ref={graphRef} onEvents={onChartsEvents()} />
                     ) : (
                         graphOverlayElement
@@ -563,7 +564,7 @@ function AuctionHousePriceGraph(props: Props) {
                     <div />
                     <div className='text-center'>
                         <b>Avg Price:</b>{' '}
-                        {isLoading ? (
+                        {isLoading || noDataFound || historyError ? (
                             '-'
                         ) : (
                             <span>

@@ -13,6 +13,14 @@ const BUILD_ID_TIMEOUT_MS = 3000
 const WEBPACK_RUNTIME_FRAME = /\/_next\/static\/chunks\/webpack-/
 const CHUNK_LOAD_MESSAGE = /Loading (chunk|CSS chunk) .* failed/i
 
+// An older auction chunk imports ApiHelper by an id that now resolves to an empty CSS module.
+// Webpack succeeds, but reading the missing default export throws in the shared chunk itself.
+const SHARED_CHUNK_FRAME = /\/_next\/static\/chunks\/\d+-[a-f0-9]+\.js:\d+:\d+/
+const MISSING_AUCTION_API = [
+    /^Cannot read properties of undefined \(reading '(getItemImageUrl|unsubscribeUpdates)'\)$/,
+    /^undefined is not an object \(evaluating '\w+\.\w+\.(getItemImageUrl|unsubscribeUpdates)'\)$/
+]
+
 // Chrome, Firefox and Safari all word this differently, but they all mean the same thing: the webpack
 // module factory was undefined when the runtime tried to call it.
 const UNDEFINED_CALL_MESSAGES = [
@@ -42,7 +50,7 @@ export function isStaleChunkError(error: unknown): boolean {
         return true
     }
 
-    return false
+    return !!(name === 'TypeError' && message && stack && SHARED_CHUNK_FRAME.test(stack) && MISSING_AUCTION_API.some(pattern => pattern.test(message)))
 }
 
 /**
@@ -83,7 +91,7 @@ async function fetchServerBuildId(): Promise<string> {
     const controller = new AbortController()
     const timeout = setTimeout(() => controller.abort(), BUILD_ID_TIMEOUT_MS)
     try {
-        const response = await fetch('/api/build-id', { cache: 'no-store', signal: controller.signal })
+        const response = await fetch('/build-id', { cache: 'no-store', signal: controller.signal })
         if (!response.ok) {
             return ''
         }

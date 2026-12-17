@@ -62,7 +62,7 @@ describe('Player page', () => {
         cy.contains('No auctions found').should('be.visible')
         cy.contains('Bids').click()
         cy.contains('No bids found').should('be.visible')
-        cy.contains('button', 'Close').click()
+        cy.contains('button', 'Clear filters').click()
         cy.location('search').should('eq', '')
         cy.contains('.list-group>button', 'Jingle Bells').should('be.visible')
         cy.contains('Auctions').click()

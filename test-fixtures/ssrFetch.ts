@@ -22,6 +22,16 @@ export function getSsrFixture(input: RequestInfo | URL, init?: RequestInit): Res
     let body: unknown
     if (path === 'flip/stats/player/00000000000040008000000000000001') return Response.json({ message: 'Tracker unavailable' }, { status: 503 })
     else if (path === 'flip/stats/player/00000000000040008000000000000002') body = { flips: [], totalProfit: 0 }
+    else if (path === 'flip/stats/player/00000000000040008000000000000003') body = {
+        flips: [{
+            itemTag: 'DIAMOND', itemName: 'Yesterday’s Diamond', tier: 'COMMON', uId: 1, finder: 0,
+            originAuction: '00000000000040008000000000000001', soldAuction: '00000000000040008000000000000002',
+            pricePaid: 100, soldFor: 200, profit: 100, propertyChanges: [], flags: 'None',
+            buyTime: new Date(Date.now() - 7200000).toISOString(),
+            sellTime: new Date(Date.now() - 3600000).toISOString()
+        }],
+        totalProfit: 100
+    }
     else if (path === 'flip/forge') body = forgeFlips
     else if (path === 'craft/profit') body = data.crafts
     else if (path === 'kat/profit') body = katFlips

@@ -489,7 +489,7 @@ function ItemFilter(props: Props) {
                         {props.forceOpen ? null : (
                             <div style={{ display: 'flex', justifyContent: 'end', marginTop: '10px' }}>
                                 <Button variant="danger" onClick={() => onFilterClose()}>
-                                    Close
+                                    {selectedFilters.length ? 'Clear filters' : 'Close'}
                                 </Button>
                             </div>
                         )}
@@ -519,6 +519,8 @@ function getFilterFromLocalStorage(filterOptions: FilterOptions[] = []): ItemFil
         return null
     }
     const filter: ItemFilter = JSON.parse(localStorageLastFilter)
+    // A unique id identifies a single item. Only apply it when explicitly selected or linked.
+    delete filter.UId
     Object.keys(filter).forEach(key => {
         if (filterOptions.findIndex(f => f.name === key) === -1) {
             delete filter[key]
