@@ -723,7 +723,6 @@ describe('Premium redesign', () => {
         cy.wait(['@products', '@subscriptions'])
         cy.get('#coflcoins-purchase').within(() => {
             cy.contains('.card-title', /^1\D?800$/).click()
-            cy.contains('button', /Continue with 1\D?800 CoflCoins/).click()
             cy.contains('Buy with other payment methods').should('be.visible')
             cy.get('input[autocomplete="billing postal-code"]').type('BT11AA')
             cy.contains('Direct payments are unavailable in Northern Ireland').should('be.visible')
