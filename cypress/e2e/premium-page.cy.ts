@@ -673,6 +673,69 @@ describe('Premium redesign', () => {
         expectTracked(['trackEvent', 'premium funnel', 'checkout started', 'variant=new;product=l_premium-year;provider=subscription;paymentProvider=paypal'])
     })
 
+    it('switches UK subscriptions from direct to managed checkout after a Northern Ireland postcode', () => {
+        stubAccount()
+        cy.intercept('GET', '**/api/premium/country', { body: { country: 'GB' } })
+        cy.intercept('GET', '**/api/premium/subscription/providers*', request => {
+            if (request.query.northernIreland === 'true') {
+                expect(request.query).to.deep.equal({ country: 'GB', productSlug: 'l_premium-year', northernIreland: 'true' })
+                request.alias = 'managedProviders'
+                request.reply({ body: [{ provider: 'stripe', mode: 'managed' }] })
+            } else {
+                request.reply({ body: [{ provider: 'stripe', mode: 'direct' }, { provider: 'paypal', mode: 'direct' }] })
+            }
+        })
+        cy.intercept('GET', '**/api/premium/discount/auto*', request => {
+            if (request.query.northernIreland === 'true') {
+                expect(request.query).to.deep.equal({ country: 'GB', northernIreland: 'true' })
+                request.alias = 'managedPromotion'
+            }
+            request.reply({ statusCode: 204 })
+        })
+        cy.intercept('POST', '**/api/topup/rates', { statusCode: 503, body: {} })
+        cy.intercept('POST', '**/api/premium/subscription/l_premium-year?*', { body: { directLink: 'https://checkout.stripe.com/test' } }).as('checkout')
+        visitNewPage('/premium?premiumVariant=new&tier=premium', true)
+        cy.wait(['@products', '@subscriptions'])
+        cy.get('#buyPremium').contains('[data-testid="wizard-option-title"]', /^Subscription$/).click()
+        cy.get('#buyPremium').contains('[data-testid="wizard-option-title"]', 'Just for me').click()
+        cy.get('#buyPremium').contains('[data-testid="wizard-option-title"]', /^Yearly$/).click()
+        const postcode = () => cy.get('#buyPremium input[autocomplete="billing postal-code"]')
+        confirmDeclaration()
+        cy.get('button[aria-label="Pay with PayPal"]').should('be.disabled')
+        postcode().type('bad').blur().should('have.attr', 'aria-invalid', 'true')
+        cy.contains('Enter a valid UK billing postcode').should('be.visible')
+        postcode().clear().type('SW1A 1AA')
+        cy.get('button[aria-label="Pay with PayPal"]').should('be.enabled')
+        postcode().clear().type('bt1 1aa')
+        cy.wait(['@managedProviders', '@managedPromotion'])
+        cy.contains('Direct payments are unavailable in Northern Ireland').should('be.visible')
+        cy.get('button[aria-label="Pay with PayPal"]').should('not.exist')
+        cy.window().then(window => cy.stub(window, 'open'))
+        cy.contains('button', 'Pay with card').should('be.enabled').click()
+        cy.wait('@checkout').its('request.query').should('deep.equal', { provider: 'stripe', country: 'GB', northernIreland: 'true' })
+    })
+
+    it('shows Lemon Squeezy for Northern Ireland CoflCoins top-ups in both views', () => {
+        stubAccount()
+        cy.intercept('GET', '**/api/premium/country', { body: { country: 'GB' } })
+        cy.intercept('POST', '**/api/topup/rates', { statusCode: 503, body: {} })
+        visitNewPage('/premium?premiumVariant=new', true)
+        cy.wait(['@products', '@subscriptions'])
+        cy.get('#coflcoins-purchase').within(() => {
+            cy.contains('.card-title', /^1\D?800$/).click()
+            cy.contains('Buy with other payment methods').should('be.visible')
+            cy.get('input[autocomplete="billing postal-code"]').type('BT11AA')
+            cy.contains('Direct payments are unavailable in Northern Ireland').should('be.visible')
+            cy.contains('Buy with other payment methods').should('not.exist')
+            cy.contains('Continue to payment').should('be.visible')
+            cy.contains('button', 'Switch to Classic View').click()
+            cy.contains('Buy with other payment methods').should('exist')
+            cy.get('input[autocomplete="billing postal-code"]').type('BT1 1AA')
+            cy.contains('Buy with other payment methods').should('not.exist')
+            cy.contains('Continue to payment').should('be.visible')
+        })
+    })
+
     it('keeps the ?tier= deep link working', () => {
         stubAccount()
         visitNewPage('/premium?premiumVariant=new&tier=premium_plus', true)

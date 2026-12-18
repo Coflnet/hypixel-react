@@ -4,6 +4,7 @@ import { Card, Button, Alert, Form, InputGroup, Spinner } from 'react-bootstrap'
 import Number from '../Number/Number'
 import PurchaseElement from './PurchaseElement'
 import GooglePlayBillingNotice from './GooglePlayBillingNotice'
+import BillingPostcode, { useBillingPostcode } from '../BillingPostcode/BillingPostcode'
 import { postApiTopupRates, getApiDiscountCode } from '../../api/_generated/skyApi'
 import type { BatchProductPricingResponse, ValidatedDiscount } from '../../api/_generated/skyApi.schemas'
 import { getProvider, getProviderPrice, getProviderOriginalPrice } from '../../utils/PricingUtils'
@@ -41,6 +42,7 @@ interface Props {
 }
 
 function CoflCoinPaymentSelection({ selectedOption, onBack, countryCode, coflCoins, onPayPalPay, onStripePay, onLemonSqueezyPay, onGooglePlayPay, loadingProductId, isGooglePlayAvailable, isAndroidApp, playApp }: Props) {
+    const postcode = useBillingPostcode(countryCode)
     const [creatorCode, setCreatorCode] = useState('')
     const [isLoadingPrices, setIsLoadingPrices] = useState(false)
     const [pricingData, setPricingData] = useState<BatchProductPricingResponse | null>(null)
@@ -315,6 +317,8 @@ function CoflCoinPaymentSelection({ selectedOption, onBack, countryCode, coflCoi
                 </p>
             </div>
 
+            {!isAndroidApp ? <BillingPostcode state={postcode} /> : null}
+
             {/* Responsive Grid Layout: Payment Options + Creator Code */}
             <div style={{
                 display: 'grid',
@@ -334,6 +338,8 @@ function CoflCoinPaymentSelection({ selectedOption, onBack, countryCode, coflCoi
                     lemonsqueezyProductId={selectedOption.lemonsqueezyProductId}
                     googlePlayProductId={dynamicGooglePlayProductId}
                     countryCode={countryCode}
+                    needsPostcode={postcode.needsPostcode}
+                    northernIreland={postcode.northernIreland}
                     onPayPalPay={(productId, coflCoins) => onPayPalPay(productId, coflCoins, getPurchaseCodes())}
                     onStripePay={(productId, coflCoins) => onStripePay(productId, coflCoins, getPurchaseCodes())}
                     onLemonSqeezyPay={(productId, coflCoins) => onLemonSqueezyPay(productId, coflCoins, getPurchaseCodes())}
