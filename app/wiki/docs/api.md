@@ -9,10 +9,7 @@ We provide a free API for developers to access most of our data. You can check o
 ## Player Data
 We extract player-specific game data via our mod directly from SkyBlock to build features with.  
 Player-scoped endpoints live under `/api/player/` and use **player API keys** generated via `/cofl api` in the mod.  
-Those keys currently expire after 180 days and can be passed in any of these forms:
-* Via query parameter `?apiKey=YOUR_API_KEY`
-* Via query parameter `?apikey=YOUR_API_KEY` or `?key=YOUR_API_KEY`
-* Via header `X-Api-Key: YOUR_API_KEY` or `x-api-key: YOUR_API_KEY`
+Those keys currently expire after 180 days. Send them in the `X-Api-Key: YOUR_API_KEY` request header. Existing integrations can still use the legacy `apiKey`, `apikey`, or `key` query parameter.
 
 ### Attributes
 You can get the player's extracted in-game state via `/api/player/extracted`. That payload is reused for attributes, booster cookie state, composter data, and Heart of the Mountain / Heart of the Forest data whenever the mod syncs those screens in-game.

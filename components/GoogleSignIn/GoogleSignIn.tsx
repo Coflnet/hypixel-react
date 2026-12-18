@@ -26,6 +26,8 @@ const RESTORE_FOCUS_WITHOUT_SCROLL = { preventScroll: true }
 interface Props {
     onAfterLogin?(): void
     onAuthenticated?(token: string): void
+    /** For consent only. Require new Google sign-in and return the site credential after the agreement check. */
+    onFreshSignIn?(credential: string): void
     /** the login was rejected (invalid or expired token, failed agreement check); the visitor is logged out */
     onLoginFail?(): void
     onManualLoginClick?(): void
@@ -44,7 +46,7 @@ interface Props {
 
 function GoogleSignIn(props: Props) {
     const [wasAlreadyLoggedInThisSession, setWasAlreadyLoggedInThisSession] = useState(
-        isClientSideRendering() ? isValidTokenAvailable(localStorage.getItem('googleId')) : false
+        !props.onFreshSignIn && isClientSideRendering() ? isValidTokenAvailable(localStorage.getItem('googleId')) : false
     )
 
     const [isLoggedIn, setIsLoggedIn] = useState(false)
@@ -80,7 +82,7 @@ function GoogleSignIn(props: Props) {
 
     useEffect(() => {
         forceUpdate()
-        setIsLoggedIn(isValidTokenAvailable(localStorage.getItem('googleId')) === true)
+        if (!props.onFreshSignIn) setIsLoggedIn(isValidTokenAvailable(localStorage.getItem('googleId')) === true)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [props.rerenderFlip])
 
@@ -130,6 +132,7 @@ function GoogleSignIn(props: Props) {
             const refId = window.refId
             if (refId) api.setRef(refId, 'new-user-100-v1', document.documentElement.lang || navigator.language || 'en')
             props.onAuthenticated?.(token)
+            props.onFreshSignIn?.(loginToken)
             completeLogin()
         } catch (error) {
             if (superseded(loginToken)) return
