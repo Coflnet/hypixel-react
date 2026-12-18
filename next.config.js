@@ -72,6 +72,14 @@ const nextConfig = {
     async headers() {
         return [
             {
+                source: '/oauth/authorize',
+                headers: [
+                    { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
+                    { key: 'Referrer-Policy', value: 'no-referrer' },
+                    { key: 'Cache-Control', value: 'private, no-store' }
+                ]
+            },
+            {
                 source: '/:path*',
                 headers: [
                     {

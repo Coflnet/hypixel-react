@@ -371,7 +371,7 @@ interface API {
     getProfitableCrafts(): Promise<ProfitableCraft[]>
     getCraftAcquisitionPlan(itemTag: string, quantity?: number, forceCraft?: boolean): Promise<CraftAcquisitionPlan>
     getBestMinions(options: MinionRankingOptions): Promise<MinionRankingResponse>
-    getLowSupplyItems(): Promise<LowSupplyItem[]>
+    getLowSupplyItems(token: string, signal?: AbortSignal): Promise<LowSupplyItem[]>
     sendFeedback(feedbackKey: string, feedback: any): Promise<void>
     triggerPlayerNameCheck(playerUUID: string): Promise<void>
     getPlayerProfiles(playerUUID): Promise<SkyblockProfile[]>
