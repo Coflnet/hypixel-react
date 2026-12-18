@@ -250,6 +250,16 @@ test('sends the promotion code only to its providers and leaves Lemon Squeezy re
     assert.deepEqual({ ...card }, { assignSlots: true, creatorCode: undefined, discountcode: 'BF2026', provider: 'stripe', country: 'DE' })
 })
 
+test('carries the Northern Ireland flag through managed and Lemon Squeezy subscription checkout', () => {
+    for (const provider of ['stripe', 'lemonsqueezy']) {
+        const params = checkout.getCheckoutParams({ provider, country: 'GB', northernIreland: true, assignSlots: true })
+        assert.equal(params.country, 'GB')
+        assert.equal(params.northernIreland, true)
+        assert.equal(params.assignSlots, true)
+        assert.equal(params.provider, provider === 'stripe' ? 'stripe' : undefined)
+    }
+})
+
 test('reads the checkout link in either spelling', () => {
     assert.equal(checkout.getCheckoutLink({ directLink: 'https://a' }), 'https://a')
     assert.equal(checkout.getCheckoutLink({ dirctLink: 'https://b' }), 'https://b')
