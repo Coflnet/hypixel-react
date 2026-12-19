@@ -1431,16 +1431,10 @@ export function initAPI(returnSSRResponse: boolean = false): API {
             })
     }
 
-    let getLowSupplyItems = (): Promise<LowSupplyItem[]> => {
-        return getApiAuctionsSupplyLow()
-            .then(response => {
-                let items = response.data as any
-                return returnSSRResponse ? items : items.map(item => parseLowSupplyItem(item))
-            })
-            .catch(error => {
-                apiErrorHandler(RequestType.GET_LOW_SUPPLY_ITEMS, error, '')
-                throw error
-            })
+    let getLowSupplyItems = async (token: string, signal?: AbortSignal): Promise<LowSupplyItem[]> => {
+        const response = await getApiAuctionsSupplyLow({ ...googleTokenHeaders(token), cache: 'no-store', signal })
+        const items = unwrapGeneratedApiArrayResponse(response, 'Low-supply items could not be loaded.')
+        return items.map(parseLowSupplyItem)
     }
 
     let sendFeedback = (feedbackKey: string, feedback: any): Promise<void> => {
