@@ -32,3 +32,12 @@
         display: block;
     }
 }
+
+
+.toggleButton {
+    padding: 8px 4px;
+    background: none;
+    border: 0;
+    color: inherit;
+    line-height: 1;
+}

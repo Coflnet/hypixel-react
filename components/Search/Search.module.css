@@ -4,25 +4,103 @@
 
 .bar {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin: 12px 0;
+}
+
+/* phones show the options as a single button, it stays next to the name */
+@media (max-width: 768px) {
+    .bar {
+        flex-wrap: nowrap;
+    }
+}
+
+.bar > :empty:only-child {
+    display: none;
 }
 
 .current {
-    flex-grow: 100;
-    font-size: 1rem;
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    margin: 0;
+    font-size: 1.75rem;
 }
 
-.search :global(.form-control) {
-    background-color: #303030;
-    color: white;
-    border-color: #222;
-    box-shadow: none;
+.field {
+    position: relative;
 }
 
-.search :global(.form-control:focus) {
-    background-color: #303030;
-    color: white;
-    border-color: #222;
-    box-shadow: none;
+.field :global(.input-group-text) {
+    min-width: 50px;
+    justify-content: center;
+    padding: 0 6px;
+    border: 2px solid var(--line);
+    border-right: 0;
+    border-radius: 8px 0 0 8px;
+}
+
+.search .field :global(.form-control) {
+    height: 48px;
+    padding-left: 4px;
+    border-left: 0;
+    border-radius: 0 8px 8px 0 !important;
+    border-color: var(--line);
+    font-size: 1.05rem;
+}
+
+.field:focus-within :global(.form-control),
+.field:focus-within :global(.input-group-text) {
+    /* quiet: the field has the focus from the start */
+    border-color: #6a6a6a;
+}
+
+.listOpen :global(.input-group-text) {
+    border-bottom-left-radius: 0;
+}
+
+.search .listOpen :global(.form-control) {
+    border-bottom-right-radius: 0 !important;
+}
+
+.main {
+    margin-bottom: 8px;
+}
+
+.main .field :global(.form-control) {
+    height: 54px;
+}
+
+.shortcut {
+    display: none;
+}
+
+/* the menu button takes the place of the magnifier while the sidebar is hidden */
+.main .searchIcon {
+    display: none;
+}
+
+@media (min-width: 1200px) {
+    .main .searchIcon {
+        display: block;
+    }
+
+    .shortcut {
+        display: block;
+        position: absolute;
+        right: 18px;
+        top: 50%;
+        z-index: 6;
+        transform: translateY(-50%);
+        padding: 3px 8px;
+        background: var(--surface-raised);
+        color: var(--muted);
+        font-family: inherit;
+        pointer-events: none;
+    }
 }
 
 .searchFormGroup {
@@ -58,10 +136,8 @@
     align-items: center;
     gap: 8px;
     padding: 4px 16px;
-    font-size: 0.7rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: #9a9a9a;
+    font-size: 0.85rem;
+    color: var(--muted);
     border: 0;
     pointer-events: none;
 }
@@ -76,5 +152,5 @@
 .pageDescription {
     margin-left: 10px;
     font-size: 0.8rem;
-    color: #9a9a9a;
+    color: var(--muted);
 }

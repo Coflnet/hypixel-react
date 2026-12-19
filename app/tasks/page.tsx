@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Container } from 'react-bootstrap'
 import type { PublicTask } from '../../api/publicTaskApi'
-import NavBar from '../../components/NavBar/NavBar'
+import Search from '../../components/Search/Search'
 import { JsonLd } from '../../components/JsonLd/JsonLd'
 import { TaskDataNote } from '../../components/Tasks/TaskDataNote'
 import { TaskEmptyState } from '../../components/Tasks/TaskEmptyState'
@@ -37,7 +37,7 @@ export default async function Page() {
     const tasks = await loadTasksOrThrow()
     return (
         <Container>
-            <NavBar />
+            <Search />
             <h1>{TITLE}</h1>
             <hr />
             <p className="lead">

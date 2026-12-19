@@ -29,7 +29,7 @@ describe('Global search shortcuts', () => {
     })
 
     it('Ctrl+K on a page without a search bar opens the home page and focuses the bar', () => {
-        cy.visit('/about')
+        cy.visit('/ref')
         cy.get('#search-bar').should('not.exist')
         cy.get('body').type('{ctrl}k')
         cy.location('pathname').should('equal', '/')

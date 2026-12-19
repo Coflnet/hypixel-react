@@ -1,5 +1,5 @@
 import { getHeadMetadata, getCanonicalUrl } from '../../utils/SSRUtils'
-import NavBar from '../../components/NavBar/NavBar'
+import Search from '../../components/Search/Search'
 import { Container } from 'react-bootstrap'
 import { getQueryClient } from '../../utils/QueryUtils'
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query'
@@ -17,7 +17,7 @@ export default async function Page() {
     return (
         <>
             <Container>
-                <NavBar />
+                <Search />
                 <h1>Fusion Flips</h1>
                 <hr />
                 <HydrationBoundary state={dehydrate(queryClient)}>

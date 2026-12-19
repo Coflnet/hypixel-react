@@ -1,6 +1,6 @@
 import React from 'react'
 import { getHeadMetadata } from '../../utils/SSRUtils'
-import NavBar from '../../components/NavBar/NavBar'
+import Search from '../../components/Search/Search'
 import NcmpConsentLink from '../../components/NcmpConsentLink'
 import { Card, Container } from 'react-bootstrap'
 
@@ -8,8 +8,8 @@ export default async function Page() {
     return (
         <>
             <Container>
-                <h2>
-                    <NavBar />
+                <Search />
+                <h2 className="pageTitle">
                     Links/Legal
                 </h2>
                 <hr />

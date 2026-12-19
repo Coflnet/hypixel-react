@@ -3,7 +3,7 @@ import { getHeadMetadata, getCanonicalUrl } from '../../utils/SSRUtils'
 import { Container } from 'react-bootstrap'
 import { getQueryClient } from '../../utils/QueryUtils'
 import { getApiLeaderboardProfit, getGetApiLeaderboardProfitQueryKey } from '../../api/_generated/skyApi'
-import NavBar from '../../components/NavBar/NavBar'
+import Search from '../../components/Search/Search'
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query'
 import { ProfitLeaderboardComponent } from '../../components/ProfitLeaderboard/ProfitLeaderboard'
 import { ToolLandingSeo } from '../../components/Seo/ToolLandingSeo'
@@ -20,7 +20,7 @@ export default async function Page() {
     return (
         <>
             <Container>
-                <NavBar />
+                <Search />
                 <h1>Profit Leaderboard</h1>
                 <hr />
                 <HydrationBoundary state={dehydrate(queryClient)}>

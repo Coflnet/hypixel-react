@@ -1,5 +1,5 @@
 import { getHeadMetadata, getCanonicalUrl } from '../../utils/SSRUtils'
-import NavBar from '../../components/NavBar/NavBar'
+import Search from '../../components/Search/Search'
 import { Container } from 'react-bootstrap'
 import { getGetApiFlipBazaarSpreadQueryKey, getGetApiFlipBazaarSpreadQueryOptions } from '../../api/_generated/skyApi'
 import { BazaarFlips } from '../../components/BazaarFlips/BazaarFlips'
@@ -22,7 +22,7 @@ export default async function Page() {
     return (
         <>
             <Container>
-                <NavBar />
+                <Search />
                 <h1>Bazaar Flips</h1>
                 <hr />
                 <HydrationBoundary state={dehydrate(queryClient)}>

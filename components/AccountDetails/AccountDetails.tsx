@@ -12,7 +12,7 @@ import cacheUtils from '../../utils/CacheUtils'
 import { useCoflCoins } from '../../utils/Hooks'
 import { getLoadingElement } from '../../utils/LoadingUtils'
 import GoogleSignIn from '../GoogleSignIn/GoogleSignIn'
-import NavBar from '../NavBar/NavBar'
+import Search from '../Search/Search'
 import Number from '../Number/Number'
 import CancelSubscriptionFeedbackDialog from '../Premium/CancelSubscriptionFeedbackDialog/CancelSubscriptionFeedbackDialog'
 import PremiumStatus from '../Premium/PremiumStatus/PremiumStatus'
@@ -222,8 +222,8 @@ function AccountDetails() {
 
     return (
         <>
-            <h2 style={{ marginBottom: '30px' }}>
-                <NavBar />
+            <Search />
+            <h2 className="pageTitle">
                 Account details
             </h2>
             {!isLoading && isLoggedIn ? (

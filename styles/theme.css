@@ -1,0 +1,384 @@
+/* Site theme. Loaded after the two bootstrap files: their variables are set here, components use the variables. */
+:root {
+    --surface: #262626;
+    --surface-raised: #323232;
+    --line: #3d3d3d;
+    --muted: #a8a8a8;
+    --accent: #5cb8f5;
+    --on-accent: #0c1a24;
+    --profit: #5fd38a;
+    --loss: #f08a80;
+    --warn: #ffb35c;
+    --sidebar-width: 240px;
+    --site-text-font: var(--font-site), 'Segoe UI', Roboto, sans-serif;
+
+    --bs-body-bg: #1a1a1a;
+    --bs-body-bg-rgb: 26, 26, 26;
+    --bs-body-color: #f4f4f4;
+    --bs-body-color-rgb: 244, 244, 244;
+    --bs-secondary-color: var(--muted);
+    --bs-primary: #5cb8f5;
+    --bs-primary-rgb: 92, 184, 245;
+    --bs-secondary: #3a3a3a;
+    --bs-secondary-rgb: 58, 58, 58;
+    --bs-dark: #262626;
+    --bs-dark-rgb: 38, 38, 38;
+    --bs-border-color: #3d3d3d;
+    --bs-link-color: #5cb8f5;
+    --bs-link-hover-color: #8fd0fa;
+    --bs-border-radius: 0.5rem;
+
+    --unselected-text-secondary: var(--muted);
+    --unselected-text-muted: var(--muted);
+    --selected-text-secondary: var(--muted);
+    --selected-text-muted: var(--muted);
+}
+
+body,
+button,
+input,
+select,
+textarea {
+    font-family: var(--site-text-font);
+    font-variant-numeric: tabular-nums;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+    font-weight: 700;
+}
+
+h1,
+h2.pageTitle {
+    font-size: 2.15rem;
+    letter-spacing: -0.01em;
+}
+
+h2 {
+    font-size: 1.5rem;
+}
+
+h3 {
+    font-size: 1.25rem;
+}
+
+/* the size of the title already separates it from the content */
+h1 + hr,
+h2 + hr {
+    display: none;
+}
+
+hr {
+    border-color: var(--line);
+    opacity: 1;
+}
+
+.text-muted,
+.text-secondary,
+.text-body-secondary {
+    color: var(--muted) !important;
+}
+
+/* ---- page frame: the sidebar is always open from 1200px on, below that the menu button opens it ---- */
+.container {
+    max-width: 1380px;
+}
+
+/* a container within the container of a page is not indented again */
+.container .container {
+    padding-left: 0;
+    padding-right: 0;
+}
+
+@media (min-width: 1200px) {
+    .page {
+        margin-left: var(--sidebar-width);
+    }
+
+    .page > div > .container {
+        padding-left: 28px;
+        padding-right: 28px;
+    }
+}
+
+/* the right ad rail (300px) gets its own column instead of covering the content */
+@media (min-width: 1800px) {
+    .page.withRail {
+        margin-right: 340px;
+    }
+}
+
+@media (min-width: 2400px) {
+    .container {
+        max-width: 1960px;
+    }
+}
+
+/* ---- cards and lists ---- */
+.card {
+    --bs-card-bg: var(--surface);
+    --bs-card-cap-bg: transparent;
+    --bs-card-border-width: 0;
+    --bs-card-border-radius: 8px;
+    --bs-card-inner-border-radius: 8px;
+}
+
+.card .card {
+    --bs-card-bg: var(--surface-raised);
+}
+
+.card-header {
+    padding-top: 14px;
+    border-bottom: 0;
+}
+
+.list-group {
+    --bs-list-group-bg: var(--surface);
+    --bs-list-group-color: var(--bs-body-color);
+    --bs-list-group-border-color: var(--line);
+    --bs-list-group-action-color: var(--bs-body-color);
+    --bs-list-group-action-hover-bg: var(--surface-raised);
+    --bs-list-group-action-active-bg: var(--surface-raised);
+    --bs-list-group-border-radius: 8px;
+}
+
+.modal {
+    --bs-modal-bg: var(--surface);
+    --bs-modal-border-color: var(--line);
+    --bs-modal-header-border-color: var(--line);
+    --bs-modal-footer-border-color: var(--line);
+    --bs-modal-border-radius: 8px;
+}
+
+.popover {
+    --bs-popover-bg: var(--surface-raised);
+    --bs-popover-header-bg: var(--surface-raised);
+    --bs-popover-body-color: var(--bs-body-color);
+}
+
+.dropdown-menu {
+    --bs-dropdown-bg: var(--surface-raised);
+    --bs-dropdown-border-color: var(--line);
+    --bs-dropdown-link-hover-bg: #414141;
+    --bs-dropdown-link-active-bg: #414141;
+}
+
+.accordion {
+    --bs-accordion-bg: var(--surface);
+    --bs-accordion-btn-bg: var(--surface);
+    --bs-accordion-active-bg: var(--surface);
+    --bs-accordion-active-color: var(--bs-body-color);
+    --bs-accordion-border-color: var(--line);
+}
+
+.table {
+    --bs-table-color: var(--bs-body-color);
+    --bs-table-bg: transparent;
+    --bs-table-border-color: var(--line);
+    --bs-table-striped-bg: var(--surface);
+    --bs-table-hover-bg: var(--surface-raised);
+}
+
+.table > thead th {
+    color: var(--muted);
+    font-weight: 500;
+}
+
+.breadcrumb {
+    --bs-breadcrumb-bg: transparent;
+    --bs-breadcrumb-padding-x: 0;
+    --bs-breadcrumb-item-active-color: var(--muted);
+}
+
+/* ---- buttons, badges and fields ---- */
+.btn {
+    --bs-btn-border-radius: 6px;
+    --bs-btn-font-weight: 500;
+}
+
+.btn-primary,
+.btn-info {
+    --bs-btn-color: var(--on-accent);
+    --bs-btn-bg: var(--accent);
+    --bs-btn-border-color: var(--accent);
+    --bs-btn-hover-color: var(--on-accent);
+    --bs-btn-hover-bg: #83caf8;
+    --bs-btn-hover-border-color: #83caf8;
+    --bs-btn-active-color: var(--on-accent);
+    --bs-btn-active-bg: #83caf8;
+    --bs-btn-active-border-color: #83caf8;
+    --bs-btn-disabled-color: var(--on-accent);
+    --bs-btn-disabled-bg: var(--accent);
+    --bs-btn-disabled-border-color: var(--accent);
+    --bs-btn-font-weight: 600;
+}
+
+.btn-secondary,
+.btn-dark {
+    --bs-btn-color: var(--bs-body-color);
+    --bs-btn-bg: var(--surface-raised);
+    --bs-btn-border-color: var(--surface-raised);
+    --bs-btn-hover-color: var(--bs-body-color);
+    --bs-btn-hover-bg: #414141;
+    --bs-btn-hover-border-color: #414141;
+    --bs-btn-active-bg: #414141;
+    --bs-btn-active-border-color: #414141;
+    --bs-btn-disabled-color: var(--muted);
+    --bs-btn-disabled-bg: var(--surface-raised);
+    --bs-btn-disabled-border-color: var(--surface-raised);
+}
+
+.btn-outline-primary,
+.btn-outline-info,
+.btn-outline-secondary {
+    --bs-btn-color: var(--accent);
+    --bs-btn-border-color: var(--line);
+    --bs-btn-hover-color: var(--bs-body-color);
+    --bs-btn-hover-bg: var(--surface-raised);
+    --bs-btn-hover-border-color: var(--surface-raised);
+    --bs-btn-active-color: var(--on-accent);
+    --bs-btn-active-bg: var(--accent);
+    --bs-btn-active-border-color: var(--accent);
+    --bs-btn-disabled-color: var(--muted);
+    --bs-btn-disabled-border-color: var(--line);
+}
+
+.badge.bg-primary,
+.badge.bg-info,
+.badge.bg-success,
+.badge.bg-warning {
+    color: var(--on-accent) !important;
+}
+
+.form-control,
+.form-select {
+    min-height: 42px;
+    background-color: var(--surface);
+    border: 2px solid var(--line);
+    border-radius: 6px;
+}
+
+.form-select {
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23a8a8a8' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+}
+
+.form-control-sm,
+.form-select-sm {
+    min-height: 0;
+}
+
+.form-control:focus,
+.form-select:focus {
+    background-color: var(--surface);
+    border-color: var(--accent);
+    box-shadow: none;
+}
+
+.form-control::placeholder {
+    color: #8f8f8f;
+}
+
+.form-check-input:checked {
+    background-color: var(--accent);
+    border-color: var(--accent);
+}
+
+.input-group-text {
+    background-color: var(--surface);
+    border-color: var(--line);
+    color: var(--muted);
+}
+
+:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+    outline: none;
+}
+
+/* ---- notes: a quiet tint instead of a solid colored bar ---- */
+.alert {
+    --bs-alert-border-radius: 8px;
+    border: 0;
+    color: var(--bs-body-color);
+}
+
+.alert a:not(.btn),
+.alert .alert-link {
+    color: var(--accent);
+}
+
+.alert-info,
+.alert-primary {
+    background-color: #1d2e3a;
+}
+
+.alert-warning {
+    background-color: #3a2e1a;
+}
+
+.alert-danger {
+    background-color: #3d2321;
+}
+
+.alert-success {
+    background-color: #1d3327;
+}
+
+.alert-secondary {
+    background-color: var(--surface);
+}
+
+@media (max-width: 600px) {
+    h1,
+    h2.pageTitle {
+        font-size: 1.75rem;
+        line-height: 1.15;
+    }
+
+    h2 {
+        font-size: 1.3rem;
+    }
+
+    h3 {
+        font-size: 1.15rem;
+    }
+}
+
+/* explanations below a tool: open and quiet, with a readable line length */
+.helpText {
+    margin-top: 48px;
+    color: var(--muted);
+    font-size: 0.95rem;
+    line-height: 1.6;
+}
+
+.helpText > *,
+.helpText section > * {
+    max-width: 80ch;
+}
+
+.helpText h2,
+.helpText h3,
+.helpText dt {
+    margin: 22px 0 6px;
+    color: #d0d0d0;
+    font-size: 1.05rem;
+    font-weight: 600;
+}
+
+.helpText section {
+    margin: 0 !important;
+}
+
+.helpText strong {
+    font-weight: 600;
+}

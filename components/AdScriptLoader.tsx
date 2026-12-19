@@ -5,14 +5,14 @@ import Script from 'next/script'
 import { useAds } from './Providers/AdsProvider'
 import NitroRailAd from './Ads/NitroRailAd'
 import properties from '../properties'
+import { isAdRoute } from '../utils/AdRoutes'
 
 export default function AdScriptLoader() {
     const pathname = usePathname() || ''
     const { shouldShowAds, isAdsEligibilityKnown } = useAds()
 
-    const matchesAdRoute = pathname !== '/' && pathname != '/about' && pathname != '/premium' && pathname != '/account'
     // the script is only requested once the premium cache has been checked, it keeps running after an unmount
-    const shouldLoadAds = isAdsEligibilityKnown && shouldShowAds && matchesAdRoute && !properties.isTestRunner
+    const shouldLoadAds = isAdsEligibilityKnown && shouldShowAds && isAdRoute(pathname) && !properties.isTestRunner
 
     if (!shouldLoadAds) {
         return null

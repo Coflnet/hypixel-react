@@ -8,7 +8,6 @@ export default function Page() {
         <>
             <Container>
                 <Search />
-                <hr />
                 <Card>
                     <CardHeader>
                         <CardTitle>An app you use gets the data from us</CardTitle>

@@ -31,7 +31,8 @@ export default async function Wiki() {
 
     return (
         <article>
-            <h1>{doc.data.title || 'Welcome to the Wiki'}</h1>
+            {/* most documents bring their own title */}
+            {/^\s*# /.test(doc.content) ? null : <h1>{doc.data.title || 'Welcome to the Wiki'}</h1>}
             <MDXRemote
                 source={doc.content}
                 options={{

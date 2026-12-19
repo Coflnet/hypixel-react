@@ -12,10 +12,11 @@ import ReloadDialog from '../ReloadDialog/ReloadDialog'
 import { startMigrations } from '../../migrations/MigrationUtils'
 import { v4 as generateUUID } from 'uuid'
 import { isClientSideRendering } from '../../utils/SSRUtils'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import '../../styles/bootstrap-react.min.css'
 import '../../styles/bootstrap-dark.min.css'
 import '../../styles/globals.css'
+import '../../styles/theme.css'
 import TopLoadingAnimation from '../TopLoader/TopLoadingAnimation'
 import GlobalSearchShortcut from '../Search/GlobalSearchShortcut'
 import { initCoflCoinManager } from '../../utils/CoflCoinsUtils'
@@ -23,6 +24,9 @@ import properties from '../../properties'
 import { isStaleChunkError, recoverFromStaleChunks } from '../../utils/StaleChunkUtils'
 import { claimReloadFeedbackToast, getReloadFeedbackPrompt, isReloadNavigation, ReloadFeedbackToast } from '../../utils/ReloadFeedbackUtils'
 import SiteFooter from '../SiteFooter/SiteFooter'
+import Sidebar from '../NavBar/Sidebar'
+import { NavProvider } from '../NavBar/NavContext'
+import { isAdRoute } from '../../utils/AdRoutes'
 
 initCoflCoinManager()
 
@@ -40,6 +44,7 @@ export function MainApp(props: { children: ReactNode }) {
     const [privacySignal, setPrivacySignal] = useState<boolean | null>(null)
     const { trackPageView, pushInstruction } = useMatomo()
     const router = useRouter()
+    const pathname = usePathname() || ''
 
     useEffect(() => {
         window.addEventListener('error', function (event) {
@@ -229,13 +234,18 @@ export function MainApp(props: { children: ReactNode }) {
             <OfflineBanner />
             <TopLoadingAnimation />
             <GlobalSearchShortcut />
-            <div className="flex-grow-1">{props.children}</div>
-            <SiteFooter />
+            <NavProvider>
+                <Sidebar />
+                <div className={isAdRoute(pathname) ? 'page withRail' : 'page'}>
+                    <div className="flex-grow-1">{props.children}</div>
+                    <SiteFooter />
+                </div>
+            </NavProvider>
             {!properties.isTestRunner && !hasNitroCMP && privacySignal === false ? (
                 <CookieConsent
                     enableDeclineButton
-                    declineButtonStyle={{ backgroundColor: 'rgb(65, 65, 65)', borderRadius: '10px', color: 'lightgrey', fontSize: '14px' }}
-                    buttonStyle={{ backgroundColor: 'green', borderRadius: '10px', color: 'white', fontSize: '20px' }}
+                    declineButtonStyle={{ backgroundColor: 'var(--surface-raised)', borderRadius: '6px', color: 'var(--bs-body-color)' }}
+                    buttonStyle={{ backgroundColor: 'var(--accent)', borderRadius: '6px', color: 'var(--on-accent)', fontWeight: 600 }}
                     contentStyle={{ marginBottom: '0px' }}
                     buttonText="Yes, I understand"
                     declineButtonText="Decline"
@@ -249,9 +259,7 @@ export function MainApp(props: { children: ReactNode }) {
                     <span data-nosnippet>
                         <p style={{ margin: '0' }}>
                             We use cookies for analytics. By clicking the "Yes, I understand" button, you consent our use of cookies. View our{' '}
-                            <a href="https://coflnet.com/privacy" style={{ backgroundColor: 'white', textDecoration: 'none', color: 'black', borderRadius: '3px' }}>
-                                Privacy Policy ↗️
-                            </a>
+                            <a href="https://coflnet.com/privacy">Privacy Policy</a>
                         </p>
                     </span>
                 </CookieConsent>

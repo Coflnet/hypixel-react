@@ -1,5 +1,5 @@
 import { Container } from 'react-bootstrap'
-import NavBar from '../../components/NavBar/NavBar'
+import Search from '../../components/Search/Search'
 import TopMovers from '../../components/TopMovers'
 import { getHeadMetadata, getCanonicalUrl } from '../../utils/SSRUtils'
 import { BottomBanner } from '../../components/BottomBanner/BottomBanner'
@@ -12,7 +12,7 @@ export default function Page() {
     return (
         <>
             <Container>
-                <NavBar />
+                <Search />
                 <h1>Top Movers</h1>
                 <hr />
                 <TopMovers />

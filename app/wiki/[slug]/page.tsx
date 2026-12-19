@@ -35,7 +35,8 @@ export default async function WikiPage(props) {
 
     return (
         <article>
-            <h1>{doc.data.title || doc.slug.replace(/-/g, ' ')}</h1>
+            {/* most documents bring their own title */}
+            {/^\s*# /.test(doc.content) ? null : <h1>{doc.data.title || doc.slug.replace(/-/g, ' ')}</h1>}
             <MDXRemote
                 source={doc.content}
                 options={{

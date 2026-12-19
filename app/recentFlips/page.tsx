@@ -1,5 +1,5 @@
 import { getHeadMetadata, getCanonicalUrl } from '../../utils/SSRUtils'
-import NavBar from '../../components/NavBar/NavBar'
+import Search from '../../components/Search/Search'
 import { Container } from 'react-bootstrap'
 import RecentFlipsDynamicWrapper from '../../components/RecentFlips/RecentFlipsDynamicWrapper'
 import { BottomBanner } from '../../components/BottomBanner/BottomBanner'
@@ -12,7 +12,7 @@ export default async function Page() {
     return (
         <>
             <Container>
-                <NavBar />
+                <Search />
                 <h1>Recent Flips</h1>
                 <hr />
                 <RecentFlipsDynamicWrapper />

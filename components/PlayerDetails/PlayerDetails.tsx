@@ -67,17 +67,17 @@ export default function PlayerDetails(props: Props) {
 
     const claimAccountElement =
         props.player.uuid !== accountInfo?.mcId ? (
-            <span style={{ marginLeft: '25px', userSelect: 'none' }}>
+            <span style={{ marginLeft: '25px', fontSize: '1rem', userSelect: 'none' }}>
                 <Tooltip
                     type="click"
-                    content={<span style={{ color: '#007bff', cursor: 'pointer' }}>You? Claim account.</span>}
+                    content={<span style={{ color: 'var(--accent)', cursor: 'pointer' }}>You? Claim account.</span>}
                     tooltipContent={<ClaimAccountTutorial />}
                     size="xl"
                     tooltipTitle={<span>Claim Minecraft account</span>}
                 />
             </span>
         ) : (
-            <span style={{ marginLeft: '25px', color: '#007bff' }}>(Your Account)</span>
+            <span style={{ marginLeft: '25px', fontSize: '1rem', color: 'var(--accent)' }}>(Your Account)</span>
         )
 
     return (

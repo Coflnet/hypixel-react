@@ -1,5 +1,5 @@
 import { Container } from 'react-bootstrap'
-import NavBar from '../../../components/NavBar/NavBar'
+import Search from '../../../components/Search/Search'
 import Link from 'next/link'
 import { getHeadMetadata, getCanonicalUrl } from '../../../utils/SSRUtils'
 
@@ -18,8 +18,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ r
     return (
         <>
             <Container>
-                <h2>
-                    <NavBar />
+                <Search />
+                <h2 className="pageTitle">
                     Ad task failed
                 </h2>
                 <hr />

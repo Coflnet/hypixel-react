@@ -1,7 +1,7 @@
 import { Metadata } from 'next'
 import { JsonLd } from '../../components/JsonLd/JsonLd'
 import { getHeadMetadata, getCanonicalUrl } from '../../utils/SSRUtils'
-import NavBar from '../../components/NavBar/NavBar'
+import Search from '../../components/Search/Search'
 import { Container } from 'react-bootstrap'
 import { BottomBanner } from '../../components/BottomBanner/BottomBanner'
 import { PremiumBazaarFlips } from '../../components/PremiumBazaarFlips/PremiumBazaarFlips'
@@ -45,7 +45,7 @@ export default async function Page() {
     return (
         <>
             <Container>
-                <NavBar />
+                <Search />
                 <h1>Bazaar Plan (Active / Investing)</h1>
                 <hr />
 

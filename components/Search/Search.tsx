@@ -16,7 +16,6 @@ import styles from './Search.module.css'
 import { useForceUpdate, useIsMobile } from '../../utils/Hooks'
 import { useStagedSearch } from '../../hooks/useStagedSearch'
 import { useOutsideClick } from '../../hooks/useOutsideClick'
-import { useIsSmallScreen } from '../../hooks/useIsSmallScreen'
 import { usePrefetchSearchResult } from '../../hooks/usePrefetchSearchResult'
 import { EMBEDDED_SEARCH_STAGES, GLOBAL_SEARCH_STAGES, createLegacyStage, createRecentStage } from '../../utils/Search/SearchStages'
 import PageResultIcon from './PageResultIcon'
@@ -58,7 +57,6 @@ const SEARCH_RESULT_CONTEXT_MENU_ID = 'search-result-context-menu'
 
 function Search(props: Props) {
     const router = useRouter()
-    const isSmall = useIsSmallScreen()
     const stages = useMemo(() => {
         const base = props.searchFunction ? [createLegacyStage(props.searchFunction)] : props.onSearchresultClick ? EMBEDDED_SEARCH_STAGES : GLOBAL_SEARCH_STAGES
         return props.preventDisplayOfPreviousSearches ? base : [createRecentStage(props.keyForPinnedItems), ...base]
@@ -152,7 +150,7 @@ function Search(props: Props) {
             <span>No results here </span>
             <a
                 href={`https://skysearch.app/search?q=${encodeURIComponent(searchText)}`}
-                style={{ cursor: 'pointer', color: '#0d6efd', marginTop: '6px' }}
+                style={{ cursor: 'pointer', marginTop: '6px' }}
             >
                 Search for {searchText} on Skysearch
             </a>
@@ -201,31 +199,18 @@ function Search(props: Props) {
                     />
                 ) : null}
                 {props.enableReset ? (
-                    <ClearIcon onClick={props.onResetClick} style={{ cursor: 'pointer', color: 'red', marginLeft: '10px', fontWeight: 'bold' }} />
+                    <ClearIcon onClick={props.onResetClick} style={{ cursor: 'pointer', color: 'var(--loss)', marginLeft: '10px', fontWeight: 'bold' }} />
                 ) : null}
             </h1>
         )
     }
 
-    const searchStyle: React.CSSProperties = {
-        backgroundColor: props.backgroundColor,
-        borderRadius: results.length > 0 || noResultsFound ? '0px 10px 0 0' : '0px 10px 10px 0px',
-        borderLeftWidth: 0,
-        borderBottomColor: results.length > 0 || noResultsFound ? '#444' : undefined
-    }
-
-    const searchIconStyle: React.CSSProperties = {
-        width: isSmall ? 'auto' : '58px',
-        borderRadius: results.length > 0 || noResultsFound ? '10px 0 0 0' : '10px 0px 0px 10px',
-        backgroundColor: props.backgroundColor || '#303030',
-        borderBottomColor: results.length > 0 || noResultsFound ? '#444' : undefined,
-        padding: isSmall ? '0px' : undefined
-    }
+    const isListOpen = results.length > 0 || noResultsFound
 
     function getListItemStyle(i: number, isLastRow: boolean): React.CSSProperties {
         const style = {
             backgroundColor: i === selectedIndex ? props.backgroundColorSelected || '#444' : props.backgroundColor,
-            borderRadius: isLastRow ? '0 0 10px 10px' : '',
+            borderRadius: isLastRow ? '0 0 8px 8px' : '',
             border: 0,
             borderTop: i === 0 ? '1px solid #444' : 0,
             borderTopWidth: i === 0 ? 0 : undefined,
@@ -331,31 +316,25 @@ function Search(props: Props) {
                         })
                     }}
                 >
-                    <WrongIcon style={{ color: 'red', marginRight: '5px' }} />I didn't find the thing I was looking for!
+                    <WrongIcon style={{ color: 'var(--loss)', marginRight: '5px' }} />I didn't find the thing I was looking for!
                 </Item>
             </Menu>
         </div>
     )
 
     return (
-        <div ref={searchElement} className={styles.search} style={isSmall ? { marginLeft: '-5px', marginRight: '-5px' } : {}}>
+        <div ref={searchElement} className={props.hideNavbar ? styles.search : `${styles.search} ${styles.main}`}>
             <Form autoComplete="off">
                 <Form.Group className={styles.searchFormGroup}>
-                    {!isSmall && !props.hideNavbar ? <NavBar /> : ''}
-                    <InputGroup id="search-input-group">
-                        <InputGroup.Text style={searchIconStyle}>
-                            {isSmall && !props.hideNavbar ? (
-                                <div style={{ width: '56px' }}>
-                                    <NavBar hamburgerIconStyle={{ marginRight: '0px', width: '56px' }} />
-                                </div>
-                            ) : (
-                                <SearchIcon />
-                            )}
+                    <InputGroup id="search-input-group" className={isListOpen ? `${styles.field} ${styles.listOpen}` : styles.field}>
+                        <InputGroup.Text style={{ backgroundColor: props.backgroundColor }}>
+                            {!props.hideNavbar ? <NavBar /> : null}
+                            <SearchIcon className={styles.searchIcon} />
                         </InputGroup.Text>
                         <Form.Control
                             key="search"
                             autoFocus={!isMobile && !shouldPreventAutoFocus()}
-                            style={searchStyle}
+                            style={{ backgroundColor: props.backgroundColor }}
                             type="text"
                             placeholder={props.placeholder || 'Search player/item'}
                             id={inputId}
@@ -369,6 +348,7 @@ function Search(props: Props) {
                                 }
                             }}
                         />
+                        {!props.hideNavbar ? <kbd className={styles.shortcut}>Ctrl K</kbd> : null}
                     </InputGroup>
                 </Form.Group>
             </Form>
@@ -436,7 +416,7 @@ function Search(props: Props) {
                           )
                       })}
             </ListGroup>
-            <div className={styles.bar} style={{ marginTop: '20px' }}>
+            <div className={styles.bar}>
                 {getSelectedElement()}
                 {!props.hideOptions ? <OptionsMenu selected={props.selected} /> : null}
             </div>

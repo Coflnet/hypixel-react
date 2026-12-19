@@ -1,5 +1,5 @@
 import { getHeadMetadata, getCanonicalUrl } from '../../utils/SSRUtils'
-import NavBar from '../../components/NavBar/NavBar'
+import Search from '../../components/Search/Search'
 import { Container } from 'react-bootstrap'
 import { getGetApiFlipBazaarBooksQueryOptions } from '../../api/_generated/skyApi'
 import { getQueryClient } from '../../utils/QueryUtils'
@@ -17,7 +17,7 @@ export default async function Page() {
     return (
         <>
             <Container>
-                <NavBar />
+                <Search />
                 <h1>Book Flips (WIP)</h1>
                 <hr />
                 <HydrationBoundary state={dehydrate(queryClient)}>

@@ -158,7 +158,7 @@ function Ref() {
                 {refInfo?.oldInfo?.count !== undefined && refInfo?.oldInfo?.count > 0 ? (
                     <Card>
                         <Card.Header>
-                            Information <span style={{ color: 'yellow' }}>(old Referral-System)</span>
+                            Information <span style={{ color: 'var(--warn)' }}>(old Referral-System)</span>
                         </Card.Header>
                         <Card.Body>
                             <p>

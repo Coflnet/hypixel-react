@@ -1,11 +1,13 @@
 import Link from 'next/link'
 import { Button, Container } from 'react-bootstrap'
+import Search from '../components/Search/Search'
 import { getHeadMetadata } from '../utils/SSRUtils'
 
 export default function NotFound() {
     return (
         <>
             <Container>
+                <Search />
                 <h1>Oops, seems something went wrong</h1>
                 <p>There is nothing to see here.</p>
                 <p>

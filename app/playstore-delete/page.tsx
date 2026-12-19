@@ -1,13 +1,13 @@
 import React from 'react'
-import NavBar from '../../components/NavBar/NavBar'
+import Search from '../../components/Search/Search'
 import { Card, Container } from 'react-bootstrap'
 
 export default function Page() {
     return (
         <>
             <Container>
-                <h2>
-                    <NavBar />
+                <Search />
+                <h2 className="pageTitle">
                     Account deletion (Play Store)
                 </h2>
                 <hr />

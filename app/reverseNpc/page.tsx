@@ -1,6 +1,6 @@
 import { Container } from 'react-bootstrap'
 import { dehydrate, HydrationBoundary } from '@tanstack/react-query'
-import NavBar from '../../components/NavBar/NavBar'
+import Search from '../../components/Search/Search'
 import { getHeadMetadata, getCanonicalUrl } from '../../utils/SSRUtils'
 import { getQueryClient } from '../../utils/QueryUtils'
 import { ReverseNpcFlips } from '../../components/ReverseNpcFlips/ReverseNpcFlips'
@@ -16,7 +16,7 @@ export default async function Page() {
     return (
         <>
             <Container>
-                <NavBar />
+                <Search />
                 <h1>Reverse NPC Flips</h1>
                 <hr />
                 <HydrationBoundary state={dehydrate(queryClient)}>

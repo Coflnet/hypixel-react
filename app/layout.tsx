@@ -10,11 +10,14 @@ import ConsentButton from '../components/ConsentButton'
 import NitroCMPEnhancer from '../components/NitroCMPEnhancer'
 import properties from '../properties'
 import type { Viewport } from 'next'
+import { Archivo } from 'next/font/google'
 import { THEME_COLOR } from '../utils/SSRUtils'
+
+const siteFont = Archivo({ subsets: ['latin'], variable: '--font-site', display: 'swap' })
 
 function RootLayout({ children }: { children: React.ReactNode }) {
     return (
-        <html lang="en" translate="no">
+        <html lang="en" translate="no" className={siteFont.variable} suppressHydrationWarning>
             <head>
                 {/* Translators replacing React-owned text cause removeChild/insertBefore crashes. */}
                 <meta name="google" content="notranslate" />
@@ -26,12 +29,10 @@ function RootLayout({ children }: { children: React.ReactNode }) {
             </head>
             <Script async={true} src={'/preScript.js'} strategy="afterInteractive" />
             <body>
-                <div className="page">
-                    <Providers adsEnabled={!properties.isTestRunner}>
-                        <MainApp>{children}</MainApp>
-                        <AdScriptLoader />
-                    </Providers>
-                </div>
+                <Providers adsEnabled={!properties.isTestRunner}>
+                    <MainApp>{children}</MainApp>
+                    <AdScriptLoader />
+                </Providers>
                 {!properties.isTestRunner ? (
                     <>
                         <ConsentButton />

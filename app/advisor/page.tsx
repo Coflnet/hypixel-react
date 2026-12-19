@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Container } from 'react-bootstrap'
 import { Advisor } from '../../components/Advisor/Advisor'
-import NavBar from '../../components/NavBar/NavBar'
+import Search from '../../components/Search/Search'
 
 export const metadata: Metadata = {
     title: 'SkyBlock Advisor',
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default function Page() {
     return (
         <Container>
-            <NavBar />
+            <Search />
             <main className="pb-4">
                 <Link href="/tasks">← Money making methods</Link>
                 <h1 className="mt-2">SkyBlock Advisor</h1>

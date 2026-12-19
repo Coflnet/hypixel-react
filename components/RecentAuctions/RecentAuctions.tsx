@@ -198,7 +198,7 @@ function RecentAuctions(props: Props) {
 
     const recentAuctionList = recentAuctions.map(recentAuction => {
         return (
-            <div key={recentAuction.uuid} className={styles.cardWrapper}>
+            <div key={recentAuction.uuid}>
                 <span className="disableLinkStyle">
                     <Link href={`/auction/${recentAuction.uuid}`} className="disableLinkStyle">
                         <Card className="card">
@@ -231,8 +231,7 @@ function RecentAuctions(props: Props) {
                                     loading="lazy"
                                 />
                                 <span>{recentAuction.playerName}</span>
-                                <hr />
-                                <p>{'ended ' + moment(recentAuction.end).fromNow()}</p>
+                                <p className="text-muted mt-2 mb-0">{'ended ' + moment(recentAuction.end).fromNow()}</p>
                             </Card.Body>
                         </Card>
                     </Link>
@@ -292,7 +291,7 @@ function RecentAuctions(props: Props) {
                             </div>
                         }
                     >
-                        {recentAuctionList}
+                        <div className={styles.list}>{recentAuctionList}</div>
                     </InfiniteScroll>
                 ) : null}
                 {noResults || (allElementsLoaded && (premiumType?.priority === PREMIUM_RANK.PREMIUM || premiumType?.priority === PREMIUM_RANK.PREMIUM_PLUS)) ? (

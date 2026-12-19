@@ -1,5 +1,5 @@
 import { getHeadMetadata, getCanonicalUrl } from '../../utils/SSRUtils'
-import NavBar from '../../components/NavBar/NavBar'
+import Search from '../../components/Search/Search'
 import AuthMod from '../../components/AuthMod/AuthMod'
 import { Container } from 'react-bootstrap'
 
@@ -7,8 +7,8 @@ export default async function Page() {
     return (
         <>
             <Container>
-                <h2>
-                    <NavBar />
+                <Search />
+                <h2 className="pageTitle">
                     Authorize Mod
                 </h2>
                 <hr />

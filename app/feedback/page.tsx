@@ -1,14 +1,14 @@
 import React from 'react'
 import { getHeadMetadata, getCanonicalUrl } from '../../utils/SSRUtils'
-import NavBar from '../../components/NavBar/NavBar'
+import Search from '../../components/Search/Search'
 import { Container, Button } from 'react-bootstrap'
 
 export default function Page() {
     return (
         <>
             <Container>
-                <h2>
-                    <NavBar />
+                <Search />
+                <h2 className="pageTitle">
                     Feedback
                 </h2>
                 <hr />

@@ -1,5 +1,5 @@
 import { Container } from 'react-bootstrap'
-import NavBar from '../../components/NavBar/NavBar'
+import Search from '../../components/Search/Search'
 import { HydrationBoundary, dehydrate } from '@tanstack/react-query'
 import { getQueryClient } from '../../utils/QueryUtils'
 import AttributeFlips from '../../components/AttributeFlips/AttributeFlips'
@@ -14,7 +14,7 @@ export default async function Page() {
 
     return (
         <Container>
-            <NavBar />
+            <Search />
             <h1>Attribute Flips</h1>
             <hr />
             <HydrationBoundary state={dehydrate(queryClient)}>

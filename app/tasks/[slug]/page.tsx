@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Container } from 'react-bootstrap'
 import type { PublicTask } from '../../../api/publicTaskApi'
-import NavBar from '../../../components/NavBar/NavBar'
+import Search from '../../../components/Search/Search'
 import { JsonLd } from '../../../components/JsonLd/JsonLd'
 import { RelatedTasks } from '../../../components/Tasks/RelatedTasks'
 import { TaskAvailabilityNote } from '../../../components/Tasks/TaskAvailabilityNote'
@@ -60,7 +60,7 @@ export default async function Page({ params }: Props) {
     }
     return (
         <Container>
-            <NavBar />
+            <Search />
             <TaskDetails task={task} />
             <TaskModCta />
         </Container>

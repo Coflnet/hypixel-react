@@ -8,7 +8,8 @@ export default async function WikiLayout({ children }: { children: React.ReactNo
         <div className="container mt-4">
             <div className="row">
                 <Search />
-                <div className="col-md-3">
+                {/* phones show the document first, the list of all documents follows below it */}
+                <div className="col-md-3 order-2 order-md-1">
                     <nav className="nav flex-column">
                         {docs.map(doc => (
                             <Link key={doc.slug} href={`/wiki/${doc.slug}`} legacyBehavior>
@@ -17,7 +18,7 @@ export default async function WikiLayout({ children }: { children: React.ReactNo
                         ))}
                     </nav>
                 </div>
-                <div className="col-md-9">{children}</div>
+                <div className="col-md-9 order-1 order-md-2">{children}</div>
             </div>
         </div>
     )

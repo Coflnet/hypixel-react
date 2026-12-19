@@ -1,5 +1,5 @@
 import { getHeadMetadata, getCanonicalUrl } from '../../utils/SSRUtils'
-import NavBar from '../../components/NavBar/NavBar'
+import Search from '../../components/Search/Search'
 import { Container } from 'react-bootstrap'
 import TradingOverview from '../../components/TradingOverview/TradingOverview'
 
@@ -7,8 +7,8 @@ export default async function Page() {
     return (
         <>
             <Container>
-                <h2>
-                    <NavBar />
+                <Search />
+                <h2 className="pageTitle">
                     <span>Trading (WIP - Please report bugs)</span>
                 </h2>
                 <TradingOverview />
