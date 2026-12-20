@@ -359,7 +359,6 @@ function Payment() {
                     lemonsqueezyProductId="l_cc_1800"
                     googlePlayProductId="ps_cc_1800"
                     countryCode={selectedCountry ? selectedCountry.value : undefined}
-                    needsPostcode={postcode.needsPostcode}
                     northernIreland={postcode.northernIreland}
                     isGooglePlayAvailable={isGooglePlayAvailable}
                 />
@@ -382,7 +381,6 @@ function Payment() {
                     lemonsqueezyProductId="l_cc_5400"
                     googlePlayProductId="ps_cc_5400"
                     countryCode={selectedCountry ? selectedCountry.value : undefined}
-                    needsPostcode={postcode.needsPostcode}
                     northernIreland={postcode.northernIreland}
                     isGooglePlayAvailable={isGooglePlayAvailable}
                 />
@@ -417,7 +415,6 @@ function Payment() {
                             lemonsqueezyProductId="l_cc_10800"
                             googlePlayProductId="ps_cc_10800"
                             countryCode={selectedCountry ? selectedCountry.value : undefined}
-                            needsPostcode={postcode.needsPostcode}
                             northernIreland={postcode.northernIreland}
                             isGooglePlayAvailable={isGooglePlayAvailable}
                         />
@@ -440,7 +437,6 @@ function Payment() {
                             lemonsqueezyProductId="l_cc_21600"
                             googlePlayProductId="ps_cc_21600"
                             countryCode={selectedCountry ? selectedCountry.value : undefined}
-                            needsPostcode={postcode.needsPostcode}
                             northernIreland={postcode.northernIreland}
                             isGooglePlayAvailable={isGooglePlayAvailable}
                         />
@@ -465,7 +461,6 @@ function Payment() {
                                 lemonsqueezyProductId="l_cc_1800"
                                 googlePlayProductId="ps_cc_1800"
                                 countryCode={selectedCountry ? selectedCountry.value : undefined}
-                                needsPostcode={postcode.needsPostcode}
                                 northernIreland={postcode.northernIreland}
                                 isGooglePlayAvailable={isGooglePlayAvailable}
                             />

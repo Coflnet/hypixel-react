@@ -25,7 +25,6 @@ interface Props {
     isDisabled: boolean
     redirectLink?: string
     countryCode?: string
-    needsPostcode?: boolean
     northernIreland?: boolean
     paypalDiscount?: number
     stripeDiscount?: number
@@ -114,7 +113,7 @@ export default function PurchaseElement(props: Props) {
                     <>
                         <GenericProviderPurchaseCard
                             type="PayPal"
-                            isDisabled={isDisabled || !!props.needsPostcode}
+                            isDisabled={isDisabled}
                             onPay={() => {
                                 props.onPayPalPay(props.paypalProductId, shouldPassCustomAmount ? props.coflCoinsToBuy : undefined)
                             }}
@@ -131,7 +130,7 @@ export default function PurchaseElement(props: Props) {
                         />
                         <GenericProviderPurchaseCard
                             type="Stripe"
-                            isDisabled={isDisabled || !!props.needsPostcode}
+                            isDisabled={isDisabled}
                             onPay={() => {
                                 props.onStripePay(props.stripeProductId, shouldPassCustomAmount ? props.coflCoinsToBuy : undefined)
                             }}

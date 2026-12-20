@@ -338,7 +338,6 @@ function CoflCoinPaymentSelection({ selectedOption, onBack, countryCode, coflCoi
                     lemonsqueezyProductId={selectedOption.lemonsqueezyProductId}
                     googlePlayProductId={dynamicGooglePlayProductId}
                     countryCode={countryCode}
-                    needsPostcode={postcode.needsPostcode}
                     northernIreland={postcode.northernIreland}
                     onPayPalPay={(productId, coflCoins) => onPayPalPay(productId, coflCoins, getPurchaseCodes())}
                     onStripePay={(productId, coflCoins) => onStripePay(productId, coflCoins, getPurchaseCodes())}
