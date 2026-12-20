@@ -5,7 +5,7 @@ import styles from './guide.module.css'
 
 export const metadata = getHeadMetadata(
     'Hypixel SkyBlock Minion Guide | First Setup, Storage and Slots',
-    'Set up your first Cobblestone Minion, work out when storage fills, unlock more minion slots and compare upgrades for coins or skill XP.',
+    'Set up your first minion, check storage and unlock slots. Catch up on SkyBlock 0.28 fishing minions, Golden Hoppers and the Lazulian Brain.',
     undefined,
     [],
     'Hypixel SkyBlock Minion Guide',
@@ -20,6 +20,10 @@ export default function MinionGuide() {
                 <h1 className="mt-2">Hypixel SkyBlock Minion Guide</h1>
                 <p className="lead">
                     Your first minion can fill up in half an hour. Before you spend coins on fuel, check how much it can hold until you log back in.
+                </p>
+
+                <p>
+                    Returning to an older island? <a href="#skyblock-0-28">See what changed for minions in SkyBlock 0.28</a>.
                 </p>
 
                 <h2 className="h4 mt-4">Start with the minion near Jerry</h2>
@@ -70,10 +74,9 @@ export default function MinionGuide() {
                     </dd>
                     <dt>You want coins from overflow</dt>
                     <dd>
-                        Use the Automated Shipping slot. The calculator’s Budget Hopper and Enchanted Hopper correspond to the Golden Hopper and Enchanted
-                        Golden Hopper in game. They sell overflow for{' '}
-                        <a href="https://hypixelskyblock.minecraft.wiki/w/Automated_Shipping">50% and 70% of NPC value</a>, respectively. For skill XP, keep
-                        enough space to collect the drops yourself.
+                        Use the Automated Shipping slot. A Golden Hopper sells overflow for 50% of NPC value and an Enchanted Golden Hopper pays 70%.{' '}
+                        <a href="https://hypixelskyblock.minecraft.wiki/w/Automated_Shipping">Shipped drops</a> give you coins without skill XP or collection
+                        credit.
                     </dd>
                     <dt>You still have empty slots when you collect</dt>
                     <dd>
@@ -82,6 +85,39 @@ export default function MinionGuide() {
                         buying.
                     </dd>
                 </dl>
+
+                <h2 className="h4 mt-4" id="skyblock-0-28">
+                    What changed for minions in SkyBlock 0.28?
+                </h2>
+                <p>
+                    If you last played before{' '}
+                    <a href="https://hypixel.net/threads/hypixel-skyblock-0-28-mining-remastered-t5-wolf-slayer-revamps-to-fishing-outpost-pet-luck-clover-helmet.6179435/">
+                        Hypixel’s 0.28 update
+                    </a>
+                    , check these changes before you copy an old setup.
+                </p>
+                <ul className="ps-4 d-grid gap-2">
+                    <li>
+                        <strong>Fishing.</strong> The old Fishing Minion became the Raw Cod Minion, listed as Cod in the calculator. For other collections,
+                        choose the separate Raw Salmon, Pufferfish, Tropical Fish, Sponge or Squid minion. Lily Pad Collection I unlocks the Lily Pad Minion.
+                    </li>
+                    <li>
+                        <strong>Sponge.</strong> An NPC now pays 20 coins per sponge, down from 50. It takes 160 sponge to make one Enchanted Sponge and 160 of
+                        those to make one Enchanted Wet Sponge. Both recipes used to take 40. Recheck storage and hopper income with the new amounts.
+                    </li>
+                    <li>
+                        <strong>Hoppers.</strong> The calculator still uses the old names. Choose Budget Hopper for a Golden Hopper (Gold Ingot IV) or Enchanted
+                        Hopper for an Enchanted Golden Hopper (Gold Ingot VIII).
+                    </li>
+                    <li>
+                        <strong>Skill XP.</strong> Lapis Lazuli VI unlocks the Lazulian Brain. It consumes half the drops and awards double the usual skill XP
+                        for that half. You’ll have fewer items to sell. The calculator’s XP ranking doesn’t include this upgrade.
+                    </li>
+                    <li>
+                        <strong>Wolf Slayer.</strong> The new Sven Minion produces leather, mutton and gold ingots. Leave room for all three drops when planning
+                        storage.
+                    </li>
+                </ul>
 
                 <h2 className="h4 mt-4">Unlock more minion slots</h2>
                 <p>
