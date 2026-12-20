@@ -51,6 +51,6 @@ export const metadata = getHeadMetadata(
     'Comprehensive guides and documentation for Hypixel SkyBlock tools, trading strategies, mod features, and optimization tips. Learn how to maximize your profits and improve your gameplay.',
     undefined,
     undefined,
-    undefined,
+    'SkyCofl Wiki',
     getCanonicalUrl('/wiki')
 )

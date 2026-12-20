@@ -4,11 +4,11 @@ import { Card, CardBody, CardTitle, CardText, Col, Container, Row } from "react-
 import { getHeadMetadata, getCanonicalUrl } from "../../utils/SSRUtils";
 
 export const metadata: Metadata = getHeadMetadata(
-    "Hypixel Skyblock Flipping Guides | Bazaar, AH, Craft, Safety and Profit Tracking",
-    "Read complete Hypixel Skyblock flipping guides for Bazaar, Auction House, crafting, scam prevention, profit tracking, and strategy selection. Learn which SkyCofl tools to use at each stage.",
+    "Hypixel SkyBlock Guides for 2027 | Flipping, Progression and Safety",
+    "Read complete Hypixel SkyBlock flipping guides for Bazaar, Auction House, crafting, scam prevention, profit tracking, and strategy selection. Learn which SkyCofl tools to use at each stage.",
     undefined,
     [],
-    undefined,
+    "Hypixel SkyBlock guides for 2027",
     getCanonicalUrl("/guides")
 );
 
@@ -19,22 +19,27 @@ export default function GuidesPage() {
                 <Col>
                     <Card>
                         <CardBody>
-                            <CardTitle as="h1">Hypixel Skyblock Flipping Guides</CardTitle>
+                            <CardTitle as="h1">Hypixel SkyBlock guides for 2027</CardTitle>
                             <CardText>
-                                Welcome to the most comprehensive collection of flipping guides for Hypixel Skyblock. Whether you're a complete beginner with no coins or an experienced flipper looking to maximize profits, these guides will help you master the art of flipping on the Bazaar and Auction House.
+                                Starting with an empty purse? <Link href="/guides/how-to-start-flipping-with-no-money">Earn your first coins</Link>.
+                                If you already have Bazaar access, try <Link href="/guides/getting-started-with-flipping">a ten-item test order</Link>.
+                                To compare farming, mining, combat and other options, check <Link href="/tasks">current earnings estimates</Link>.
                             </CardText>
-                            <CardText>
-                                Our guides cover everything from basic concepts to advanced strategies, helping you understand market mechanics, avoid common mistakes, and use powerful tools to track and optimize your profits. All guides are regularly updated to reflect the latest game changes and market trends.
+                            <CardText className="text-muted">
+                                Reviewed December 20, 2026 using SkyCofl’s community activity and in-game menu samples,
+                                the <a href="https://hypixelskyblock.minecraft.wiki/">Hypixel SkyBlock Wiki</a> and
+                                the <a href="https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO">NotEnoughUpdates item repository</a>.
+                                Prices and samples change. Check the linked item or task and your in-game quote before spending coins.
                             </CardText>
 
                             <CardTitle as="h2" className="mt-4">How to use this guide library</CardTitle>
                             <CardText>
-                                The fastest way to improve is to read the guides in the same order you would build a real flipping workflow. Start with the beginner fundamentals, move into item selection and strategy, then finish with the safety and tracking guides so you can protect and measure your profit.
+                                Start with the beginner fundamentals, move into item selection and strategy, then finish with the safety and tracking guides so you can protect and measure your profit.
                             </CardText>
                             <ul>
                                 <li>New players should start with basic Bazaar and entry-level flipping concepts before touching higher-risk Auction House markets.</li>
                                 <li>Intermediate players should focus on item selection, capital allocation, and deciding when to mix Bazaar, craft, and Auction House methods.</li>
-                                <li>Advanced players should use the safety, automation, and profit-tracking guides to tighten execution and avoid avoidable losses.</li>
+                                <li>Advanced players should use the safety, automation, and profit-tracking guides to review completed trades and spot losses.</li>
                             </ul>
 
                             <CardTitle as="h2" className="mt-4">Getting Started</CardTitle>
@@ -50,10 +55,10 @@ export default function GuidesPage() {
                                     <Link href="/guides/how-to-start-flipping-with-no-money">How to Start Flipping with No Money</Link> - Begin your flipping journey even with zero coins
                                 </li>
                                 <li>
-                                    <Link href="/guides/how-to-flip">How to Flip on Hypixel Skyblock</Link> - Complete guide to flipping mechanics and strategies
+                                    <Link href="/guides/how-to-flip">How to Flip on Hypixel SkyBlock</Link> - Complete guide to flipping mechanics and strategies
                                 </li>
                                 <li>
-                                    <Link href="/guides/is-flipping-worth-it">Is It Worth It to Flip in Hypixel Skyblock?</Link> - Understand the time investment and potential returns
+                                    <Link href="/guides/is-flipping-worth-it">Is It Worth It to Flip in Hypixel SkyBlock?</Link> - Understand the time investment and potential returns
                                 </li>
                             </ul>
 
@@ -70,7 +75,7 @@ export default function GuidesPage() {
                                     <Link href="/guides/how-to-find-best-items-to-flip">How to Find the Best Items to Flip</Link> - Strategies and tools for discovering profitable items
                                 </li>
                                 <li>
-                                    <Link href="/guides/largest-bazaar-margins">Which Items Have the Largest Bazaar Margins?</Link> - High-margin items for maximum profit
+                                    <Link href="/guides/largest-bazaar-margins">Which Items Have the Largest Bazaar Margins?</Link> - Compare spreads with taxes and market depth
                                 </li>
                                 <li>
                                     <Link href="/guides/starter-items-under-10m">Best Starter Items for Players Under 10M Coins</Link> - Accessible flips for newer players
@@ -102,7 +107,7 @@ export default function GuidesPage() {
                                     <Link href="/guides/money-making-methods">Best Money Making Methods</Link> - Beyond flipping: comprehensive profit strategies
                                 </li>
                                 <li>
-                                    <Link href="/guides/money-making-methods-by-stage">Money Making Methods by Stage</Link> - Early game, AFK, Ironman and endgame methods with live coins per hour
+                                    <Link href="/guides/money-making-methods-by-stage">Money Making Methods by Stage</Link> - Early game, AFK, Ironman and endgame methods with sample sizes and links to current rates
                                 </li>
                                 <li>
                                     <Link href="/guides/optimal-minion-setups">Optimal Minion Setups</Link> - Passive income to complement your flipping
@@ -113,50 +118,49 @@ export default function GuidesPage() {
                             <CardText>Maximize your earnings while staying safe:</CardText>
                             <ul>
                                 <li>
-                                    <Link href="/guides/avoid-taxes-and-losses">How to Avoid Flipping Taxes and Transfer Losses</Link> - Minimize costs and maximize net profit
+                                    <Link href="/guides/avoid-taxes-and-losses">Bazaar tax and Auction House fees</Link> - Calculate break-even prices and the cost of relisting
                                 </li>
                                 <li>
-                                    <Link href="/guides/skyblock-flip-tracker">Skyblock Flip Tracker</Link> - Public AH history, trade and lowball tracking, Bazaar profit tracking, and multi-year review workflow
+                                    <Link href="/guides/skyblock-flip-tracker">Skyblock Flip Tracker</Link> - Review public AH history, trades, lowballs and Bazaar results
                                 </li>
                                 <li>
                                     <Link href="/guides/tracking-profits-automatically">How to Track Your Profits Automatically</Link> - Use tools to monitor your flip performance
                                 </li>
                                 <li>
-                                    <Link href="/guides/safe-tracker-tools">Safe and Reliable Third-Party Tracker Tools</Link> - Approved tools that won't get you banned
+                                    <Link href="/guides/safe-tracker-tools">How to evaluate tracker tools</Link> - Check permissions, mod behavior and Hypixel rules
+                                </li>
+                                <li>
+                                    <Link href="/guides/how-to-avoid-scams">How to avoid scams</Link> — check trades, report scams and recover your account
                                 </li>
                                 <li>
                                     <Link href="/guides/safety-squad-guide">Safety Squad Guide</Link> — complete Safety Squad quest walkthrough with quiz answers and account security tips
                                 </li>
                             </ul>
 
-                            <CardTitle as="h2" className="mt-4">Advanced Topics & Tools</CardTitle>
-                            <CardText>For experienced flippers and developers:</CardText>
+                            <CardTitle as="h2" className="mt-4">Other game guides</CardTitle>
                             <ul>
                                 <li>
-                                    <Link href="/guides/automating-flips">Automating Hypixel Skyblock Flips: Tools, Risks, and Safe Alternatives</Link> - Understanding automation and why you should avoid it
+                                    <Link href="/guides/automating-flips">Automating Hypixel SkyBlock Flips: Tools, Risks, and Safe Alternatives</Link> - Understanding automation and why you should avoid it
                                 </li>
                                 <li>
-                                    <Link href="/guides/buying-skyblock-coins">Buying Hypixel Skyblock Coins: Risks, Bans, and Safe Alternatives</Link> - Why buying coins is dangerous
+                                    <Link href="/guides/buying-skyblock-coins">Buying Hypixel SkyBlock Coins: Risks, Bans, and Safe Alternatives</Link> - Distinguish approved in-game purchases from third-party trading
                                 </li>
                                 <li>
                                     <Link href="/guides/greenhouse-guide">Greenhouse Guide</Link> — setup, watering, mutation mechanics for Garden farming
                                 </li>
                             </ul>
 
-                            <CardTitle as="h2" className="mt-4">Which SkyCofl tool to open after each guide</CardTitle>
-                            <CardText>
-                                The best-performing SEO pages on competing sites all connect educational content directly to a next action. Use these pairings to move from reading into execution without losing context.
-                            </CardText>
+                            <CardTitle as="h2" className="mt-4">Check an opportunity before you buy</CardTitle>
                             <ul>
-                                <li><Link href="/bazaar">Bazaar Flips</Link> after beginner, volume, and margin guides so you can apply the spread and liquidity rules immediately.</li>
-                                <li><Link href="/flipper">Item Flipper</Link> after Auction House, item-selection, and advanced strategy guides when you want higher-margin opportunities.</li>
-                                <li><Link href="/crafts">Craft Flips</Link>, <Link href="/bookFlips">Book Flips</Link>, and <Link href="/forge">Forge Flips</Link> after craft-oriented guides when you want to convert inputs into higher-value outputs.</li>
+                                <li>Compare <Link href="/bazaar">Bazaar orders</Link> with recent prices and look for changes on <Link href="/topMovers">Top Movers</Link>.</li>
+                                <li>Use <Link href="/flipper">Item Flipper</Link> to find auctions, then check <Link href="/recentFlips">Recent Flips</Link> for comparable sales.</li>
+                                <li>Compare the full ingredient cost on <Link href="/crafts">Craft Flips</Link> or <Link href="/bookFlips">Book Flips</Link>. For timed recipes, check <Link href="/forge">Forge Flips</Link> and follow the <Link href="/wiki/forge-flips">Forge walkthrough</Link>.</li>
                                 <li><Link href="/topMovers">Top Movers</Link>, <Link href="/lowSupply">Low Supply Items</Link>, and <Link href="/recentFlips">Recent Flips</Link> after real-time market guides when timing and validation matter most.</li>
                                 <li><Link href="/profitLeaderboard">Profit Leaderboard</Link> after the profit-tracking and strategy pages when you want to benchmark long-run results.</li>
                             </ul>
 
                             <CardTitle as="h2" className="mt-4">External Money-Making Guide Library</CardTitle>
-                            <CardText>The <a href="https://notenoughcoins.net/guides" target="_blank" rel="noopener">NotEnoughCoins guide library</a> publishes longer, transcript-backed companion guides covering AH flipping, BIN sniping, craft and book flips, NPC and reverse-NPC routes, slayer and mining money methods, farming progression and market literacy. Useful pairings:</CardText>
+                            <CardText>The <a href="https://notenoughcoins.net/guides" target="_blank" rel="noopener">NotEnoughCoins guide library</a> publishes longer, transcript-backed companion guides covering AH flipping, BIN sniping, craft and book flips, NPC and reverse-NPC routes, slayer and mining money methods, farming progression and market literacy. These 2026 articles give extra examples. Check prices and mechanics against current in-game menus.</CardText>
                             <ul>
                                 <li><a href="https://notenoughcoins.net/guides/ah-flipping-guide-2026" target="_blank" rel="noopener">Auction House Flipping Guide 2026</a></li>
                                 <li><a href="https://notenoughcoins.net/guides/bazaar-flipping-guide-2026" target="_blank" rel="noopener">Bazaar Flipping Guide 2026</a></li>
@@ -174,7 +178,7 @@ export default function GuidesPage() {
                                 <strong>Are these guides only for Bazaar flipping?</strong> No. The library covers Bazaar, Auction House, craft, NPC, reverse NPC, Kat, safety, and profit-tracking topics so you can build a complete flipping process instead of a single tactic.
                             </CardText>
                             <CardText>
-                                <strong>How do I know which tool matches my current guide?</strong> Use the tool pairings above. In general, theory pages should end with either a live market tool like <Link href="/bazaar">Bazaar Flips</Link> or a validation page like <Link href="/recentFlips">Recent Flips</Link> so you can test the idea right away.
+                                <strong>How do I know which tool matches my current guide?</strong> Use the tool pairings above. Try a live market tool like <Link href="/bazaar">Bazaar Flips</Link> or a validation page like <Link href="/recentFlips">Recent Flips</Link> so you can test the idea right away.
                             </CardText>
                             <CardText>
                                 <strong>Where should I learn the tracking workflow itself?</strong> Read <Link href="/guides/skyblock-flip-tracker">Skyblock Flip Tracker</Link> for the public player flips page, trade and lowball tracking, Bazaar profit review, and the best free research tools.
@@ -182,7 +186,7 @@ export default function GuidesPage() {
 
                             <hr className="mt-4" />
                             <CardText className="mt-3">
-                                <strong>Ready to start flipping?</strong> Check out our <Link href="/bazaar">Bazaar Flips</Link> page for real-time profitable opportunities, or install the <Link href="/mod">SkyCofl Mod</Link> to get flip suggestions directly in-game!
+                                <strong>Ready to start flipping?</strong> Check out our <Link href="/bazaar">Bazaar Flips</Link> page for current spreads and trading volume, or install the <Link href="/mod">SkyCofl Mod</Link> to get flip suggestions directly in-game!
                             </CardText>
                         </CardBody>
                     </Card>

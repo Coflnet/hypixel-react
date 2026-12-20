@@ -11,6 +11,8 @@ export default function FlippingHubPage() {
                 <Search />
 
                 <h1>Flipping Hub</h1>
+                <FlippingHub />
+
                 <p>
                     Explore every major Hypixel SkyBlock flipping method in one place. This hub groups the core SkyCofl trading tools by market type so you
                     can choose the right workflow for your capital, risk tolerance, and available playtime.
@@ -33,7 +35,6 @@ export default function FlippingHubPage() {
                     Let us know if you are missing any strategy on our Discord and we will add it. For the best in-game workflow we also recommend using the{' '}
                     <Link href="/mod">SkyCofl mod</Link> so you can move between research and execution faster.
                 </p>
-                <FlippingHub />
 
                 <h2 className="mt-4">The core metrics every flipper should compare</h2>
                 <ul>

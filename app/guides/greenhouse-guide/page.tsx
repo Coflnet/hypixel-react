@@ -1,15 +1,18 @@
 import { Metadata } from 'next'
 import Link from 'next/link'
+import { getCanonicalUrl, getHeadMetadata } from '../../../utils/SSRUtils'
 
-const LAST_UPDATED_ISO = "2026-04-19";
-const LAST_UPDATED_LABEL = "April 19, 2026";
+const LAST_UPDATED_ISO = "2026-12-20";
+const LAST_UPDATED_LABEL = "December 20, 2026";
 
-export const metadata: Metadata = {
-  title: 'Hypixel Skyblock Greenhouse Guide - Setup and Farming',
-  description:
-    'Complete guide to unlocking and setting up your first Greenhouse in Hypixel Skyblock. Learn how to reach Garden Level 7, get the Blueprint, collect resources, and start planting crops.',
-  keywords: ['Skyblock', 'Greenhouse', 'Garden', 'Farming', 'Setup', 'Blueprint'],
-}
+export const metadata: Metadata = getHeadMetadata(
+  'Hypixel SkyBlock Greenhouse Guide - Setup and Farming',
+  'Complete guide to unlocking and setting up your first Greenhouse in Hypixel Skyblock. Learn how to reach Garden Level 7, get the Blueprint, collect resources, and start planting crops, growing mutations, and expanding your Greenhouse.',
+  undefined,
+  ['Skyblock', 'Greenhouse', 'Garden', 'Farming', 'Setup', 'Blueprint'],
+  'Hypixel SkyBlock Greenhouse Guide',
+  getCanonicalUrl('/guides/greenhouse-guide')
+)
 
 export default function GreenhouseGuide() {
   return (
@@ -23,7 +26,8 @@ export default function GreenhouseGuide() {
 
         <p>
           The Greenhouse is one of the most rewarding features added in the Skyblock Garden update. This guide will walk you through unlocking your first
-          Greenhouse and getting started with crop farming.
+          Greenhouse and getting started with crop farming. See the{' '}
+          <a href="https://hypixel.net/threads/hypixel-skyblock-0-24-the-greenhouse.6027542/">official Greenhouse update</a>.
         </p>
 
         <h2>How to Unlock the Greenhouse</h2>
@@ -43,8 +47,8 @@ export default function GreenhouseGuide() {
         <p>To increase your Garden level, you need to:</p>
 
         <ul>
-          <li>Harvest crops</li>
-          <li>Complete Garden visitor tasks</li>
+          <li>Reach new crop milestones by harvesting crops</li>
+          <li>Complete Garden visitor offers. See <a href="https://hypixelskyblock.minecraft.wiki/w/The_Garden">Garden progression</a>.</li>
         </ul>
 
         <h3>Step 2: Wait for the Carpenter Visitor</h3>
@@ -139,15 +143,16 @@ export default function GreenhouseGuide() {
 
         <ul>
           <li>
-            <strong>64 Enchanted Oak Logs</strong> - These can be obtained by harvesting Oak Trees in the Garden or purchasing them from other players
+            <strong>64 Enchanted Oak Logs</strong> - Craft these from Oak Logs with the collection recipe or buy them on the Bazaar
           </li>
           <li>
-            <strong>128 Enchanted Sand</strong> - These can be obtained by harvesting sand in the Desert or from other players
+            <strong>128 Enchanted Sand</strong> - Craft these from Sand with the collection recipe or buy them on the Bazaar
           </li>
         </ul>
 
         <p>
-          <strong>Tip:</strong> Make sure you have enough inventory space before collecting all the resources. Consider using a storage system to manage your items efficiently.
+          <strong>Tip:</strong> Make sure you have enough inventory space before collecting all the resources. Use storage if you need to make room.
+          Confirm the requirements in <a href="https://hypixelskyblock.minecraft.wiki/w/Sam">Sam&apos;s quest</a>.
         </p>
 
         <h3>Step 6: Give Resources to Sam</h3>
@@ -191,8 +196,7 @@ export default function GreenhouseGuide() {
           <p className="font-semibold">⚠️ Patience Required</p>
 
           <p className="mt-2">
-            After placing the Greenhouse, Skyblock will need approximately <strong>2 minutes</strong> to fill and paste the plot structure. During this time,
-            do not leave the Garden. Wait for the process to complete before proceeding.
+            The plot can take a couple of minutes to paste after conversion. Stay in the Garden and wait until the structure appears before stepping inside.
           </p>
         </div>
 
@@ -272,8 +276,8 @@ export default function GreenhouseGuide() {
         <h4>Advanced: Buffs, Debuffs, and Diagnostics</h4>
 
         <p>
-          Sam will teach you that planted crops can apply <strong>buffs</strong> and <strong>debuffs</strong> to nearby plants. He will ask you to plant two
-          seeds next to each other and water them so you can observe interactions.
+          Sam will teach you that planted crops can apply <strong>buffs</strong> and <strong>debuffs</strong> to nearby plants. Sam will ask you to plant the next pair of crops
+          beside each other and water them so you can observe interactions.
         </p>
 
         <div className="bg-slate-900 border border-slate-700 rounded p-4 my-4">
@@ -291,14 +295,16 @@ export default function GreenhouseGuide() {
         </div>
 
         <p>
-          Note: there is a known bug where not all seed set-ups register correctly. If Sam doesn't continue after planting the pair, try planting a few
-          more seeds nearby and watering them — this usually resolves the issue.
+          The original transcript above says Seeds x2. The wiki lists two carrots at handoff and wheat in the reminder.
+          Use the pair Sam actually gives you. If the objective stalls, check that the crops are in adjacent slots and both are watered. If it still stalls,
+          try planting and watering a few more of the requested crop nearby. Sam&apos;s{' '}
+          <a href="https://hypixelskyblock.minecraft.wiki/w/Sam">documented quest dialogue</a> describes this exercise separately from the wheat mutation step.
         </p>
 
         <h4>Claim the Plant Diagnostics Tool</h4>
 
         <p>
-          After the seed exercise Sam will give you the <strong>Plant Diagnostics Tool</strong>, which is essential to visualize how crops affect one another and
+          After the planting exercise Sam will give you the <strong>Plant Diagnostics Tool</strong>, which is essential to visualize how crops affect one another and
           to check growth and water requirements.
         </p>
 
@@ -347,7 +353,7 @@ export default function GreenhouseGuide() {
         </div>
 
         <p>
-          After you placed seeds around one empty farmland Sam will water them for you and a mutation should appear shortly.
+          Plant two wheat seeds on either side of an empty farmland slot. Sam waters the wheat for this tutorial step.
           When a mutation appears you'll receive another objective to <strong>harvest the mutation</strong>. Harvest the mutated crop as you would any fully-grown
           plant — it often appears visually distinct and may be located inside the patch where you arranged the seeds.
         </p>
@@ -358,6 +364,11 @@ export default function GreenhouseGuide() {
             <br />
             Harvest the mutation in the Greenhouse
           </p>
+        </div>
+
+        <div className="bg-slate-900 border border-slate-700 rounded p-4 my-4">
+          <strong>Dustgrain layout, viewed from above</strong>
+          <p className="mb-0 mt-2"><code>Wheat | Empty farmland | Wheat</code></p>
         </div>
 
         <p>
@@ -375,8 +386,9 @@ export default function GreenhouseGuide() {
         </div>
 
         <p>
-          Mutations drop unique items — for example you should just have received <Link href="/item/DUSTGRAIN">Dustgrain</Link>. Check the Dustgrain item page for Bazaar history,
-          current pricing, and demand to decide whether to sell or keep mutation drops.
+          Mutations drop unique items. For example, you should have received <Link href="/item/DUSTGRAIN">Dustgrain</Link> along with Wheat. You can
+          save Dustgrain for analysis or other mutation recipes, or check its Bazaar history and demand before selling. See the{' '}
+          <a href="https://hypixelskyblock.minecraft.wiki/w/Dustgrain">Dustgrain recipe and uses</a>.
         </p>
 
         <div className="bg-green-900 border border-green-700 rounded p-4 my-4">
@@ -384,12 +396,26 @@ export default function GreenhouseGuide() {
 
           <p className="mt-2">
             You've successfully unlocked and set up your first Greenhouse and completed the Sam tutorial. Your journey to becoming a master farmer has begun.
-            Next you should talk to the Carpenter to see stats about your greenhouse and start the journey to unlock all mutations
-            Happy farming!
+            Next, talk to the Carpenter to see the Greenhouse crop guide and explore more mutations. Happy farming!
           </p>
         </div>
+        <h2>Grow and expand after the tutorial</h2>
         <p>
-          The best way to profit off of the Hypixel Skyblock Garden v2 Update is to bazaar flip its mutations. See <Link href="/premiumBazaar">Top realtime Bazaar Flips</Link> to find the most profitable mutations to buy and sell. 
+          Use the Plant Diagnostics Tool to check your cycle and water. A regular growth cycle starts at four real-world hours before bonuses.
+          Left-click an empty slot with the tool to check which mutations can spawn there. Dry plants can stall until watered and parent plants can
+          eventually decay after spreading mutations. Growing up to ten unique crops can speed up growth and improve yields. See the{' '}
+          <a href="https://hypixelskyblock.minecraft.wiki/w/Greenhouse">Greenhouse mechanics</a> and{' '}
+          <a href="https://hypixel.net/threads/hypixel-skyblock-0-27-2-the-minister-update-greenhouse-qol-and-more.6159904/">Hypixel&apos;s watering and decay update</a>.
+        </p>
+        <p>
+          Complete <a href="https://hypixelskyblock.minecraft.wiki/w/Beth">Beth&apos;s quest</a> and return to the Underground Lab to unlock the Crop
+          Analyzer. Harvest mutations or plants with Bonus Drops for a chance at Ethereal Vines. Extra planting slots cost one vine each. After opening
+          all slots, the second Greenhouse costs 100 vines and 10 Compost Bundles and the third costs 150 vines and 20 Compost Bundles. See the{' '}
+          <a href="https://hypixelskyblock.minecraft.wiki/w/Greenhouse#Ethereal_Vine">Greenhouse expansion costs</a>.
+        </p>
+        <p>
+          You can also Bazaar flip tradeable mutations. Use <Link href="/premiumBazaar">Top Realtime Bazaar Flips</Link> to compare the spread and recent
+          volume with what you could earn from harvesting and selling your own drops.
         </p>
         <h2>Quick Reference Checklist</h2>
 
@@ -404,7 +430,7 @@ export default function GreenhouseGuide() {
             <li>☐ Give resources to Sam</li>
             <li>☐ Open the Desk and select a plot</li>
             <li>☐ Convert plot to Greenhouse</li>
-            <li>☐ Wait 2 minutes for Greenhouse to be built</li>
+            <li>☐ Wait for the Greenhouse structure to finish pasting</li>
             <li>☐ Start planting crops!</li>
             <li>☐ Spread a mutation in the Greenhouse</li>
             <li>☐ Harvest the mutation in the Greenhouse</li>

@@ -1,10 +1,8 @@
 ---
-title: "Wiki Home"
+title: "SkyCofl Wiki"
 description: "Welcome to the SkyCofl Wiki"
 order: 1
 ---
-
-# SkyCofl Wiki
 
 Welcome to the comprehensive guide for SkyCofl's Hypixel SkyBlock tools and features.
 
@@ -13,22 +11,23 @@ Welcome to the comprehensive guide for SkyCofl's Hypixel SkyBlock tools and feat
 - [What is SkyCofl?](#what-is-skycofl)
 - [Quick Start Guide](/wiki/quick-start)
 - [Account Setup](/wiki/account-setup)
+- [Game guides and worked examples](/guides)
 
 ## Core Features
 
 - [Auction House Browser](/wiki/auction-house)
-- [Item Flipper](./flipper)
-- [Flip Finders](./flip-finders)
-- [All Feature Guides](./feature-guides)
-- [Bazaar Flipping Guide](./bazaar-flips)
-- [Forge Flips Guide](./forge-flips)
+- [Item Flipper](/wiki/flipper)
+- [Flip Finders](/wiki/flip-finders)
+- [All Feature Guides](/wiki/feature-guides)
+- [Bazaar Flipping Guide](/wiki/bazaar-flips)
+- [Forge Flips Guide](/wiki/forge-flips)
 
 ## Tools & Utilities
 
-- [Minecraft Mod](./mod)
-- [Expert Configs](./expert-configs)
-- [Complete Mod Command Reference](./mod-commands)
-- [Mod Settings Reference](./settings)
+- [Minecraft Mod](/wiki/mod)
+- [Expert Configs](/wiki/expert-configs)
+- [Mod Command Reference](/wiki/mod-commands)
+- [Mod Settings Reference](/wiki/settings)
 - [Profitable Crafts](/crafts)
 - [Kat Flips](/kat)
 - [Skyblock flipping hub](/flips)
@@ -38,21 +37,14 @@ Welcome to the comprehensive guide for SkyCofl's Hypixel SkyBlock tools and feat
 
 SkyCofl is a comprehensive platform for Hypixel SkyBlock players that provides:
 
-- **Auction House History**: Browse through over 800 million historical auctions
-- **Bazaar History**: The largest bazaar price database in existence starting just 2 days after the bazaar api released
+- **Auction House History**: Browse current auctions and historical sales. SkyCofl tracks over 800 million auctions.
+- **Bazaar History**: Explore price data going back to 12 March 2020. SkyCofl has saved over a billion Bazaar orders. An earlier count reported 550 million price points. A price point can summarize many orders.
 - **Price Tracking**: Track item prices and market trends
 - **Flip Finding**: Discover profitable auction house, bazaar buy-sell, craft, forge and many other flips
-- **Market Analysis**: Analyze bazaar and auction house data
+- **Market Analysis**: Analyze live Bazaar and Auction House data and historical prices
 - **Notifications**: Get alerts for price changes and auction events
-- **Many more in game**: Check the [mod features](./mod) page for more details
-
-## Key Statistics
-
-- 📊 Over 800 million auctions tracked
-- 💰 550+ million bazaar price points
-- 👥 3+ million player profiles that made/bid on an auction
-- 🔄 Real-time market updates
-- 📈 Historical price analysis
+- **Player Search**: Find over three million SkyBlock player profiles by Minecraft username
+- **In-game tools**: See the [mod features](/wiki/mod)
 
 ## What is Coflnet?
 

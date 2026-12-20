@@ -121,7 +121,7 @@ export function summarizeKatFlips(flips: ApiKatFlip[] | null | undefined, count 
 
 function describeBazaarFlip(flip: SpreadFlip): LiveSummaryEntry {
     const data = flip.flip
-    const salesPerHour = (data?.volume ?? 0) / 24
+    const salesPerHour = (data?.volume ?? 0) / 168
     return {
         name: flip.itemName || convertTagToName(data?.itemTag || ''),
         detail:

@@ -90,7 +90,7 @@ export const toolLandingSeoContent = {
                 title: 'When Bazaar Flips is the right tool',
                 bullets: [
                     'You want lower-risk flips that can recycle capital several times per day.',
-                    'You are comparing multiple liquid items and need to sort by margin, volume, or turnover speed.',
+                    'You want to sort items by estimated profit per hour, volume or price.',
                     'You want a beginner-friendly way to scale from small coin stacks into larger daily trading volume.'
                 ]
             },
@@ -98,7 +98,7 @@ export const toolLandingSeoContent = {
                 title: 'The numbers that matter most',
                 bullets: [
                     'Spread tells you whether there is room for profit after bazaar tax.',
-                    'Volume tells you whether the item is liquid enough to fill and sell without waiting for days.',
+                    'Volume measures recent market activity. Check the orders ahead of yours to estimate how long a fill could take.',
                     'Recent price direction tells you whether the item is stable or moving against your position.'
                 ]
             },

@@ -68,7 +68,7 @@ export async function generateMetadata(props) {
         doc.data.description || `Learn about ${doc.slug.replace(/-/g, ' ')} on SkyCofl`,
         undefined,
         [],
-        undefined,
+        doc.data.title || doc.slug,
         getCanonicalUrl(`/wiki/${params.slug}`)
     )
 }

@@ -4,10 +4,7 @@ description: "Comprehensive list of SkyCofl mod commands with options and usage 
 order: 10
 ---
 
-# Command Reference
-
-This guide groups all public commands so you always know which slash commands are visible in the in-game help menu. Each entry lists aliases, argument syntax, account tier requirements, and the most important tips for Hypixel SkyBlock bazaar flipping, trading, configuration management, and QoL automation.  
-By the time you read this there may be new commands available, the tab-auto complete in game will update automatically as we add new commands.
+This guide covers SkyCofl commands, their aliases, arguments, and account requirements, with tips for flipping, trading, and managing configs. Run `/cofl help commands` for the current public command list from the server, or press Tab after `/cofl` to see the available commands.
 
 ## Quick tips
 
@@ -48,20 +45,21 @@ By the time you read this there may be new commands available, the tab-auto comp
 
 - **Primary syntax:** `/cofl bazaar` (also `/cl bazaar`)
 
-- **Summary:** A list of the top bazaar flips
+- **Summary:** See a personal Bazaar trading plan or browse market spreads.
 
-- **In-game blurb:** Allows you to see the most profitable bazaar flips currently available It assumes that you make buy and sellers and includes the Â§b1.25% bazaar fee from the free bazaar community upgrade
-
-- **Account requirements:** Open to every user. Free-tier players can view the list, but the first two entries are watermarked as Premium-only if you have no subscription active.
+- **Account requirements:** Sign in for a personal plan. Free accounts see a selection of plan rows, and Starter Premium unlocks the rest.
 
 - **Arguments & options:**
-	- No argument (or a general search / page number) shows the top live bazaar flips, already filtered to items you can afford with your current purse.
-	- `h` / `history [account] [days]` shows a bazaar profit summary. `days` defaults to `7` and can be fractional (for example `0.5` for 12 hours).
+	- No argument opens your personal plan when signed in and the spread list when signed out.
+	- `active`, `investing`, or `both` overrides the plan mode. Optionally add a whole-number holding horizon from 1 to 48 hours and a coin budget, for example `/cofl bz investing 24 5m`.
+	- Click a plan row to track it, then open your inventory to see the trading steps. The row runs `/cofl bz track <quoteId> <itemTag>`.
+	- Search by item name or use a page number to open the spread list. The free list shows a sample of ranked results and hides the top two entries when searching. Spread estimates use a 1.125% sell-side fee.
+	- `h` / `history [account] [days]` shows a bazaar profit summary. `days` defaults to `7` and should be a whole number when used alone. To specify a fractional day, include a verified account first, for example `/cofl bz history YourName 0.5` for 12 hours.
 	- `l` / `list [account] [days]` shows your recently completed bazaar flips, either across all verified accounts or for a single verified account name.
-	- The command auto-hides “manipulated” items if you toggled `HideManipulated` in settings; it strikes those entries when visibility is forced.
-	- Each row exposes `/bz <query>` so you can open Hypixel’s bazaar instantly, plus hover notes covering profit/hour, fees, and hourly volume.
+	- The spread list hides likely manipulated items when `showhideManipulated` is enabled. Otherwise, those items appear with a warning and strikethrough.
+	- Click a spread result to open Hypixel's `/bz <item>` search with an active Booster Cookie. Hover over the row to see estimated profit, fees, and volume.
 
-- **Note:** Bazaar results already subtract the 1.25% bazaar fee and respect your purse size. Use `history` for tracked profit and `list` to audit recent completed flips.
+- **See also:** [Bazaar Flipping Guide](/wiki/bazaar-flips)
 
 
 
@@ -109,7 +107,7 @@ By the time you read this there may be new commands available, the tab-auto comp
 
 - **Summary:** Fastest buying players
 
-- **In-game blurb:** Ranked by milliseconds after grace period resets weekly you can opt out of showing up with Â§b/cl buyspeedboard disable
+- **In-game blurb:** Ranks buying speed in milliseconds after the auction grace period. Resets weekly. Use `/cl buyspeedboard disable` to opt out.
 
 - **Account requirements:** You must have a verified Minecraft account connected to SkyCofl; otherwise the command throws a `forbidden` error. Premium isn’t required to view the board.
 
@@ -726,12 +724,8 @@ By the time you read this there may be new commands available, the tab-auto comp
 
 - **Summary:** Sets a custom ah gui overlay
 
-- **In-game blurb:** Usage: /cofl setgui &lt;gui&gt;
-
-- **Account requirements:** Intended for the official client; if you run a fork or external loader the command just reminds you that the GUI overlay is client-side.
-
-- **Arguments & subcommands:**
-	- Any argument – currently responds with a notice that custom GUI layouts only work on the bundled mod. There are no functional subcommands yet.
+- **Usage:** In the Fabric mod, run `/cofl setgui <layout>` to choose a client-side overlay, or `/cofl setgui off` to use Hypixel's purchase menu. Running the command without arguments lists the available layouts.
+- **Server rules:** Replacing Hypixel's purchase menu may violate its rules. See the [December 2026 release notes](/updates/2026/12).
 
 
 
@@ -1019,16 +1013,16 @@ By the time you read this there may be new commands available, the tab-auto comp
 
 - **In-game blurb:** Allows you to see the most popular configs You can upvote and downvote configs You can also see stats for each config and buy them if you don't own them yet Note that configs are not required to use the flipper
 
-- **Account requirements:** Requires login; voting and purchasing is restricted to configs you actually own (free or paid).
+- **Account requirements:** Sign in to browse or add configs. Voting requires an owned copy, and a config that currently costs CoflCoins requires a paid copy to vote.
 
 - **Arguments & subcommands:**
 	- No argument – lists the highest-rated configs with inline buttons to upvote, downvote, view stats, or buy.
 	- `rating` / `rep` / `price` / `name` / `new` / `newest` / `oldest` / `updated` / `lastupdated` – resort the list by the chosen metric.
 	- `+rep <owner> <config>` – upvote a config you own. Automatically removes a previous downvote if you flip sides.
-	- `-rep <owner> <config>` – downvote the config (only allowed for legitimately purchased copies).
+	- `-rep <owner> <config>` – downvote an eligible config you own.
 	- `stats <owner> <config>` – prints usage metrics such as unique users, flips per day, and best flip stats from the last two days.
 	- `autoupdate` – toggles whether configs you load auto-update when the author publishes changes.
-	- `unload` – stops using the currently loaded marketplace config but keeps your settings intact.
+	- `unload` – removes the currently loaded marketplace config and keeps your personal changes.
 	- `reset` – unloads and restores the default flip settings.
 	- `help` – prints a reminder of every subcommand.
 	- All confirmation prompts use clickable buttons; you rarely need to type the long forms manually.
@@ -1039,7 +1033,7 @@ By the time you read this there may be new commands available, the tab-auto comp
 
 - **Primary syntax:** `/cofl emoji` (also `/cl emoji`)
 
-- **Summary:** Lists available emojis for Â§b/fc
+- **Summary:** Lists available emojis for `/fc`.
 
 - **Account requirements:** None—you can browse the emoji list without logging in.
 
@@ -1150,7 +1144,7 @@ By the time you read this there may be new commands available, the tab-auto comp
 
 ### VerifyCommand
 
-- **Primary syntax:** `/cofl verify` (also `/cl verify`)
+- **Primary syntax:** `/cofl verify` (also `/cl verify` or `/cofl login`)
 
 - **Summary:** Helps you verify your minecraft account
 
@@ -1159,7 +1153,7 @@ By the time you read this there may be new commands available, the tab-auto comp
 - **Account requirements:** Requires you to be logged in so the command can check your verification status and recent purchases.
 
 - **Arguments & subcommands:**
-	- No argument – if you are not logged in, the command sends a login prompt. Otherwise it checks whether your IGN has completed the verification bid. Verified players get confirmation plus a reminder about chat access; unverified players receive instructions to complete the process.
+	- No argument opens a login prompt when signed out. Once signed in, it checks whether your Minecraft account is verified. It shows instructions if verification is still needed, or confirms verification and points you to `/fc <message>` for flipper chat. See [Account Setup](/wiki/account-setup#minecraft-account-verification).
 	- When verification is missing but your session token is stale, the command restarts `/cofl start` to refresh it automatically.
 
 ## Fairness Commands
@@ -1274,6 +1268,7 @@ These commands also appear in the server's public help and in-game autocomplete.
 | `/cofl autotip [enable\|disable\|status\|stats]` | Configure automatic tipping and view its status or statistics. |
 | `/cofl bestflips [days]` | Show your highest-profit flips for a period. |
 | `/cofl emblem [set <id>\|clear]` | List unlocked chat emblems, equip one, or clear your selection. |
+| `/cofl optimize` (alias `op`) | Open the personalized profit advisor with Premium and a verified Minecraft account. Some actions require Premium+. |
 | `/cofl restore <backup name>` | Restore settings from a saved backup; `/cofl backup list` offers clickable restore actions. |
 | `/cofl settings` | Open links to mod settings, configs, and item lists. |
 | `/cofl worstflips [days]` | Show your lowest-profit flips for a period. |

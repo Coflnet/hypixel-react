@@ -4,15 +4,12 @@ description: "How to get, load and publish SkyCofl Expert Configs"
 order: 9
 ---
 
-# Expert Configs
-
 ## What is an Expert Config?
 
 An Expert Config is a ready-made set of flip filters, blacklists/whitelists and
 other mod settings, built and tuned by an experienced SkyCofl player. Loading
-one saves you the time of building your own filters from scratch, and you keep
-receiving managed updates whenever the creator improves it — see
-[Managed updates](#managed-updates) below for how long that lasts.
+one saves you the time of building your own filters from scratch. See
+[Managed updates](#managed-updates) for how to receive new versions.
 
 Some Configs are free. Others have a price in CoflCoins, set by the creator.
 
@@ -32,14 +29,14 @@ Some Configs are free. Others have a price in CoflCoins, set by the creator.
    of charging you twice.
 5. The Config loads automatically once it's added. Full terms for buying
    Configs, including your rights as a buyer, are in the
-   [Expert Marketplace terms](https://coflnet.com/legal/expert-marketplace-terms).
+   [Expert Marketplace terms](https://coflnet.com/legal/current/expert-marketplace-terms-en.md).
 
 ### Receiving a gift from a creator
 
 A creator can give you complimentary access with
-`/cofl giftconfig <config name> <your ign>` — you'll need to have already
-accepted the Expert Marketplace agreement (running `/cofl buyconfig` once
-takes care of that). The creator can take a gifted Config back later with
+`/cofl giftconfig <config name> <your ign>`. First, use `/cofl buyconfig`
+for a Config listing and accept the Expert Marketplace agreement when prompted.
+The creator can take a gifted Config back later with
 `/cofl takeconfig <config name> <your ign>`, for example if it was shared or
 copied against the terms it was given under.
 
@@ -56,12 +53,13 @@ copied against the terms it was given under.
 
 ### Managed updates
 
-Buying or adding a Config gives you a personal licence to that version plus a
-5-year managed update facility — while it runs, you automatically receive
-newer versions whenever the creator publishes them (they're not obligated to
-keep updating it). Coflnet may extend that period by up to 2 more years free
-of charge, though an extension isn't guaranteed. `/cofl ownconfigs` shows you
-when the update period for each Config ends.
+Buying or adding a Config gives you a personal licence to that version and
+five years of access to updates the creator publishes. For a loaded Config,
+enable automatic updates with `/cofl configs autoupdate` or use
+`/cofl updatecurrentconfig` to apply an available update manually. The creator
+decides whether to publish new versions. Coflnet may offer a free extension
+of up to two years. Hover over the Config in `/cofl ownconfigs`
+to check when its managed update period ends.
 
 ## If a purchase is undone
 
@@ -81,4 +79,4 @@ for free). The first time, you'll be asked to accept the current Creator
 Marketplace agreement — accept it, then run `sellconfig` again to publish. New
 creators apply through the Coflnet Discord. Fees, payout details and the
 creator approval process are covered in the
-[Creator licence](https://coflnet.com/legal/creator-license).
+[Creator licence](https://coflnet.com/creator-license).

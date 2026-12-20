@@ -469,8 +469,8 @@ export const SITEMAP_CONFIG = {
             url: '/guides/money-making-methods-by-stage',
             priority: 0.7,
             changefreq: 'weekly' as const,
-            title: 'Best Money Making Methods 2026 by Stage',
-            description: 'Early game, AFK, Ironman and endgame money making methods with live coins per hour.',
+            title: 'SkyBlock Money Making by Stage for 2027',
+            description: 'Early game, AFK, Ironman and endgame money making methods with sample sizes and links to current rates.',
             keywords: ['money making methods by stage', 'early game money making', 'afk money making', 'ironman money making']
         },
         {
@@ -493,8 +493,8 @@ export const SITEMAP_CONFIG = {
             url: '/guides/avoid-taxes-and-losses',
             priority: 0.7,
             changefreq: 'monthly' as const,
-            title: 'How to Avoid Flipping Taxes and Transfer Losses',
-            description: 'Minimize costs and transfer losses to maximize your net profit in Hypixel Skyblock.',
+            title: 'Bazaar Tax and Auction House Fees',
+            description: 'Calculate break-even prices, relisting costs and profit during Derpy.',
             keywords: ['avoid taxes', 'transfer losses', 'minimize costs']
         },
         {
@@ -502,24 +502,24 @@ export const SITEMAP_CONFIG = {
             priority: 0.7,
             changefreq: 'monthly' as const,
             title: 'How to Track Flip Profits Automatically in SkyCofl',
-            description: 'Updated April 2026. Learn how the SkyCofl Minecraft mod uses /cofl profit, CSV export, and tax-aware tracking to review Hypixel SkyBlock flips, trades, lowballs, and Bazaar profit.',
+            description: 'Review Auction House and Bazaar profits with SkyCofl commands and compare results with a BazaarPro CSV export.',
             keywords: ['profit tracking', 'profit calculator', 'automatic tracking', 'skycofl profit', 'csv export']
         },
         {
             url: '/guides/skyblock-flip-tracker',
             priority: 0.7,
             changefreq: 'monthly' as const,
-            title: 'Skyblock Flip Tracker Guide 2026 - AH, Trade, Lowball and Bazaar Tracking',
-            description: 'Updated April 2026. Learn how the SkyCofl Minecraft mod tracks public AH history, trade and lowball value flow, and Bazaar net profit after tax deductions in Hypixel SkyBlock.',
-            keywords: ['skyblock flip tracker', 'bazaar flip tracker', 'ah tracker', 'trade tracking', 'lowball tracking', 'skycofl guide 2026']
+            title: 'SkyBlock Flip Tracker Guide - AH, Trade, Lowball and Bazaar Tracking',
+            description: 'Review public auction history, detected trades and Bazaar results with the SkyCofl mod.',
+            keywords: ['skyblock flip tracker', 'bazaar flip tracker', 'ah tracker', 'trade tracking', 'lowball tracking', 'skycofl guide']
         },
         {
             url: '/guides/safe-tracker-tools',
             priority: 0.6,
             changefreq: 'monthly' as const,
             title: 'Which Profit Tracker Tools Are Safe in Hypixel SkyBlock?',
-            description: 'Updated April 2026. Compare safe Hypixel SkyBlock tracker tools and learn why the SkyCofl Minecraft mod is information-only, tax-aware, and automation-free.',
-            keywords: ['safe tools', 'tracker tools', 'approved mods', 'safe skycofl tracking', 'automation risks']
+            description: 'Check tracker permissions, mod behavior and Hypixel rules before installing a tool.',
+            keywords: ['safe tools', 'tracker tools', 'mod rules', 'safe skycofl tracking', 'automation risks']
         },
         {
             url: '/guides/how-to-avoid-scams',
@@ -534,7 +534,7 @@ export const SITEMAP_CONFIG = {
             priority: 0.6,
             changefreq: 'monthly' as const,
             title: 'Automating Hypixel Skyblock Flips: Tools, Risks, and Safe Alternatives',
-            description: 'Understanding automation and why you should avoid it. Safe alternatives for automated profit.',
+            description: 'Understand automation risks and use market alerts while trading manually.',
             keywords: ['automating flips', 'bot risks', 'automation dangers']
         },
         {

@@ -1,12 +1,18 @@
 ---
 title: "SkyCofl Feature Guides"
-description: "Index of every guided SkyCofl website tool and the complete mod feature references"
+description: "Find SkyCofl website tools, guides, and mod references"
 order: 4
 ---
 
-# SkyCofl Feature Guides
+Find the SkyCofl tool or guide for the task you want to complete.
 
-This page is the index for SkyCofl website and mod features. Every live tool linked below contains an explanation of what it does, how to read its results, risks, frequently asked questions, and related workflows.
+The tool guides explain how to read results, assess risks, and use related tools. Look for answers to common questions on the tool pages.
+
+## Progression and income
+
+- [Money making by stage](/guides/money-making-methods-by-stage) — check skill requirements, sample sizes and Ironman alternatives.
+- [Current task estimates](/tasks) — compare activities and inspect which drops and costs contribute to each rate.
+- [Minion setups](/guides/optimal-minion-setups) and [Greenhouse guide](/guides/greenhouse-guide) — plan production around your next login.
 
 ## Flipping tools
 
@@ -36,8 +42,8 @@ This page is the index for SkyCofl website and mod features. Every live tool lin
 The SkyCofl mod brings flip finding, prices, search, filters, settings, alerts, account tools, chat, and profit history into Minecraft.
 
 - [Mod installation and feature overview](/wiki/mod)
-- [Complete public mod command reference](/wiki/mod-commands)
-- [Complete mod settings reference](/wiki/settings)
+- [Mod command reference](/wiki/mod-commands)
+- [Mod settings reference](/wiki/settings)
 - [Flip finder algorithms](/wiki/flip-finders)
 - [Auction flipper and filter workflow](/wiki/flipper)
 - [Filter syntax and available filters](/wiki/filters)
@@ -57,4 +63,4 @@ In game, run **`/cofl help`** to browse public commands. The shorter `/cl` prefi
 
 ## Can't find a feature?
 
-Search this wiki by the website page name, command name, or the task you want to complete. For mod behavior, the command and settings references are generated from and checked against the SkyModCommands implementation. If a command has no dedicated guide yet, its entry in the complete command reference documents its aliases, requirements, arguments, output, and common uses.
+Use the wiki navigation to browse by tool or task. The [command reference](/wiki/mod-commands) describes aliases, requirements, arguments, output, and common uses. In Minecraft, use `/cofl help commands` or press Tab after `/cofl` to see the available commands.

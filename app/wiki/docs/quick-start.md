@@ -4,25 +4,23 @@ description: "Get started with SkyCofl quickly"
 order: 2
 ---
 
-# Quick Start Guide
-
 Welcome to SkyCofl! This guide will help you get started with our platform quickly.
 
 ## 1. Search for Items or Players
 
 Use the search bar at the top of any page to find:
-- **Items**: Type item names like "Aspect of the Dragon" or "AOTD"
+- **Items**: Type item names like "Aspect of the Dragons" or "AOTD"
 - **Players**: Search by Minecraft username
 - **Auctions**: Find specific auction or item UUIDs
 
 ### Search Tips
 - Use partial names for faster results
-- The search is ranked by popularity
+- The autocomplete uses popularity to help rank results
 - Recent searches are saved for quick access
 
 ## 2. Browse Auction History
 
-Click on any item to see:
+Open an [Auction House item](/wiki/auction-house) to see:
 - **Price graphs** showing historical trends
 - **Recent auctions** with detailed information
 - **Active auctions** currently available
@@ -33,10 +31,10 @@ Click on any item to see:
 Get alerts for:
 - Price changes on specific items
 - When players create auctions
-- Auction outbids and sales
+- Bids or purchases on a specific auction
 
 To create a notification:
-1. Go to any item or player page
+1. Open the relevant item, player, or auction page
 2. Click the "Notify" button
 3. Set your criteria
 4. Choose notification method
@@ -47,15 +45,11 @@ Find profitable auction flips:
 1. Visit the [Flipper page](/flipper)
 2. Log in with Google for full features
 3. Customize your filters
-4. Copy auction commands to use in-game
+4. Click a flip card to open it through the connected mod or copy its auction command for Minecraft chat
 
 ## 5. Install the Mod (Optional)
 
-For the best experience, install our Minecraft mod:
-1. Download from the [Mod page](/mod)
-2. Install the current Minecraft version with the Fabric 26.1.x stack
-3. Place the mod in your mods folder
-4. Use `/cofl help` in-game for commands
+Follow the [mod installation guide](/wiki/mod) to install Fabric, Fabric API, and SkyCofl for the same Minecraft version. If you install manually, put the Fabric API and SkyCofl files in your instance’s `mods` folder. Join SkyBlock and run `/cofl help` for commands.
 
 ## Next Steps
 

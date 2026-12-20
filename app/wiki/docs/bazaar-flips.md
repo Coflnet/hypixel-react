@@ -4,77 +4,65 @@ description: "How to bazaar flip with SkyCofl on the website and in game using /
 order: 5
 ---
 
-# Bazaar Flipping Guide
+## How to make a Bazaar flip
 
-## Quick answer: how do I bazaar flip?
+Open [SkyCofl Bazaar Flips](/bazaar) to browse the market or run **`/cofl bazaar`** with the SkyCofl mod while signed in to see a personal plan. `/cofl bz`, `/cl bazaar`, and `/cl bz` are shorter aliases.
 
-Open [SkyCofl Bazaar Flips](/bazaar), or run **`/cofl bazaar`** in Minecraft with the SkyCofl mod. `/cofl bz`, `/cl bazaar`, and `/cl bz` are shorter aliases.
-
-For a normal order flip:
-
-1. Pick a liquid item with enough profit after fees.
+1. Pick an active item with room for profit after tax.
 2. Place a competitive **buy order**.
 3. Wait for it to fill and claim the items.
-4. Place a competitive **sell offer**.
-5. Claim the coins after it fills.
+4. Check prices again and place a competitive **sell offer**.
+5. Claim the coins and compare them with your cost for the units sold.
 
-SkyCofl ranks current opportunities, estimates profit per hour and fees, and warns about likely manipulated items.
+SkyCofl estimates profit per hour and fees and marks likely manipulated items in the spread list.
 
 ## What Bazaar flipping means
 
 The Hypixel SkyBlock Bazaar has buy orders and sell offers:
 
-- A **buy order** waits for another player to sell items into your order.
-- A **sell offer** waits for another player to buy the items you listed.
-- **Instant buy** and **instant sell** trade against existing orders immediately, usually sacrificing the spread for speed.
+- A **buy order** waits for another player to sell items into your order. **Sell Instantly** fills the highest buy orders first.
+- A **sell offer** waits for another player to buy the items you listed. **Buy Instantly** fills the cheapest sell offers first.
 
-A spread flip normally buys with a buy order and exits with a sell offer. The difference between those prices is the gross spread. Your actual net profit also depends on fees, order priority, filled quantity, and market movement.
+A spread flip normally buys with a buy order and exits with a sell offer. The difference between those prices is the gross spread. An immediate buy followed by an immediate sale in the same market pays the higher sell-offer price and takes the lower buy-order price before tax. See the [SkyBlock Wiki Bazaar trading mechanics](https://hypixelskyblock.minecraft.wiki/w/Bazaar#Trading).
 
 ## Finding Bazaar flips on the website
 
 Open [sky.coflnet.com/bazaar](/bazaar). The free Bazaar Flips page uses the live spread plus market activity to present candidates. Each result can show:
 
 - **Buy-order price:** the approximate price at which you would place the entry order.
-- **Sell-order price:** the approximate exit price.
-- **Median:** recent market context for checking whether the current price is unusual.
-- **Profit per hour:** estimated time-adjusted profit under the model's assumptions.
-- **Sells per hour:** an easier-to-read liquidity estimate derived from volume.
+- **Sell-order price:** the approximate price for your sell offer.
+- **Median:** market history for checking whether the current price is unusual.
+- **Profit per hour:** an estimate from the current spread and weekly trading activity. It assumes you can capture that volume and uses a 1.125% sell-side fee.
+- **Sells/hour** — the smaller of weekly instant-buy and instant-sell quantities divided by 168. This estimates market activity across all players.
 - **Manipulation warning:** an indication that the current price is unusually far from its normal range.
 
-You can sort by profit per hour, profit, volume, price, or price multiplied by volume. Use item-name and minimum-profit filters to reduce the list.
+Start with **Profit/Hour**, or choose **Volume ⇩** to find more active markets. Search by item name and use **Minimum Profit** to filter by the estimated coins per hour. Open a candidate to inspect the price history and live order book. Check both instant-buy and instant-sell activity in the Bazaar's Advanced Mode when deciding how much to order. See [Bazaar mechanics](https://hypixelskyblock.minecraft.wiki/w/Bazaar#Mechanics).
 
 ### Free spread flips versus Premium Bazaar Flips
 
-The free [Bazaar Flips page](/bazaar) is spread based and uses broadly available market statistics. [Premium Bazaar Flips](/premiumBazaar) uses more detailed real-time demand and order-book analysis.
-
-Use the free page to learn the workflow and scan stable, liquid markets. Demand-based results are more useful when fill speed, order-book pressure, and fast market changes matter.
+The free [Bazaar Flips page](/bazaar) helps you compare spreads across the market. On [Premium Bazaar Flips](/premiumBazaar), the personal plan uses live order-book data and accounts for open buy orders, inventory and available order slots. Set your budget, check the sell-tax assumption and choose Active, Investing or Both. Select **Track in game** on an order and open your Minecraft inventory to see the manual trading steps.
 
 ## Finding Bazaar flips in the mod
 
-Install and connect the [SkyCofl mod](/mod), join Hypixel SkyBlock, and run:
+Install and connect the [SkyCofl mod](/mod), join Hypixel SkyBlock, and run **`/cofl bz`** for a personal plan. To override the defaults, you can give it a mode, a whole-number holding horizon from 1 to 48 hours, and a coin budget.
 
 ```text
-/cofl bazaar
+/cofl bz active
+/cofl bz investing 24 5m
+/cofl bz both 12 2m
 ```
 
-The Bazaar command is also registered with the `bz` alias:
+Check the quantity, entry price, exit price, estimated net profit and tax shown on each plan row. Click a row to track it and open your inventory for the steps. If the quote expires, run the command again for updated prices. Free accounts see a selection of plan rows, and Starter Premium unlocks the rest.
 
-```text
-/cofl bz
-```
+### Searching and paging the spread list
 
-The list is profile aware. It uses your known purse for the default results, hides likely manipulated items when that visibility setting is enabled, estimates fees using the free Bazaar community-upgrade rate, and marks the leading free results that require Starter Premium.
+Use an item name or page number to open the spread list. The list also appears when you use the command without signing in. The default spread results use your known purse for comparisons, and the visibility setting can hide likely manipulated items. Starter Premium can show additional results.
 
-Each result links directly to Hypixel's `/bz <item>` search. Hover it to see the estimated entry and exit prices, fees, average sales, manipulation warning, and other context.
-
-### Searching and paging
-
-The Bazaar command uses the normal SkyCofl list behavior:
-
-- **`/cofl bazaar`** — show the top affordable current flips.
 - **`/cofl bazaar 2`** — show page 2.
-- **`/cofl bazaar <item name>`** — search for an item. Searching permits a larger comparison purse so matching results are not hidden merely by the normal affordable-results limit.
+- **`/cofl bazaar <item name>`** — search for an item, using a higher comparison budget than the default spread list.
 - **`/cofl bazaar help`** — show list syntax.
+
+Hover a spread-list result for entry and exit prices, estimated fees, and recent activity. Clicking it runs Hypixel's `/bz <item>` search, which requires an active Booster Cookie.
 
 ### Bazaar profit history
 
@@ -86,13 +74,13 @@ The mod can track completed Bazaar flips across verified Minecraft accounts:
 - **`/cofl bz list`** or **`/cofl bz l`** — list recent completed flips.
 - **`/cofl bz list <account> <days>`** — list completed flips for one verified account and time window.
 
-The default history window is seven days and can be fractional; for example, `0.5` means twelve hours. A flip is only complete after the relevant orders are filled and claimed, so outstanding value can remain separate from realized profit.
+The default history window is seven days. The summary uses claimed sale proceeds and the tracked acquisition cost for the units sold. It shows outstanding inventory value separately from realized profit.
 
 ### `/cofl getbazaarflips` is different
 
 `/cofl getbazaarflips` controls the continuous Bazaar finder used by compatible auction-flipper setups. On current AFv3 setups, enabled Bazaar recommendations are distributed automatically. The command now mainly confirms that the Bazaar finder is enabled or offers a clickable setting change when it is disabled.
 
-Use **`/cofl bazaar`** when you want the on-demand ranked Bazaar list. Use the Bazaar finder setting when you want compatible recommendations delivered continuously.
+Use **`/cofl bazaar`** for an on-demand plan or add an item name to search spreads. Use the Bazaar finder setting for compatible recommendations delivered continuously.
 
 ## A detailed first-flip walkthrough
 
@@ -124,16 +112,13 @@ A huge percentage margin is not automatically good. Low-volume items can show at
 
 ## Fees and net profit
 
-Always judge **net** profit. The mod's list includes its estimated Bazaar fee rather than presenting the entire spread as spendable profit. Your actual result can still differ when:
+The base Bazaar tax is **1.25% of sale proceeds**. Bazaar Flipper I reduces it to **1.125%**, and level II to **1%**. Sell-offer tax is applied when you claim the coins. Derpy's quadruple tax perk can change the rate. See [Bazaar trading features](https://hypixelskyblock.minecraft.wiki/w/Bazaar#Trading_Features) and [Hypixel's mayor patch notes](https://hypixel.net/threads/hypixel-skyblock-patch-notes-0-20-3-better-mayors.5692280/).
 
-- Your fee rate differs from the assumption.
-- You move or cancel orders.
-- Only part of an order fills.
-- Another player outbids or undercuts you.
-- The spread changes before the exit order fills.
-- You use an instant transaction instead of an order.
+**Net profit = units sold × (sale price per unit × (1 − tax rate) − cost per unit).** At 1.25%, buying 100 units for 1,000 each and selling them for 1,040 each gives about 2,700 coins after tax.
 
-Keep a margin buffer. A flip that is profitable only at the exact displayed prices is fragile.
+On a partial fill, calculate realized profit for the units you sold and track the remaining inventory. Recheck the sell price after you claim the buy order, especially if selling quickly would take several levels of existing buy orders.
+
+Recalculate when your actual tax rate differs from the estimate, you move or cancel an order, another player outbids or undercuts you, or you use an instant trade. Leave room in the spread for changes in price before both sides fill.
 
 ## Manipulation and market risk
 
@@ -146,7 +131,7 @@ When an item is flagged:
 3. Look for a plausible game update or event.
 4. Reduce the position or skip it when the move cannot be explained.
 
-You can hide likely manipulated items in the mod with the `hideManipulated` visibility setting.
+You can hide likely manipulated items in the mod with the [showhideManipulated setting](/wiki/settings#showhidemanipulated-hidemanipulated).
 
 ## Common Bazaar-flipping mistakes
 
@@ -163,15 +148,15 @@ You can hide likely manipulated items in the mod with the `hideManipulated` visi
 
 ### `/cofl bazaar` returns no useful matches
 
-Try a page number or item search, check your purse update, and confirm that `hideManipulated` is not removing the market you expected. The normal list prioritizes flips affordable with the purse known to the mod.
+For a plan, check your available order slots and run the command again after opening Manage Orders. If the mod cannot see your purse, supply a budget such as `/cofl bz active 12 500k`. For the spread list, try a page number or item search and check whether `showhideManipulated` is filtering that item.
 
 ### A displayed result no longer has the same profit
 
-Bazaar prices and order priority change continuously. The list is a discovery tool, not a locked quote. Recheck both sides immediately before every order.
+Bazaar prices and order priority change continuously. Recheck both sides before each order, and refresh a plan when its quote expires.
 
 ### Profit history is empty
 
-Confirm the Minecraft account is verified, the mod observed the Bazaar orders, and both sides were filled and claimed within the selected time window.
+Confirm the Minecraft account is verified, the mod observed the purchase and sale, and you claimed the sale proceeds within the selected time window.
 
 ### I need every command and setting
 

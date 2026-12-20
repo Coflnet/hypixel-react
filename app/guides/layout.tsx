@@ -12,7 +12,6 @@ export default function GuidesLayout({ children }: { children: ReactNode }) {
         <Container>
             <NavBar />
             <Search />
-            <h1>Flipping Guides</h1>
             {children}
         </Container>
     );
