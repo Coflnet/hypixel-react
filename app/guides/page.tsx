@@ -110,6 +110,9 @@ export default function GuidesPage() {
                                     <Link href="/guides/money-making-methods-by-stage">Money Making Methods by Stage</Link> - Early game, AFK, Ironman and endgame methods with sample sizes and links to current rates
                                 </li>
                                 <li>
+                                    <Link href="/guides/minions">Minion Guide</Link> - Set up your first minion, prevent full storage and unlock more slots
+                                </li>
+                                <li>
                                     <Link href="/guides/optimal-minion-setups">Optimal Minion Setups</Link> - Passive income to complement your flipping
                                 </li>
                             </ul>

@@ -61,6 +61,11 @@ export const toolLandingSeoContent = {
         ],
         relatedLinks: [
             {
+                href: '/guides/minions',
+                label: 'Minion Guide',
+                description: 'Learn when storage fills, which upgrade to buy first and how to unlock more slots.'
+            },
+            {
                 href: '/bazaar',
                 label: 'Bazaar Prices',
                 description: 'Inspect the live market behind minion output and material values.'

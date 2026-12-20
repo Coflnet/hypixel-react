@@ -21,6 +21,21 @@ const ranking = (name: string, coinsPerDay: number, storageLimited: boolean) => 
 })
 
 describe('Minion calculator', () => {
+    it('opens a basic ranking from the guide with the selected schedule and goal', () => {
+        cy.viewport(375, 812)
+        cy.visit('/guides')
+        cy.get('a[href="/guides/minions"]').first().click()
+        cy.contains('h1', 'Minion Guide').should('be.visible')
+        cy.get('#offlineHours').clear().type('8')
+        cy.get('#objective').select('Skill XP per day')
+        cy.contains('button', 'Open Minion Calculator').click()
+        cy.location('pathname').should('eq', '/minions')
+        cy.get('#offlineHours').should('have.value', '8')
+        cy.get('#objective').should('have.value', 'experience')
+        cy.get('#compaction').should('not.be.checked')
+        cy.get('a[href="/guides/minions"]').should('exist')
+    })
+
     it('normalizes a fractional result limit from the URL', () => {
         cy.visit('/minions?limit=1.5')
         cy.get('#limit').should('have.value', '1')

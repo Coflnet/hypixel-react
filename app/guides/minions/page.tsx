@@ -1,0 +1,152 @@
+import Link from 'next/link'
+import { Card, CardBody } from 'react-bootstrap'
+import { getCanonicalUrl, getHeadMetadata } from '../../../utils/SSRUtils'
+import styles from './guide.module.css'
+
+export const metadata = getHeadMetadata(
+    'Hypixel SkyBlock Minion Guide | First Setup, Storage and Slots',
+    'Set up your first Cobblestone Minion, work out when storage fills, unlock more minion slots and compare upgrades for coins or skill XP.',
+    undefined,
+    [],
+    'Hypixel SkyBlock Minion Guide',
+    getCanonicalUrl('/guides/minions')
+)
+
+export default function MinionGuide() {
+    return (
+        <Card as="article" className={`${styles.guide} mx-auto mb-4`}>
+            <CardBody className="p-md-4">
+                <Link href="/guides">SkyBlock guides</Link>
+                <h1 className="mt-2">Hypixel SkyBlock Minion Guide</h1>
+                <p className="lead">
+                    Your first minion can fill up in half an hour. Before you spend coins on fuel, check how much it can hold until you log back in.
+                </p>
+
+                <h2 className="h4 mt-4">Start with the minion near Jerry</h2>
+                <ol className="ps-4 d-grid gap-2">
+                    <li>
+                        Find the Tier I Cobblestone Minion on your Private Island. It places and breaks blocks even while you’re offline. Right-click it and
+                        select the redstone torch to see its ideal 5 × 5 layout. Clear any obstructions if it complains about space.
+                    </li>
+                    <li>
+                        Hover over the minion head to check its speed and storage. Click the chest to collect the cobblestone and Mining XP. Save the
+                        cobblestone for your first upgrade.
+                    </li>
+                    <li>
+                        Hover over the gold ingot to preview Tier II. Once you have <strong>160 cobblestone</strong> in your inventory, click the diamond to
+                        upgrade. You can mine the rest yourself if you want to skip the wait.
+                    </li>
+                </ol>
+
+                <figure className="border rounded p-3 p-md-4 my-4">
+                    <h2 className="h4">What will you collect after one hour?</h2>
+                    <p>Both tiers take 14 seconds to place a block and 14 more to break it. That’s about 128 cobblestone per hour, provided there’s room.</p>
+                    <div className="d-flex justify-content-between">
+                        <strong>Tier I</strong>
+                        <span>64 of 64 stored</span>
+                    </div>
+                    <div className="d-flex rounded overflow-hidden text-center small fw-semibold mt-1 mb-3">
+                        <span className="w-50 bg-success text-black py-2">30 min working</span>
+                        <span className="w-50 bg-warning text-black py-2">30 min full</span>
+                    </div>
+                    <div className="d-flex justify-content-between">
+                        <strong>Tier II</strong>
+                        <span>≈ 128 of 192 stored</span>
+                    </div>
+                    <div className="rounded text-center small fw-semibold bg-success text-black py-2 mt-1">60 min working</div>
+                    <figcaption className="mt-3 mb-0 small">
+                        Starting empty with no bonuses, extra storage or upgrades, Tier I fills in 64 × 28 seconds, or 29 minutes 52 seconds. Tier II lasts
+                        nearly 90 minutes at the same speed. Both will be full by morning.
+                    </figcaption>
+                </figure>
+
+                <h2 className="h4">Choose your next upgrade</h2>
+                <dl>
+                    <dt>Your minion is full when you return</dt>
+                    <dd>
+                        Place a <a href="https://hypixelskyblock.minecraft.wiki/w/Minion_Storage">Minion Storage</a> chest beside the minion. For longer breaks,
+                        a <a href="https://hypixelskyblock.minecraft.wiki/w/Super_Compactor_3000">Super Compactor 3000</a> turns eligible drops into enchanted
+                        items. A regular Compactor makes blocks and won’t compress cobblestone.
+                    </dd>
+                    <dt>You want coins from overflow</dt>
+                    <dd>
+                        Use the Automated Shipping slot. The calculator’s Budget Hopper and Enchanted Hopper correspond to the Golden Hopper and Enchanted
+                        Golden Hopper in game. They sell overflow for{' '}
+                        <a href="https://hypixelskyblock.minecraft.wiki/w/Automated_Shipping">50% and 70% of NPC value</a>, respectively. For skill XP, keep
+                        enough space to collect the drops yourself.
+                    </dd>
+                    <dt>You still have empty slots when you collect</dt>
+                    <dd>
+                        Compare a faster tier with fuel. An <a href="https://hypixelskyblock.minecraft.wiki/w/Enchanted_Lava_Bucket">Enchanted Lava Bucket</a>{' '}
+                        adds 25% speed indefinitely. Enter 25 in the calculator’s speed boost field if that’s your only bonus. Check the new fill time before
+                        buying.
+                    </dd>
+                </dl>
+
+                <h2 className="h4 mt-4">Unlock more minion slots</h2>
+                <p>
+                    Your co-op starts with five slots. Run <code>/craftedminions</code> to see which types and tiers you’ve crafted together. The first five
+                    unique crafts unlock a sixth slot. Cobblestone I and II count separately, while five copies of Tier I count once.
+                </p>
+                <p>
+                    If Cobblestone I is missing, unlock Cobblestone Collection I and put a wooden pickaxe in the center of the crafting grid with 10 cobblestone
+                    in each surrounding slot. Check other missing Tier I recipes before spending heavily on one high tier.
+                </p>
+
+                <h2 className="h4 mt-4">Compare minions for your schedule</h2>
+                <p>
+                    Start with plain minions and your usual time between visits. In the calculator, set a budget per minion, then try enabling the Super
+                    Compactor 3000. Check which rows still say <strong>Fills before collection</strong>.
+                </p>
+                <form action="/minions" method="get" className="row g-2 align-items-end mb-3">
+                    <input type="hidden" name="compaction" value="false" />
+                    <div className="col-md">
+                        <label className="form-label" htmlFor="offlineHours">
+                            Hours between collections
+                        </label>
+                        <input className="form-control" id="offlineHours" name="offlineHours" type="number" min="1" step="any" defaultValue="24" required />
+                    </div>
+                    <div className="col-md">
+                        <label className="form-label" htmlFor="objective">
+                            Rank by
+                        </label>
+                        <select className="form-select" id="objective" name="objective" defaultValue="coins">
+                            <option value="coins">Coins per day</option>
+                            <option value="experience">Skill XP per day</option>
+                        </select>
+                    </div>
+                    <div className="col-md-auto">
+                        <button className="btn btn-primary w-100" type="submit">
+                            Open Minion Calculator
+                        </button>
+                    </div>
+                </form>
+                <p>
+                    <strong>NPC or Bazaar?</strong> An NPC pays 160 coins for 160 <Link href="/item/COBBLESTONE">cobblestone</Link> or one{' '}
+                    <Link href="/item/ENCHANTED_COBBLESTONE">enchanted cobblestone</Link>. Compare the Bazaar payout after fees for the form you actually have.
+                    If a sell offer would pay 180 coins after fees, waiting for it to fill earns you 20 extra coins per batch.
+                </p>
+                <p>
+                    Check <strong>Requires</strong> and <strong>Unpriced</strong> for missing costs. Include any extra storage, upgrades and fuel in your total.
+                    Use the <Link href="/guides/optimal-minion-setups">minion payback guide</Link> to decide whether to repeat the setup across your island.
+                </p>
+
+                <h2 className="h4 mt-4">Check the minions on your island</h2>
+                <p>
+                    With SkyCofl Premium and a verified Minecraft account, run <code>/cofl optimize</code> in the mod to turn on the{' '}
+                    <Link href="/guides/money-making-methods#cofl-optimize">profit advisor</Link>. Open each minion’s menu once so the advisor can see its tier,
+                    fuel and upgrades. Reopen the menu after making changes.
+                </p>
+                <p>
+                    Run <code>/cofl op</code> to review the plan in chat. Check <strong>Investments</strong> for suggested changes. The advisor assumes you
+                    collect every 12 hours. If you only visit once a day, use 24 hours in the calculator and check storage before buying.
+                </p>
+
+                <footer className="border-top pt-3 small">
+                    See the Hypixel SkyBlock Wiki for the <a href="https://hypixelskyblock.minecraft.wiki/w/Minions">minion menu and slot milestones</a> and{' '}
+                    <a href="https://hypixelskyblock.minecraft.wiki/w/Cobblestone_Minion">Cobblestone Minion tier stats</a>.
+                </footer>
+            </CardBody>
+        </Card>
+    )
+}
