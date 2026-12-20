@@ -107,8 +107,8 @@ export default function MinionGuide() {
                         those to make one Enchanted Wet Sponge. Both recipes used to take 40. Recheck storage and hopper income with the new amounts.
                     </li>
                     <li>
-                        <strong>Hoppers.</strong> The calculator still uses the old names. Choose Budget Hopper for a Golden Hopper (Gold Ingot IV) or Enchanted
-                        Hopper for an Enchanted Golden Hopper (Gold Ingot VIII).
+                        <strong>Hoppers.</strong> The Budget Hopper became the Golden Hopper (Gold Ingot IV). The Enchanted Hopper became the Enchanted Golden
+                        Hopper (Gold Ingot VIII).
                     </li>
                     <li>
                         <strong>Skill XP.</strong> Lapis Lazuli VI unlocks the Lazulian Brain. It consumes half the drops and awards double the usual skill XP
@@ -141,7 +141,7 @@ export default function MinionGuide() {
                         <label className="form-label" htmlFor="offlineHours">
                             Hours between collections
                         </label>
-                        <input className="form-control" id="offlineHours" name="offlineHours" type="number" min="1" step="any" defaultValue="24" required />
+                        <input className="form-control" id="offlineHours" name="offlineHours" type="number" min="0.25" step="any" defaultValue="24" required />
                     </div>
                     <div className="col-md">
                         <label className="form-label" htmlFor="objective">
@@ -169,6 +169,10 @@ export default function MinionGuide() {
                 </p>
 
                 <h2 className="h4 mt-4">Check the minions on your island</h2>
+                <p>
+                    Open the <Link href="/minions">Minion Calculator</Link> and choose <strong>Suggest upgrades</strong>. Enter your tier, fuel, both upgrade
+                    slots and hopper to compare individual changes by extra coins per hour and payback time.
+                </p>
                 <p>
                     With SkyCofl Premium and a verified Minecraft account, run <code>/cofl optimize</code> in the mod to turn on the{' '}
                     <Link href="/guides/money-making-methods#cofl-optimize">profit advisor</Link>. Open each minion’s menu once so the advisor can see its tier,

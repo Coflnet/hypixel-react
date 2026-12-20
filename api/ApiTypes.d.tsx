@@ -52,7 +52,6 @@ export enum RequestType {
     PLAYER_SEARCH = 'search/player',
     GET_PROFITABLE_CRAFTS = 'craft/profit',
     GET_CRAFT_ACQUISITION = 'craft/acquisition',
-    GET_BEST_MINIONS = 'minions/best',
     SEND_FEEDBACK = 'sendFeedback',
     TRIGGER_PLAYER_NAME_CHECK = 'triggerNameCheck',
     GET_PLAYER_PROFILES = 'profile',

@@ -26,7 +26,7 @@ describe('Minion calculator', () => {
         cy.visit('/guides')
         cy.get('a[href="/guides/minions"]').first().click()
         cy.contains('h1', 'Minion Guide').should('be.visible')
-        cy.contains('article a', 'Minion Calculator').should('be.visible').and('have.attr', 'href', '/minions')
+        cy.contains('article .lead a', 'Minion Calculator').should('be.visible').and('have.attr', 'href', '/minions')
         cy.get('a[href="#skyblock-0-28"]').click()
         cy.get('#skyblock-0-28').should('be.visible').and('contain.text', '0.28')
         cy.get('#offlineHours').clear().type('8')
@@ -36,7 +36,94 @@ describe('Minion calculator', () => {
         cy.get('#offlineHours').should('have.value', '8')
         cy.get('#objective').should('have.value', 'experience')
         cy.get('#compaction').should('not.be.checked')
-        cy.get('a[href="/guides/minions"]').should('exist')
+        cy.contains('p a[href="/guides/minions"]', 'Minion Guide').should('be.visible')
+    })
+
+    it('sends the installed slots and shows gains, costs and same-tier alternatives', () => {
+        cy.viewport(375, 812)
+        cy.intercept('POST', '**/api/minions/evaluate', {
+            setups: [
+                {
+                    known: true,
+                    name: 'Chicken Minion',
+                    tier: 2,
+                    coinsPerHour: 1200,
+                    hoursToFill: 1.54,
+                    storageLimited: true,
+                    options: [
+                        {
+                            tag: 'ENCHANTED_HOPPER',
+                            name: 'Enchanted Golden Hopper',
+                            replaces: 'BUDGET_HOPPER',
+                            deltaCoinsPerHour: 100,
+                            itemCost: 2000,
+                            paybackHours: 20
+                        },
+                        { tag: 'CATALYST', name: 'Catalyst', deltaCoinsPerHour: 20, itemCost: 300, recurring: true }
+                    ],
+                    replacements: [{ name: 'Ghast Minion', cost: 4000, costIsFloor: true, deltaCoinsPerHour: 200, paybackHours: 20 }]
+                }
+            ]
+        }).as('evaluate')
+        cy.visit('/minions?offlineHours=8&limit=100')
+        cy.get('#limit').should('have.value', '100')
+        cy.contains('[role="tab"]', 'Suggest upgrades').click()
+        cy.get('#awayHours').should('have.value', '8')
+        cy.get('#generator').select('Chicken Minion')
+        cy.get('#tier').select('2')
+        cy.get('#fuel').select('Enchanted Lava Bucket')
+        cy.get('#upgrade1').select('Super Compactor 3000')
+        cy.get('#upgrade2').select('Enchanted Egg')
+        cy.get('#shipping').select('Golden Hopper')
+        cy.contains('button', 'Find upgrades').click()
+        cy.wait('@evaluate')
+            .its('request.body')
+            .should('deep.equal', {
+                awayHours: 8,
+                setups: [
+                    {
+                        id: 'current',
+                        generatorTag: 'CHICKEN_GENERATOR',
+                        tier: 2,
+                        fuel: 'ENCHANTED_LAVA_BUCKET',
+                        upgrades: ['SUPER_COMPACTOR_3000', 'ENCHANTED_EGG'],
+                        shipping: 'BUDGET_HOPPER'
+                    }
+                ]
+            })
+        cy.contains('1,200 coins/hour').should('be.visible')
+        cy.contains('tr', 'Replaces Golden Hopper').should('contain.text', '+100').and('contain.text', '20 h')
+        cy.contains('tr', 'Catalyst').should('contain.text', '300 per refill')
+        cy.contains('summary', 'Compare other minions').click()
+        cy.contains('details li', 'Ghast Minion').should('contain.text', 'at least 4,000')
+        cy.get('#generator').select('Sponge Minion')
+        cy.get('#tier option').should('have.length', 11)
+        cy.contains('1,200 coins/hour').should('not.exist')
+    })
+
+    it('preserves a setup on retry and suppresses unreliable figures', () => {
+        let attempts = 0
+        cy.intercept('POST', '**/api/minions/evaluate', request => {
+            if (++attempts === 1) return request.reply({ statusCode: 503, body: 'Unavailable' })
+            if (attempts === 2) return request.reply({ setups: [{ known: true, unreliableFigure: true, coinsPerHour: 0 }] })
+            request.reply({
+                setups: [{ known: true, name: 'Cobblestone Minion', tier: 1, coinsPerHour: 25, unpricedFuel: true, unknownItems: ['SOLAR_PANEL'] }]
+            })
+        })
+        cy.visit('/minions?offlineHours=2976')
+        cy.contains('[role="tab"]', 'Suggest upgrades').click()
+        cy.get('#awayHours').should('have.value', '').type('0.5')
+        cy.get('#upgrade1').select('Lazulian Brain')
+        cy.contains('button', 'Find upgrades').click()
+        cy.contains('Could not load upgrade prices').should('be.visible')
+        cy.get('#upgrade1').should('have.value', 'LAZULIAN_BRAIN')
+        cy.contains('button', 'Find upgrades').click()
+        cy.contains('No reliable estimate').should('be.visible')
+        cy.contains('0 coins/hour').should('not.exist')
+        cy.get('#fuel').select('Solar Panel')
+        cy.contains('button', 'Find upgrades').click()
+        cy.contains('The current fuel price is missing').should('be.visible')
+        cy.contains('Check Solar Panel').should('be.visible')
     })
 
     it('normalizes a fractional result limit from the URL', () => {

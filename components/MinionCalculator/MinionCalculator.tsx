@@ -3,7 +3,8 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { FormEvent, useState } from 'react'
-import { Alert, Badge, Button, Col, Form, Row, Spinner, Table } from 'react-bootstrap'
+import { Alert, Badge, Button, Col, Form, Row, Spinner, Tab, Table, Tabs } from 'react-bootstrap'
+import { MinionUpgrades } from './MinionUpgrades'
 import api from '../../api/ApiHelper'
 import { formatDateAndTime } from '../../utils/DateFormatUtils'
 import { useIsMounted } from '../../utils/Hooks'
@@ -61,9 +62,9 @@ export function MinionCalculator({ initialRanking, initialOptions, initialProduc
     async function calculate(nextOptions: MinionRankingOptions) {
         nextOptions = {
             ...nextOptions,
-            offlineHours: Math.max(1, nextOptions.offlineHours || 1),
+            offlineHours: Math.max(0.25, nextOptions.offlineHours || 1),
             speedBoost: Math.max(0, nextOptions.speedBoost || 0),
-            limit: Math.min(50, Math.max(1, nextOptions.limit || 1))
+            limit: Math.min(100, Math.max(1, nextOptions.limit || 1))
         }
         setOptions(nextOptions)
         setOfflineHoursInput(String(nextOptions.offlineHours))
@@ -99,7 +100,7 @@ export function MinionCalculator({ initialRanking, initialOptions, initialProduc
 
     const rows = ranking.minions ?? []
 
-    return (
+    const rankingPanel = (
         <section aria-label="Minion calculator">
             <div className="mb-3">
                 <h2 className="h4">Start with your collection plan</h2>
@@ -119,7 +120,7 @@ export function MinionCalculator({ initialRanking, initialOptions, initialProduc
                         <Form.Control
                             id="offlineHours"
                             type="number"
-                            min={1}
+                            min={0.25}
                             step="any"
                             value={offlineHoursInput}
                             onChange={event => setOfflineHoursInput(event.target.value)}
@@ -189,13 +190,13 @@ export function MinionCalculator({ initialRanking, initialOptions, initialProduc
                             onChange={event => setOptions({ ...options, hopper: event.target.value as MinionRankingOptions['hopper'] })}
                         >
                             <option value="none">None</option>
-                            <option value="budget">Budget Hopper</option>
-                            <option value="enchanted">Enchanted Hopper</option>
+                            <option value="budget">Golden Hopper</option>
+                            <option value="enchanted">Enchanted Golden Hopper</option>
                         </Form.Select>
                     </Col>
                     <Col md={4} lg={3}>
                         <Form.Label htmlFor="limit">Results</Form.Label>
-                        <Form.Control id="limit" type="number" min={1} max={50} value={limitInput} onChange={event => setLimitInput(event.target.value)} />
+                        <Form.Control id="limit" type="number" min={1} max={100} value={limitInput} onChange={event => setLimitInput(event.target.value)} />
                     </Col>
                     <Col xs={12} className="d-flex flex-wrap gap-4">
                         <Form.Check
@@ -222,9 +223,7 @@ export function MinionCalculator({ initialRanking, initialOptions, initialProduc
             </Form>
 
             {error ? <Alert variant="danger">The ranking could not be loaded. Change an input or try again shortly.</Alert> : null}
-            {ranking.generatedAt ? (
-                <p className="text-body-secondary">Prices read {formatDateAndTime(new Date(ranking.generatedAt), isMounted)}.</p>
-            ) : null}
+            {ranking.generatedAt ? <p className="text-body-secondary">Prices read {formatDateAndTime(new Date(ranking.generatedAt), isMounted)}.</p> : null}
 
             <Table responsive striped hover className="align-middle">
                 <thead>
@@ -282,5 +281,16 @@ export function MinionCalculator({ initialRanking, initialOptions, initialProduc
             </Table>
             {!loading && !error && rows.length === 0 ? <Alert variant="info">No minions match this setup.</Alert> : null}
         </section>
+    )
+
+    return (
+        <Tabs defaultActiveKey="ranking" id="minion-tools" className="mb-3" mountOnEnter>
+            <Tab eventKey="ranking" title="Rank minions">
+                {rankingPanel}
+            </Tab>
+            <Tab eventKey="upgrades" title="Suggest upgrades">
+                <MinionUpgrades hours={Number(offlineHoursInput)} />
+            </Tab>
+        </Tabs>
     )
 }
