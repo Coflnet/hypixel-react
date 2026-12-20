@@ -4255,17 +4255,18 @@ export interface OwnedTierSlot {
   /** @nullable */
   tier?: string | null;
   expires: string;
-  /** @nullable */
-  assignedUserId?: string | null;
+  assigned: boolean;
   /** @nullable */
   minecraftUuid?: string | null;
   version: number;
   /** @nullable */
-  recipientEmail?: string | null;
-  /** @nullable */
   minecraftName?: string | null;
   /** @nullable */
   subscriptionId?: string | null;
+  /** @nullable */
+  readonly assignedUserId?: string | null;
+  /** @nullable */
+  readonly recipientEmail?: string | null;
 }
 
 /**

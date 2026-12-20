@@ -6,17 +6,17 @@ import { getApiPremiumSlots, putApiPremiumSlotsIdAssignment } from '../../../api
 import type { OwnedTierSlot, SlotRecipient } from '../../../api/_generated/skyApi.schemas'
 import { GOOGLE_EMAIL, getSetting } from '../../../utils/SettingsUtils'
 
-function recipientName(slot: OwnedTierSlot) {
-    const minecraft = slot.minecraftName || slot.minecraftUuid
-    return (
-        [
-            slot.recipientEmail || (slot.assignedUserId ? `Account #${slot.assignedUserId}` : ''),
-            // Slots assigned to a Minecraft account before assignments went to accounts move on its next mod connection.
-            minecraft && !slot.assignedUserId ? `${minecraft} (moves to their SkyCofl account when they next connect with the mod)` : minecraft
-        ]
-            .filter(Boolean)
-            .join(' / ') || 'Unassigned'
-    )
+// Accept the previous API response during rollout.
+type Slot = Omit<OwnedTierSlot, 'assigned'> & { assigned?: boolean }
+
+function isAssigned(slot: Slot) {
+    return slot.assigned ?? Boolean(slot.assignedUserId || slot.minecraftUuid)
+}
+
+function recipientName(slot: Slot) {
+    if (!isAssigned(slot)) return 'Unassigned'
+    if (!slot.minecraftName) return 'Assigned'
+    return slot.assignedUserId ? slot.minecraftName : `${slot.minecraftName} (moves to their SkyCofl account when they next connect with the mod)`
 }
 
 function errorMessage(data: unknown) {
@@ -34,11 +34,11 @@ interface Props {
 }
 
 export default function TierSlots({ subscriptions, onCancelSubscription }: Props) {
-    const [slots, setSlots] = useState<OwnedTierSlot[]>([])
+    const [slots, setSlots] = useState<Slot[]>([])
     const [loading, setLoading] = useState(true)
     const [fromCheckout, setFromCheckout] = useState(false)
     const [error, setError] = useState('')
-    const [editing, setEditing] = useState<OwnedTierSlot>()
+    const [editing, setEditing] = useState<Slot>()
     const [mode, setMode] = useState<'email' | 'minecraft'>('email')
     const [recipient, setRecipient] = useState('')
     const [saving, setSaving] = useState(false)
@@ -66,7 +66,7 @@ export default function TierSlots({ subscriptions, onCancelSubscription }: Props
         void loadSlots()
     }, [])
 
-    async function saveAssignment(slot: OwnedTierSlot, assignment: Omit<SlotRecipient, 'version'>) {
+    async function saveAssignment(slot: Slot, assignment: Omit<SlotRecipient, 'version'>) {
         setSaving(true)
         setError('')
         try {
@@ -85,11 +85,12 @@ export default function TierSlots({ subscriptions, onCancelSubscription }: Props
         }
     }
 
-    function editSlot(slot: OwnedTierSlot) {
+    function editSlot(slot: Slot) {
         setError('')
         setEditing(slot)
-        setMode(slot.minecraftUuid ? 'minecraft' : 'email')
-        setRecipient(slot.minecraftName || slot.minecraftUuid || slot.recipientEmail || '')
+        const minecraft = isAssigned(slot) && slot.minecraftUuid
+        setMode(minecraft ? 'minecraft' : 'email')
+        setRecipient(minecraft ? slot.minecraftName || '' : '')
     }
 
     return (
@@ -126,7 +127,7 @@ export default function TierSlots({ subscriptions, onCancelSubscription }: Props
             <div className="d-flex flex-column gap-3">
                 {slots.map((slot, index) => {
                     const expired = !slot.expires || new Date(slot.expires).getTime() <= Date.now()
-                    const assigned = !!(slot.assignedUserId || slot.minecraftUuid)
+                    const assigned = isAssigned(slot)
                     const subscription = subscriptions.find(item => item.externalId === slot.subscriptionId)
                     const bundle = (subscription?.slotCount || 0) > 1
                     return (
