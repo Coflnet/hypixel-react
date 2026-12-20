@@ -297,7 +297,7 @@ function BuySubscription(props: Props) {
 
     /** opens an available payment option for the buyer's country */
     function onSubscribeClick(choice: PaymentProvider) {
-        if (!buyerCountry || postcode.needsPostcode || offer.loading || offer.unavailable || !declaration.confirmed) return
+        if (!buyerCountry || offer.loading || offer.unavailable || !declaration.confirmed) return
         const googleToken = sessionStorage.getItem('googleId')
         if (!googleToken) {
             toast.error('Please login to continue with the purchase')
@@ -479,7 +479,7 @@ function BuySubscription(props: Props) {
                 </CheckoutButton>
             )
         // a discount code still being checked (e.g. the promotion standing in for the link's code) would be left out of the checkout
-        const blocked = postcode.needsPostcode || !declaration.confirmed || isValidatingDiscount
+        const blocked = !declaration.confirmed || isValidatingDiscount
         if (offer.providers.length > 0)
             return <ProviderButtons tier={tier} providers={offer.providers} busyProvider={busyCheckout} disabled={blocked} onPay={onSubscribeClick} />
         return (

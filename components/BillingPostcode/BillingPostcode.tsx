@@ -10,7 +10,7 @@ export function useBillingPostcode(country?: string) {
         isGB,
         postcode,
         setPostcode,
-        needsPostcode: isGB && !valid,
+        invalid: normalized.length > 0 && !valid,
         northernIreland: isGB && valid && normalized.startsWith('BT')
     }
 }
@@ -18,11 +18,11 @@ export function useBillingPostcode(country?: string) {
 export default function BillingPostcode({ state, subscription }: { state: ReturnType<typeof useBillingPostcode>; subscription?: boolean }) {
     const id = useId()
     const [touched, setTouched] = useState(false)
-    const invalid = touched && state.needsPostcode
+    const invalid = touched && state.invalid
     if (!state.isGB) return null
     return (
         <Form.Group controlId={id} className="mb-3">
-            <Form.Label>Billing postcode</Form.Label>
+            <Form.Label>Billing postcode (optional)</Form.Label>
             <Form.Control
                 autoComplete="billing postal-code"
                 aria-describedby={`${id}-hint`}
@@ -40,7 +40,7 @@ export default function BillingPostcode({ state, subscription }: { state: Return
                         : 'Direct payments are unavailable in Northern Ireland. Continue with Lemon Squeezy.'
                     : invalid
                         ? 'Enter a valid UK billing postcode, for example SW1A 1AA.'
-                        : 'Enter a UK billing postcode to see the payment options for your address.'}
+                        : 'A UK billing postcode can help show the payment options for your address.'}
             </Form.Text>
         </Form.Group>
     )

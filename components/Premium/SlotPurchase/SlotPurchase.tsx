@@ -212,7 +212,7 @@ export default function SlotPurchase({ catalog, tier, purchaseType, slotCount, i
         if (!selected || busy) return
         const product = selected
         const recurring = isSubscription(product)
-        if (recurring && (postcode.needsPostcode || offer.loading || offer.unavailable || !declaration.confirmed)) return
+        if (recurring && (offer.loading || offer.unavailable || !declaration.confirmed)) return
         setBusy(true)
         setBusyProvider(recurring ? provider : null)
         setError('')
@@ -254,7 +254,7 @@ export default function SlotPurchase({ catalog, tier, purchaseType, slotCount, i
         if (offer.unavailable)
             return <SubscriptionUnavailable countryCode={countryCode} countryHint="Go back to correct your country if it’s wrong." />
         // a discount code still being checked would be left out of the checkout
-        const blocked = busy || postcode.needsPostcode || !canUsePrices || !declaration.confirmed || discount.validating
+        const blocked = busy || !canUsePrices || !declaration.confirmed || discount.validating
         if (offer.providers.length === 0 || offer.loading)
             return (
                 <Button variant="success" disabled={blocked || offer.loading} onClick={() => void checkout()}>
