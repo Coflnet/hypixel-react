@@ -7079,6 +7079,10 @@ provider?: string;
  * Optional ISO country the buyer selected; defaults to the request country
  */
 country?: string;
+/**
+ * True for a GB billing postcode starting with BT. The postcode stays in the browser.
+ */
+northernIreland?: boolean;
 };
 
 export type PostApiPremiumSubscriptionSubscriptionSlug401One = {
@@ -7094,6 +7098,10 @@ country?: string;
  * Optional plan slug; PayPal is only offered for plans it supports
  */
 productSlug?: string;
+/**
+ * True for a GB billing postcode starting with BT. The postcode stays in the browser.
+ */
+northernIreland?: boolean;
 };
 
 export type GetApiPremiumDiscountAutoParams = {
@@ -7101,6 +7109,10 @@ export type GetApiPremiumDiscountAutoParams = {
  * ISO country of the buyer
  */
 country?: string;
+/**
+ * True for a GB billing postcode starting with BT. The postcode stays in the browser.
+ */
+northernIreland?: boolean;
 };
 
 export type GetApiPremiumSubscription401One = {

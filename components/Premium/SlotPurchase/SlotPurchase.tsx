@@ -14,6 +14,7 @@ import Tooltip from '../../Tooltip/Tooltip'
 import { PREMIUM_TYPES } from '../../../utils/PremiumTypeUtils'
 import { Country } from '../../../utils/CountryUtils'
 import CountrySelect from '../../CountrySelect/CountrySelect'
+import BillingPostcode, { useBillingPostcode } from '../../BillingPostcode/BillingPostcode'
 import SlotCodes from './SlotCodes'
 import SlotUpsell from './SlotUpsell'
 import { LemonSqueezyShutdownNote, LinkCodeReplacedNote, PromotionNote, ProviderButtons, Savings, SubscriptionUnavailable } from '../Checkout/CheckoutParts'
@@ -101,10 +102,10 @@ function describeBilling(product: PurchaseableProduct, renewal: string, firstPay
 }
 
 /** the providers and promotion of the reviewed product, or of the whole country while none is reviewed */
-function useSlotCheckoutOffer(countryCode: string | undefined, purchaseType: PurchaseType, selected?: PurchaseableProduct): CheckoutOffer {
+function useSlotCheckoutOffer(countryCode: string | undefined, purchaseType: PurchaseType, selected?: PurchaseableProduct, northernIreland?: boolean): CheckoutOffer {
     const recurring = purchaseType === PurchaseType.SUBSCRIPTION
     const reviewed = selected && isSubscription(selected) ? selected.slug! : undefined
-    return useCheckoutOffer(recurring ? countryCode : undefined, reviewed)
+    return useCheckoutOffer(recurring ? countryCode : undefined, reviewed, northernIreland)
 }
 
 export default function SlotPurchase({ catalog, tier, purchaseType, slotCount, initialDiscountCode, countryCode, busy, onBusyChange: setBusy, onCountryChange, onChooseSlotCount, onChooseTier }: Props) {
@@ -115,7 +116,8 @@ export default function SlotPurchase({ catalog, tier, purchaseType, slotCount, i
     const [busyProvider, setBusyProvider] = useState<PaymentProvider | null>(null)
     const [error, setError] = useState('')
     const coflCoins = useCoflCoins()
-    const offer = useSlotCheckoutOffer(countryCode, purchaseType, selected)
+    const postcode = useBillingPostcode(countryCode)
+    const offer = useSlotCheckoutOffer(countryCode, purchaseType, selected, postcode.northernIreland || undefined)
     const reviewsSubscription = !!selected && isSubscription(selected)
     // every opened review is a new order: the declaration starts unticked
     const declaration = usePurchaseDeclaration(reviewsSubscription, reviewsSubscription ? selected!.slug! : '')
@@ -177,6 +179,7 @@ export default function SlotPurchase({ catalog, tier, purchaseType, slotCount, i
         const params = getCheckoutParams({
             provider,
             country: countryCode,
+            northernIreland: postcode.northernIreland,
             assignSlots: true,
             creatorCode: catalog.creatorCode,
             discountCode: discount.validated?.code,
@@ -209,7 +212,7 @@ export default function SlotPurchase({ catalog, tier, purchaseType, slotCount, i
         if (!selected || busy) return
         const product = selected
         const recurring = isSubscription(product)
-        if (recurring && (offer.loading || offer.unavailable || !declaration.confirmed)) return
+        if (recurring && (postcode.needsPostcode || offer.loading || offer.unavailable || !declaration.confirmed)) return
         setBusy(true)
         setBusyProvider(recurring ? provider : null)
         setError('')
@@ -251,7 +254,7 @@ export default function SlotPurchase({ catalog, tier, purchaseType, slotCount, i
         if (offer.unavailable)
             return <SubscriptionUnavailable countryCode={countryCode} countryHint="Go back to correct your country if it’s wrong." />
         // a discount code still being checked would be left out of the checkout
-        const blocked = busy || !canUsePrices || !declaration.confirmed || discount.validating
+        const blocked = busy || postcode.needsPostcode || !canUsePrices || !declaration.confirmed || discount.validating
         if (offer.providers.length === 0 || offer.loading)
             return (
                 <Button variant="success" disabled={blocked || offer.loading} onClick={() => void checkout()}>
@@ -346,6 +349,7 @@ export default function SlotPurchase({ catalog, tier, purchaseType, slotCount, i
                     <CountrySelect onCountryChange={onCountryChange} />
                 </div>
             ) : null}
+            {hasSubscriptions && !reviewsSubscription ? <BillingPostcode state={postcode} subscription /> : null}
             {offer.unavailable && !reviewsSubscription ? <SubscriptionUnavailable countryCode={countryCode} /> : null}
             {/* the review dialog has its own copy; two would keep separate input state */}
             {hasSubscriptions && !loading && !catalogError && !offer.unavailable && !reviewsSubscription ? (
@@ -516,6 +520,7 @@ export default function SlotPurchase({ catalog, tier, purchaseType, slotCount, i
                             You save {money(selectedQuote.saved, selectedQuote.currency)} (~{selectedQuote.savedPercent}% off)
                         </Savings>
                     ) : null}
+                    <BillingPostcode state={postcode} subscription />
                     {showPromotion ? <PromotionNote promotion={offer.promotion!} weeks={billingWeeks} /> : null}
                     {selected && !offer.unavailable ? <SlotCodes catalog={catalog} discount={discount} creatorPercent={catalog.creatorPercent(selected)} weeks={billingWeeks} /> : null}
                     <p>

@@ -206,6 +206,7 @@ export function getDiscountCodeFor(code: string | null | undefined, promotion: A
 interface CheckoutRequest {
     provider: PaymentProvider
     country?: string
+    northernIreland?: boolean
     creatorCode?: string | null
     discountCode?: string | null
     promotion?: AutoDiscount | null
@@ -213,12 +214,16 @@ interface CheckoutRequest {
     assignSlots?: boolean
 }
 
-/** query of POST /api/premium/subscription/{slug}; the Lemon Squeezy request stays as before, without provider and country */
+/** query of POST /api/premium/subscription/{slug}; omit provider and country for Lemon Squeezy unless routing by postcode */
 export function getCheckoutParams(request: CheckoutRequest): PostApiPremiumSubscriptionSubscriptionSlugParams {
     const params: PostApiPremiumSubscriptionSubscriptionSlugParams = {
         assignSlots: request.assignSlots || undefined,
         creatorCode: request.creatorCode || undefined,
         discountcode: getDiscountCodeFor(request.discountCode, request.promotion, request.provider)
+    }
+    if (request.northernIreland) {
+        params.country = request.country
+        params.northernIreland = true
     }
     if (request.provider === 'lemonsqueezy') return params
     return { ...params, provider: request.provider, country: request.country || undefined }

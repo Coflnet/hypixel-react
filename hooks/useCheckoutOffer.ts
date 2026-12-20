@@ -22,12 +22,16 @@ const MAX_TIMEOUT = 2 ** 31 - 1
  * The payment options for `country`, limited to `productSlug` when given. A failed request keeps the Lemon Squeezy
  * fallback. While another country or product loads, the previous providers are kept to preserve applied codes.
  */
-export function useSubscriptionProviders(country?: string, productSlug?: string) {
+export function useSubscriptionProviders(country?: string, productSlug?: string, northernIreland?: boolean) {
     const query = useGetApiPremiumSubscriptionProviders(
-        { country, productSlug },
+        { country, productSlug, northernIreland },
         { query: { enabled: !!country, staleTime: PROVIDERS_STALE_TIME, retry: false, placeholderData: keepPreviousData } }
     )
-    const options = country && query.data?.status === 200 ? query.data.data : undefined
+    const response = country && query.data?.status === 200 ? query.data.data : undefined
+    // An older Payments deployment or a retained response may still include direct offers for GB.
+    const options = northernIreland && Array.isArray(response)
+        ? response.filter(option => option.mode === 'managed' || option.provider === 'lemonsqueezy')
+        : response
     const providers = getDirectProviders(options)
     const pending = !country || query.isLoading
     const loading = pending || query.isPlaceholderData
@@ -55,9 +59,9 @@ function usePromotionClock(promotion: AutoDiscount | null): Date {
 }
 
 /** the promotion new subscriptions from `country` get automatically while it runs; fetched once per country and page */
-export function useAutoPromotion(country?: string) {
+export function useAutoPromotion(country?: string, northernIreland?: boolean) {
     const query = useGetApiPremiumDiscountAuto(
-        { country },
+        { country, northernIreland },
         { query: { enabled: !!country, staleTime: Infinity, retry: false, placeholderData: keepPreviousData } }
     )
     // another country's answer is kept while this country's loads: it is never shown as this country's promotion
@@ -83,9 +87,9 @@ export interface CheckoutOffer {
 }
 
 /** how a new subscription can be paid and which promotion it gets; without a product slug for the whole country */
-export function useCheckoutOffer(country?: string, productSlug?: string): CheckoutOffer {
-    const providers = useSubscriptionProviders(country, productSlug)
-    const auto = useAutoPromotion(country)
+export function useCheckoutOffer(country?: string, productSlug?: string, northernIreland?: boolean): CheckoutOffer {
+    const providers = useSubscriptionProviders(country, productSlug, northernIreland)
+    const auto = useAutoPromotion(country, northernIreland)
     return {
         providers: providers.providers,
         unavailable: providers.unavailable,
