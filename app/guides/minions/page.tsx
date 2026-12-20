@@ -19,7 +19,8 @@ export default function MinionGuide() {
                 <Link href="/guides">SkyBlock guides</Link>
                 <h1 className="mt-2">Hypixel SkyBlock Minion Guide</h1>
                 <p className="lead">
-                    Your first minion can fill up in half an hour. Before you spend coins on fuel, check how much it can hold until you log back in.
+                    Your first minion can fill up in half an hour. Before you spend coins on fuel, use the <Link href="/minions">Minion Calculator</Link> to
+                    check whether storage will last until you log back in.
                 </p>
 
                 <p>

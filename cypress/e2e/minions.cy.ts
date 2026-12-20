@@ -26,6 +26,7 @@ describe('Minion calculator', () => {
         cy.visit('/guides')
         cy.get('a[href="/guides/minions"]').first().click()
         cy.contains('h1', 'Minion Guide').should('be.visible')
+        cy.contains('article a', 'Minion Calculator').should('be.visible').and('have.attr', 'href', '/minions')
         cy.get('a[href="#skyblock-0-28"]').click()
         cy.get('#skyblock-0-28').should('be.visible').and('contain.text', '0.28')
         cy.get('#offlineHours').clear().type('8')
