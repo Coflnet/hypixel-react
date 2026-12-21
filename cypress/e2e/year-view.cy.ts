@@ -127,6 +127,11 @@ function visitGraph(range: string) {
 describe('Price range statistics', () => {
     beforeEach(stubRanges)
 
+    function setTimezone(timezoneId: string) {
+        return cy.then(() => Cypress.automation('remote:debugger:protocol', { command: 'Emulation.setTimezoneOverride', params: { timezoneId } }))
+    }
+    afterEach(() => setTimezone(''))
+
     it('refreshes average and chart series across ranges and ignores late annotations', () => {
         visitGraph('day')
         expectGraph(100)
@@ -230,9 +235,6 @@ describe('Price range statistics', () => {
     })
 
     it('filters enchanted-book UTC boundaries in a non-UTC browser and resets without reloading', () => {
-        function setTimezone(timezoneId: string) {
-            return cy.then(() => Cypress.automation('remote:debugger:protocol', { command: 'Emulation.setTimezoneOverride', params: { timezoneId } }))
-        }
         setTimezone('Europe/Berlin')
         cy.clock(new Date('2026-12-21T12:00:00Z').getTime(), ['Date'])
         cy.intercept('GET', '**/api/filter/options?itemTag=ENCHANTED_BOOK', { body: [] })
@@ -260,7 +262,6 @@ describe('Price range statistics', () => {
         cy.contains('button', 'Reset').click()
         cy.contains('b', 'Avg Price:').parent().should('contain', '750')
         cy.then(() => expect(yearRequests).to.equal(1))
-        setTimezone('')
     })
 
     it('restores the chart after a failed year request', () => {
