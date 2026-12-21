@@ -426,7 +426,7 @@ export function parseDate(dateString: string) {
     if (typeof dateString === 'object' && typeof (dateString as any).getTime === 'function') {
         dateString = (dateString as Date).toISOString()
     }
-    if (dateString.slice(-1) === 'Z') {
+    if (/(?:Z|[+-]\d{2}:?\d{2})$/i.test(dateString)) {
         return new Date(dateString)
     }
     return new Date(dateString + 'Z')
