@@ -220,7 +220,11 @@ describe('Price range statistics', () => {
         cy.contains('Statistics Summary').should('be.visible')
     })
 
-    it('redraws and resets the enchanted-book chart without reloading the full-year figures', () => {
+    it('filters enchanted-book UTC boundaries in a non-UTC browser and resets without reloading', () => {
+        function setTimezone(timezoneId: string) {
+            return cy.then(() => Cypress.automation('remote:debugger:protocol', { command: 'Emulation.setTimezoneOverride', params: { timezoneId } }))
+        }
+        setTimezone('Europe/Berlin')
         cy.clock(new Date('2026-12-21T12:00:00Z').getTime(), ['Date'])
         cy.intercept('GET', '**/api/filter/options?itemTag=ENCHANTED_BOOK', { body: [] })
         let yearRequests = 0
@@ -230,8 +234,8 @@ describe('Price range statistics', () => {
             request.reply({
                 ...yearHistory,
                 prices: [
-                    { avg: 600, min: 590, max: 610, volume: 6, time: '2026-01-02T23:00:00Z' },
-                    { avg: 900, min: 890, max: 910, volume: 9, time: '2026-03-01T00:00:00Z' }
+                    { avg: 600, min: 590, max: 610, volume: 6, time: '2025-12-27T00:00:00' },
+                    { avg: 900, min: 890, max: 910, volume: 9, time: '2026-01-03T00:00:00' }
                 ]
             })
         })
@@ -247,6 +251,7 @@ describe('Price range statistics', () => {
         cy.contains('button', 'Reset').click()
         cy.contains('b', 'Avg Price:').parent().should('contain', '750')
         cy.then(() => expect(yearRequests).to.equal(1))
+        setTimezone('')
     })
 
     it('restores the chart after a failed year request', () => {

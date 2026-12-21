@@ -7,6 +7,7 @@ const dayMs = 24 * 60 * 60 * 1000
 export type YearDateRange = { startDate?: string; endDate?: string }
 
 const utcDate = (time: number) => new Date(time).toISOString().slice(0, 10)
+const utcDayStart = (date: string) => Date.parse(`${date}T00:00:00Z`)
 
 export function earliestFullWeek(now = Date.now()): YearDateRange {
     // The yearly API scans a rolling 360 days. Start at the first full UTC day.
@@ -16,17 +17,17 @@ export function earliestFullWeek(now = Date.now()): YearDateRange {
 export function yearHistoryParams(itemFilter?: ItemFilter, range?: YearDateRange | null) {
     const params = cleanFilters(itemFilter)
     // The API uses exclusive Unix-second bounds. Use the seconds outside the selected dates.
-    if (range?.startDate) params.EndAfter = String(Date.parse(`${range.startDate}T00:00:00Z`) / 1000 - 1)
-    if (range?.endDate) params.EndBefore = String((Date.parse(`${range.endDate}T00:00:00Z`) + dayMs) / 1000)
+    if (range?.startDate) params.EndAfter = String(utcDayStart(range.startDate) / 1000 - 1)
+    if (range?.endDate) params.EndBefore = String((utcDayStart(range.endDate) + dayMs) / 1000)
     return params
 }
 
-export function filterYearChartPrices<T extends { time: string | Date }>(prices: T[], range: YearDateRange | null) {
+export function filterYearChartPrices(prices: ItemPrice[], range: YearDateRange | null) {
     if (!range) return prices
-    const start = range.startDate ? Date.parse(`${range.startDate}T00:00:00Z`) : -Infinity
-    const end = range.endDate ? Date.parse(`${range.endDate}T00:00:00Z`) + dayMs : Infinity
+    const start = range.startDate ? utcDayStart(range.startDate) : -Infinity
+    const end = range.endDate ? utcDayStart(range.endDate) + dayMs : Infinity
     return prices.filter(price => {
-        const time = new Date(price.time).getTime()
+        const time = price.time.getTime()
         return time >= start && time < end
     })
 }

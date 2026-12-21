@@ -27,13 +27,14 @@ import { useGetApiItemPriceItemTagHistoryYear } from '../../../api/_generated/sk
 import Link from 'next/link'
 import { v4 as generateUUID } from 'uuid'
 import { useGetApiMayor } from '../../../api/_generated/skyApi'
-import type { PriceStatistics, CoflnetSkyMayorModelsModelElectionPeriod, AuctionPreview, GetApiItemPriceItemTagHistoryYearParams } from '../../../api/_generated/skyApi.schemas'
+import type { PriceStatistics, AuctionPreview, GetApiItemPriceItemTagHistoryYearParams } from '../../../api/_generated/skyApi.schemas'
 import { hasHighEnoughPremium, PREMIUM_RANK } from '../../../utils/PremiumTypeUtils'
 import NitroAdSlot from '../../Ads/NitroAdSlot'
 import { getItemFilterFromUrl } from '../../../utils/Parser/URLParser'
 import { orFallback } from '../../../utils/PromiseUtils'
 import { getInitialGraphFilter } from '../../../utils/GraphFilter'
 import { keepKnownFilterKeys } from '../../../utils/Parser/ItemFilterParams'
+import { parseItemPrice } from '../../../utils/Parser/APIResponseParser'
 
 const HOUR_IN_MS = 60 * 60 * 1000
 
@@ -57,7 +58,8 @@ const normaliseMayorRange = (start: Date, end: Date) => {
     return { from, to }
 }
 
-type YearStatistics = PriceStatistics & {
+type YearStatistics = Omit<PriceStatistics, 'prices'> & {
+    prices?: ItemPrice[]
     isPremiumRequired?: boolean
     recentAuctions?: AuctionPreview[]
 }
@@ -81,17 +83,15 @@ interface Props {
     item: Item
 }
 
-type GraphPrice = { time: Date | string; avg: number; min: number; max: number; volume: number }
-
-function getAveragePrice(prices: GraphPrice[]) {
+function getAveragePrice(prices: ItemPrice[]) {
     return prices.length ? Math.round(prices.reduce((sum, price) => sum + price.avg, 0) / prices.length) : 0
 }
 
-function createChartOptions(previous: typeof graphConfig, prices: GraphPrice[]) {
+function createChartOptions(previous: typeof graphConfig, prices: ItemPrice[]) {
     const values = ['avg', 'min', 'max', 'volume'] as const
     return {
         ...previous,
-        xAxis: previous.xAxis.map(axis => ({ ...axis, data: prices.map(price => new Date(price.time).getTime()) })),
+        xAxis: previous.xAxis.map(axis => ({ ...axis, data: prices.map(price => price.time.getTime()) })),
         series: previous.series.map((series, index) => ({
             ...series,
             data: index < values.length ? prices.map(price => price[values[index]].toFixed(2)) : [],
@@ -118,7 +118,6 @@ function AuctionHousePriceGraph(props: Props) {
     const [yearStatistics, setYearStatistics] = useState<YearStatistics | null>(null)
     const [historyError, setHistoryError] = useState<string | null>(null)
     const [yearDateRange, setYearDateRange] = useState<YearDateRange | null>(null)
-    const [mayorPeriods, setMayorPeriods] = useState<CoflnetSkyMayorModelsModelElectionPeriod[]>([])
     const [isYearLoading, setIsYearLoading] = useState(false)
     const [yearParams, setYearParams] = useState<(GetApiItemPriceItemTagHistoryYearParams & Record<string, unknown>) | undefined>(undefined)
     const [yearFetchOptions, setYearFetchOptions] = useState<RequestInit | undefined>(undefined)
@@ -199,12 +198,10 @@ function AuctionHousePriceGraph(props: Props) {
     const mayorQuery = useGetApiMayor(mayorParams, { query: { enabled: fetchspan === DateRange.YEAR } })
 
     useEffect(() => {
-        if (mayorQuery.data) {
-            setMayorPeriods(mayorQuery.data.data || [])
-        } else if (mayorQuery.error) {
+        if (mayorQuery.error) {
             console.error(mayorQuery.error)
         }
-    }, [mayorQuery.data, mayorQuery.error])
+    }, [mayorQuery.error])
 
     const authKey = yearFetchOptions?.headers ? yearFetchOptions.headers : null
     const yearQuery = useGetApiItemPriceItemTagHistoryYear(props.item.tag, yearParams, {
@@ -228,7 +225,9 @@ function AuctionHousePriceGraph(props: Props) {
 
             setIsYearLoading(false)
             setHistoryError(null)
-            const data = response.data as (YearStatistics & {
+            const data = response.data as (PriceStatistics & {
+                isPremiumRequired?: boolean
+                recentAuctions?: AuctionPreview[]
                 trace?: string
                 slug?: string
                 premiumRequired?: boolean
@@ -264,9 +263,9 @@ function AuctionHousePriceGraph(props: Props) {
             }
 
             if (data && typeof data === 'object' && 'prices' in data) {
-                setYearStatistics(data)
-
-                updateYearPrices(data, yearDateRange)
+                const statistics = { ...data, prices: data.prices?.map(parseItemPrice) }
+                setYearStatistics(statistics)
+                updateYearPrices(statistics, yearDateRange)
                 setIsLoading(false)
             } else {
                 setIsLoading(false)
@@ -532,7 +531,7 @@ function AuctionHousePriceGraph(props: Props) {
 
             {fetchspan === DateRange.YEAR && (
                 <QuickDateSelect
-                    mayorPeriods={mayorPeriods}
+                    mayorPeriods={mayorQuery.data?.data ?? []}
                     value={yearDateRange}
                     chartOnly={usesLocalYearRange}
                     onChange={range => {
