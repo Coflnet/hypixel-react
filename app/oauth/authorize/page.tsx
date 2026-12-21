@@ -90,8 +90,8 @@ export default function Authorize() {
                             <ul>
                                 <li>Change settings and manage notifications and trades</li>
                                 <li>Send permitted commands through your connected Minecraft mod</li>
-                                <li>Start checkout, spend CoflCoins, and claim or assign benefits</li>
-                                <li>Manage subscriptions, including cancellation</li>
+                                <li>Claim benefits and assign paid slots to other users</li>
+                                <li>Start checkout and manage subscriptions, including cancellation</li>
                             </ul>
                         )}
                         <p>Approve only if you recognize the callback and started the connection.</p>

@@ -9,8 +9,8 @@ const state = 'state-from-app'
 const writePermissions = [
     'Change settings and manage notifications and trades',
     'Send permitted commands through your connected Minecraft mod',
-    'Start checkout, spend CoflCoins, and claim or assign benefits',
-    'Manage subscriptions, including cancellation'
+    'Claim benefits and assign paid slots to other users',
+    'Start checkout and manage subscriptions, including cancellation'
 ]
 
 function authorizeUrl(options: Record<string, string> = {}) {
