@@ -88,8 +88,8 @@ const SELL_TEXT: Record<MinionRankingOptions['sell'], string> = {
 
 const HOPPER_TEXT: Record<MinionRankingOptions['hopper'], string> = {
     none: 'no hopper',
-    budget: 'Budget Hopper',
-    enchanted: 'Enchanted Hopper'
+    budget: 'Golden Hopper',
+    enchanted: 'Enchanted Golden Hopper'
 }
 
 function formatCollectionInterval(hours: number): string {

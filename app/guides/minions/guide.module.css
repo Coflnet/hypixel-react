@@ -1,0 +1,17 @@
+.guide {
+    max-width: 56rem;
+}
+
+.guide a {
+    color: var(--bs-link-color);
+    text-underline-offset: 0.15em;
+}
+
+.guide a:hover {
+    text-decoration-thickness: 2px;
+}
+
+.guide code {
+    color: inherit;
+    font-weight: bold;
+}

@@ -116,6 +116,7 @@ import {
     postApiPremiumUserOwns,
     postApiItemsNames,
     postApiFilter,
+    getApiMinionsBest,
     getApiItemItemTagSimilar,
     getApiAuctionsUidUidSold,
     getApiMayor,
@@ -1546,34 +1547,12 @@ export function initAPI(returnSSRResponse: boolean = false): API {
         })
     }
 
-    let getBestMinions = (options: MinionRankingOptions): Promise<MinionRankingResponse> => {
-        let query = new URLSearchParams({
-            offlineHours: options.offlineHours.toString(),
-            sell: options.sell,
-            buy: options.buy,
-            objective: options.objective,
-            speedBoost: options.speedBoost.toString(),
-            hopper: options.hopper,
-            compaction: options.compaction.toString(),
-            derpy: options.derpy.toString(),
-            limit: options.limit.toString()
-        })
-        if (options.budget !== undefined) {
-            query.set('budget', options.budget.toString())
+    async function getBestMinions(options: MinionRankingOptions): Promise<MinionRankingResponse> {
+        const response = await getApiMinionsBest(options)
+        if (response.status !== 200 || !Array.isArray(response.data?.minions)) {
+            throw new Error('Minion ranking unavailable')
         }
-
-        return new Promise((resolve, reject) => {
-            httpApi.sendApiRequest({
-                type: RequestType.GET_BEST_MINIONS,
-                customRequestURL: `${getApiEndpoint()}/${RequestType.GET_BEST_MINIONS}?${query.toString()}`,
-                data: '',
-                resolve,
-                reject: function (error) {
-                    apiErrorHandler(RequestType.GET_BEST_MINIONS, error, options)
-                    reject(error)
-                }
-            })
-        })
+        return response.data
     }
 
     let triggerPlayerNameCheck = (playerUUID: string): Promise<void> => {

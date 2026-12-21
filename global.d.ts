@@ -270,27 +270,8 @@ interface MinionRankingOptions {
     limit: number
 }
 
-interface MinionRanking {
-    name?: string
-    tier: number
-    coinsPerDay: number
-    experiencePerDay: number
-    setupCost: number
-    paybackDays?: number | null
-    secondsBetweenHarvests: number
-    hoursToFill: number
-    storageLimited: boolean
-    compacted: boolean
-    missingRequirements?: string[] | null
-    unpricedIngredients?: string[] | null
-    productTags?: string[] | null
-    itemPages?: string[] | null
-}
-
-interface MinionRankingResponse {
-    minions?: MinionRanking[] | null
-    generatedAt: string
-}
+type MinionRanking = import('./api/_generated/skyApi.schemas').MinionRanking
+type MinionRankingResponse = import('./api/_generated/skyApi.schemas').MinionRankingResponse
 
 interface API {
     search(searchText: string): Promise<SearchResultItem[]>

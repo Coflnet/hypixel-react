@@ -40,7 +40,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             lastModified: entry.lastModified,
             changeFrequency: entry.changeFrequency,
             priority: entry.priority
-        }))
+        })).filter(guide => !staticPages.some(page => page.url === guide.url))
         sitemapEntries.push(...guidePages)
         console.log(`Added ${guidePages.length} dynamically discovered guide pages to sitemap`)
     } catch (error) {

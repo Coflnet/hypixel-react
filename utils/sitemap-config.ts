@@ -482,6 +482,14 @@ export const SITEMAP_CONFIG = {
             keywords: ['kat flips', 'best kat flips', 'kat pet upgrade cost', 'kat flower', 'kat bouquet']
         },
         {
+            url: '/guides/minions',
+            priority: 0.7,
+            changefreq: 'monthly' as const,
+            title: 'Minion Guide',
+            description: 'Set up your first Cobblestone Minion, manage storage and unlock more minion slots.',
+            keywords: ['minion guide', 'minion slots', 'minion storage', 'cobblestone minion']
+        },
+        {
             url: '/guides/optimal-minion-setups',
             priority: 0.6,
             changefreq: 'monthly' as const,

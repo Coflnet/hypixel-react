@@ -30,6 +30,9 @@ export default function OptimalMinionSetupsPage() {
                                 <strong>Minions are a source of passive income.</strong> They produce materials while you are offline. Use the <Link href="/minions">Minion Calculator</Link> to compare setups with your budget and collection schedule, then work out the cost of fuel and upgrades before expanding.
                             </CardText>
                             <CardText>
+                                Just starting out? Follow the <Link href="/guides/minions">Minion Guide</Link> to upgrade your first Cobblestone Minion and unlock more slots.
+                            </CardText>
+                            <CardText>
                                 <strong>Plan for break-even.</strong> Some setups take weeks or months to pay back after accounting for fuel and fees. Keep your early upgrades small until you know what your setup produces.
                             </CardText>
 

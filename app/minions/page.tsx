@@ -45,7 +45,7 @@ function parseOptions(params: MinionSearchParams): MinionRankingOptions {
     const budget = budgetValue ? numberParam(budgetValue, 0) : undefined
 
     return {
-        offlineHours: numberParam(first(params.offlineHours), defaults.offlineHours, 1),
+        offlineHours: numberParam(first(params.offlineHours), defaults.offlineHours, 0.25),
         budget,
         sell: enumParam(first(params.sell), ['offer', 'instant', 'npc'] as const, defaults.sell),
         buy: enumParam(first(params.buy), ['instant', 'order'] as const, defaults.buy),
@@ -54,7 +54,7 @@ function parseOptions(params: MinionSearchParams): MinionRankingOptions {
         hopper: enumParam(first(params.hopper), ['none', 'budget', 'enchanted'] as const, defaults.hopper),
         compaction: first(params.compaction) !== 'false',
         derpy: first(params.derpy) === 'true',
-        limit: Math.floor(Math.min(50, numberParam(first(params.limit), defaults.limit, 1)))
+        limit: Math.floor(Math.min(100, numberParam(first(params.limit), defaults.limit, 1)))
     }
 }
 
@@ -70,7 +70,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Min
                 <h1>Hypixel SkyBlock Minion Calculator</h1>
                 <p className="lead">Find the best minion for the time you actually leave it running.</p>
                 <p>
-                    Planning a collection around Derpy? Check the <Link href="/mayor">current mayor and election schedule</Link>.
+                    New to storage and upgrades? Read the{' '}
+                    <Link className="link-success" href="/guides/minions">
+                        Minion Guide
+                    </Link>
+                    . Planning a collection around Derpy? Check the <Link href="/mayor">current mayor and election schedule</Link>.
                 </p>
                 <hr />
                 <MinionSummary ranking={ranking} options={options} productNames={productNames} />
