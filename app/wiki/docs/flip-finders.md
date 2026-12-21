@@ -174,6 +174,6 @@ All Active Finders = Maximum coverage
 - Run `/cofl set` and look for the `finders` setting. See the [finder setting reference](/wiki/settings#finders-allowedfinders) for values.
 
 ## See Also
-- [Item Flipper Guide](/wiki/flipper)
+- [Auction Flipper Guide](/wiki/flipper)
 - [Filters & Restrictions](/wiki/filters)
 - [Settings](/wiki/settings)
