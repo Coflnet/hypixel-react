@@ -18,6 +18,7 @@ export default function Authorize() {
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState('')
     const destination = app && new URL(app.redirect_uri)
+    const writeAccess = app?.scope === 'read write'
 
     useEffect(() => {
         const abort = new AbortController()
@@ -83,10 +84,17 @@ export default function Authorize() {
                             <strong>{app.redirect_uri}</strong>
                         </p>
                         <p>
-                            <strong>{app.scope === 'read write' ? 'Read and write' : 'Read only'}</strong>. The app can read account data and transaction
-                            history{app.scope === 'read write' ? ', change settings, manage notifications, trades, and subscriptions, and start checkout' : ''}.
-                            Approve only if you recognize the callback and started the connection.
+                            <strong>{writeAccess ? 'Read and write' : 'Read only'}</strong>. The app can read account data and transaction history.
                         </p>
+                        {writeAccess && (
+                            <ul>
+                                <li>Change settings and manage notifications and trades</li>
+                                <li>Send permitted commands through your connected Minecraft mod</li>
+                                <li>Start checkout, spend CoflCoins, and claim or assign benefits</li>
+                                <li>Manage subscriptions, including cancellation</li>
+                            </ul>
+                        )}
+                        <p>Approve only if you recognize the callback and started the connection.</p>
                         {login ? (
                             <p>
                                 Signed in as <strong>{userFromToken(login)}</strong>

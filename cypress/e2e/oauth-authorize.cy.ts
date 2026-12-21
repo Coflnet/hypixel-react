@@ -6,6 +6,12 @@ const clientPath = '/api/oauth/client'
 const authorizePath = '/api/oauth/authorize'
 const callbackPath = '/oauth-test-callback'
 const state = 'state-from-app'
+const writePermissions = [
+    'Change settings and manage notifications and trades',
+    'Send permitted commands through your connected Minecraft mod',
+    'Start checkout, spend CoflCoins, and claim or assign benefits',
+    'Manage subscriptions, including cancellation'
+]
 
 function authorizeUrl(options: Record<string, string> = {}) {
     return (
@@ -93,7 +99,8 @@ describe('Third-party app consent', () => {
         cy.contains('strong', callback.href).should('be.visible')
         cy.contains('Read only').should('be.visible')
         cy.contains('Read and write').should('not.exist')
-        cy.contains('start checkout').should('not.exist')
+        cy.contains('The app can read account data and transaction history.').should('be.visible')
+        writePermissions.forEach(permission => cy.contains('li', permission).should('not.exist'))
         cy.contains('Sign in with Google to confirm which account to share.').should('be.visible')
         cy.contains('button', 'Allow access for 24 hours').should('not.exist')
         cy.window().then(window => window.history.replaceState(null, '', '/oauth/authorize?state=replaced'))
@@ -111,8 +118,10 @@ describe('Third-party app consent', () => {
         cy.contains('strong', callback).should('be.visible')
         cy.contains('Its identity is unverified.').should('be.visible')
         cy.contains('Read and write').should('be.visible')
-        cy.contains('manage notifications, trades, and subscriptions').should('be.visible')
-        cy.contains('start checkout').should('be.visible')
+        cy.contains('The app can read account data and transaction history.').should('be.visible')
+        writePermissions.forEach(permission => cy.contains('li', permission).should('be.visible'))
+        cy.contains('24 hours').should('be.visible')
+        cy.contains('Approve only if you recognize the callback and started the connection.').should('be.visible')
         cy.contains('unverified-remote-tool').should('not.exist')
     })
 
