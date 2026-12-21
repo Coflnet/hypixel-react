@@ -34,15 +34,31 @@ describe('Auction page', () => {
         cy.location('pathname').should('eq', '/player/0ae0f0282ee846fea7b1606a9fdf5128')
     })
 
+    it('shows a standalone base item cost without an expandable breakdown', () => {
+        cy.intercept('POST', '**/api/mod/pricing/breakdown', [{
+            craftPrice: [{ itemTag: 'CAKE_SOUL', attribute: null, count: 1, price: 1000, formattedReson: 'Base Item price' }]
+        }]).as('craftCost')
+        cy.visit('/auction/73137bc47df84d31a9d8b010078ada0f')
+        getRequestedItem().its('tag').should('equal', 'CAKE_SOUL')
+        cy.get('a[href="/item/CAKE_SOUL"]').should('be.visible')
+        cy.get('[data-testid="auction-craft-cost"]').within(() => {
+            cy.contains('.badge', 'Base Item Cost:').should('be.visible')
+            cy.get('button, li').should('not.exist')
+            cy.contains('span[tabindex="0"]', /1[.,]000 Coins/).focus()
+        })
+        cy.get('[role="tooltip"]').should('contain.text', 'Prices from')
+    })
+
     it('loads the craft cost and lists its parts', () => {
         const hotPotatoBook = { itemTag: 'HOT_POTATO_BOOK', attribute: 'hpc', count: 1, price: 50 }
         cy.intercept('POST', '**/api/mod/pricing/breakdown', [{
             craftPrice: [
-                { itemTag: 'ASPECT_OF_THE_DRAGON', attribute: null, count: 1, price: 1000 },
+                { itemTag: 'ASPECT_OF_THE_DRAGON', attribute: null, count: 1, price: 1000, formattedReson: 'Base Item price' },
                 hotPotatoBook,
                 hotPotatoBook,
                 { itemTag: 'FLAWLESS_SAPPHIRE_GEM', attribute: 'unlocked_slots', count: 4, price: 400 },
                 { itemTag: null, attribute: 'unlocked_slots', count: 1, price: 7 },
+                { itemTag: 'ENCHANTMENT_SHARPNESS_5', attribute: 'enchant_sharpness', count: 1, price: 300 },
                 { itemTag: 'WITHER_BLOOD', attribute: null, count: 1, price: 0 },
                 { itemTag: '', attribute: null, count: 1, price: 0 }
             ]
@@ -56,9 +72,10 @@ describe('Auction page', () => {
         })
         // a price already includes its count, so the four gems add 400
         cy.get('[data-testid="auction-craft-cost"]').within(() => {
-            cy.contains('button', /^1[.,]507 Coins \(incomplete\)$/).should('have.attr', 'aria-expanded', 'false').click()
-            cy.get('li').should('have.length', 5)
+            cy.contains('button', /^1[.,]807 Coins \(incomplete\)$/).should('have.attr', 'aria-expanded', 'false').click()
+            cy.get('li').should('have.length', 6)
             cy.contains('li', 'Wither Blood').should('contain', 'No price known')
+            cy.contains('li', 'Enchantment Sharpness 5').should('contain', '300 Coins')
             cy.contains('li', '2x Hot Potato Book').should('contain', '100 Coins')
             cy.contains('li', '4x Flawless Sapphire Gem').should('contain', '400 Coins')
             cy.contains('li', 'Unlocked Slots').should('contain', '7 Coins').find('a').should('not.exist')
@@ -81,7 +98,7 @@ describe('Auction page', () => {
     it('labels an enchanting table enchantment instead of counting it as a missing price', () => {
         cy.intercept('POST', '**/api/mod/pricing/breakdown', [{
             craftPrice: [
-                { itemTag: 'ASPECT_OF_THE_DRAGON', attribute: null, count: 1, price: 1000 },
+                { itemTag: 'ASPECT_OF_THE_DRAGON', attribute: null, count: 1, price: 1000, formattedReson: 'Base Item price' },
                 { itemTag: 'ENCHANTMENT_SHARPNESS_5', attribute: null, count: 1, price: 0 },
                 { itemTag: 'HOT_POTATO_BOOK', attribute: 'hpc', count: 1, price: 50 }
             ]
@@ -97,7 +114,7 @@ describe('Auction page', () => {
     it('shows no craft cost total when the base item has no price', () => {
         cy.intercept('POST', '**/api/mod/pricing/breakdown', [{
             craftPrice: [
-                { itemTag: 'CAKE_SOUL', attribute: null, count: 1, price: 20000000000 },
+                { itemTag: 'CAKE_SOUL', attribute: null, count: 1, price: 20000000000, formattedReson: 'Base Item price' },
                 { itemTag: 'HOT_POTATO_BOOK', attribute: 'hpc', count: 1, price: 50 }
             ]
         }])

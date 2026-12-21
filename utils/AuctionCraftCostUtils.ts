@@ -17,15 +17,17 @@ export interface AuctionCraftCost {
     /** Cost of a single item; undefined if the base item has no known price */
     total?: number
     parts: AuctionCraftCostPart[]
+    isBaseOnly: boolean
 }
 
 // the API answers with 0 or a 20b placeholder if it knows no price, ingame everything from 10b is shown as unavailable
 const UNAVAILABLE_BASE_PRICE = 10_000_000_000
 
 export async function loadAuctionCraftCost(auction: any): Promise<AuctionCraftCost> {
-    const response = await postApiModPricingBreakdown([toCraftCostItem(auction)])
+    const item = toCraftCostItem(auction)
+    const response = await postApiModPricingBreakdown([item])
     if (response.status !== 200 || !Array.isArray(response.data)) throw new Error('Could not load the craft cost')
-    return parseAuctionCraftCost(response.data)
+    return parseAuctionCraftCost(response.data, item.tag)
 }
 
 /**
@@ -50,15 +52,17 @@ function toCraftCostItem(auction: any): ItemRepresent {
     }
 }
 
-function parseAuctionCraftCost(breakdown: PricingBreakdwon[]): AuctionCraftCost {
+function parseAuctionCraftCost(breakdown: PricingBreakdwon[], itemTag: ItemRepresent['tag']): AuctionCraftCost {
     const rawParts = breakdown[0]?.craftPrice || []
-    const basePrice = rawParts[0]?.price || 0
+    const base = rawParts[0]
+    const basePrice = base?.price || 0
     const isAvailable = basePrice > 0 && basePrice < UNAVAILABLE_BASE_PRICE
     const parts = mergeCraftCostParts(rawParts)
 
     return {
         total: isAvailable ? parts.reduce((sum, part) => sum + part.price, 0) : undefined,
-        parts
+        parts,
+        isBaseOnly: isAvailable && rawParts.length === 1 && base.itemTag === itemTag && base.formattedReson === 'Base Item price'
     }
 }
 
