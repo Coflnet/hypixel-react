@@ -9,7 +9,42 @@ describe('Navigation accessibility', () => {
         cy.press(Cypress.Keyboard.Keys.SPACE)
         cy.get('#hamburgerIcon').should('have.attr', 'aria-expanded', 'true')
         cy.get('#pro-sidebar').should('be.visible')
-        cy.get('#pro-sidebar a[href="/account"]').should('be.visible')
+        cy.get('#pro-sidebar a[href="/account"]').should('be.visible').focus()
+        cy.press(Cypress.Keyboard.Keys.ESC)
+        cy.get('#pro-sidebar').should('not.be.visible')
+        cy.get('#hamburgerIcon').should('have.attr', 'aria-expanded', 'false').and('be.focused')
+    })
+
+    it('shows the sidebar beside the guides and keeps a single search field', () => {
+        cy.viewport(1200, 800)
+        cy.visit('/guides')
+        cy.get('#pro-sidebar nav').should('be.visible')
+        cy.get('button[aria-label="Navigation menu"]').should('have.length', 1).and('not.be.visible')
+        cy.get('[id="search-bar"]').should('have.length', 1).and('be.visible')
+        cy.get('#search-bar').then(input => {
+            cy.get('#pro-sidebar').should(sidebar => {
+                expect(input[0].getBoundingClientRect().left).to.be.greaterThan(sidebar[0].getBoundingClientRect().right)
+            })
+        })
+    })
+
+    it('keeps the existing wide ad space on desktop', () => {
+        cy.viewport(1920, 900)
+        cy.visit('/guides')
+        cy.get('#search-bar').should(input => {
+            expect(1920 - input[0].getBoundingClientRect().right).to.be.at.least(310)
+        })
+    })
+
+    it('closes the mobile drawer when a navigation link clears the current route query', () => {
+        cy.viewport(390, 844)
+        cy.visit('/about?from=guides')
+        cy.get('#hamburgerIcon').click()
+        cy.get('#pro-sidebar a[href="/about"]').click()
+        cy.location('pathname').should('equal', '/about')
+        cy.location('search').should('equal', '')
+        cy.get('#hamburgerIcon').should('have.attr', 'aria-expanded', 'false')
+        cy.get('#pro-sidebar').should('not.be.visible')
     })
 
     it('opens the selected recent search with Enter and an empty query', () => {

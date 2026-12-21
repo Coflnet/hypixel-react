@@ -16,7 +16,6 @@ import styles from './Search.module.css'
 import { useForceUpdate, useIsMobile } from '../../utils/Hooks'
 import { useStagedSearch } from '../../hooks/useStagedSearch'
 import { useOutsideClick } from '../../hooks/useOutsideClick'
-import { useIsSmallScreen } from '../../hooks/useIsSmallScreen'
 import { usePrefetchSearchResult } from '../../hooks/usePrefetchSearchResult'
 import { EMBEDDED_SEARCH_STAGES, GLOBAL_SEARCH_STAGES, createLegacyStage, createRecentStage } from '../../utils/Search/SearchStages'
 import PageResultIcon from './PageResultIcon'
@@ -58,7 +57,6 @@ const SEARCH_RESULT_CONTEXT_MENU_ID = 'search-result-context-menu'
 
 function Search(props: Props) {
     const router = useRouter()
-    const isSmall = useIsSmallScreen()
     const stages = useMemo(() => {
         const base = props.searchFunction ? [createLegacyStage(props.searchFunction)] : props.onSearchresultClick ? EMBEDDED_SEARCH_STAGES : GLOBAL_SEARCH_STAGES
         return props.preventDisplayOfPreviousSearches ? base : [createRecentStage(props.keyForPinnedItems), ...base]
@@ -215,11 +213,12 @@ function Search(props: Props) {
     }
 
     const searchIconStyle: React.CSSProperties = {
-        width: isSmall ? 'auto' : '58px',
+        width: '58px',
+        justifyContent: 'center',
         borderRadius: results.length > 0 || noResultsFound ? '10px 0 0 0' : '10px 0px 0px 10px',
         backgroundColor: props.backgroundColor || '#303030',
         borderBottomColor: results.length > 0 || noResultsFound ? '#444' : undefined,
-        padding: isSmall ? '0px' : undefined
+        padding: 0
     }
 
     function getListItemStyle(i: number, isLastRow: boolean): React.CSSProperties {
@@ -338,19 +337,13 @@ function Search(props: Props) {
     )
 
     return (
-        <div ref={searchElement} className={styles.search} style={isSmall ? { marginLeft: '-5px', marginRight: '-5px' } : {}}>
+        <div ref={searchElement} className={styles.search}>
             <Form autoComplete="off">
                 <Form.Group className={styles.searchFormGroup}>
-                    {!isSmall && !props.hideNavbar ? <NavBar /> : ''}
                     <InputGroup id="search-input-group">
                         <InputGroup.Text style={searchIconStyle}>
-                            {isSmall && !props.hideNavbar ? (
-                                <div style={{ width: '56px' }}>
-                                    <NavBar hamburgerIconStyle={{ marginRight: '0px', width: '56px' }} />
-                                </div>
-                            ) : (
-                                <SearchIcon />
-                            )}
+                            {!props.hideNavbar && <NavBar />}
+                            <SearchIcon className={props.hideNavbar ? undefined : 'd-none d-xl-block'} />
                         </InputGroup.Text>
                         <Form.Control
                             key="search"

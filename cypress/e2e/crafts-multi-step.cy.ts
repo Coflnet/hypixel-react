@@ -21,7 +21,7 @@ describe('Craft list multi-step labels', () => {
             })
         }).as('crafts')
         cy.visit('/flips')
-        cy.get('a[href="/crafts"]').first().click()
+        cy.get('.container a[href="/crafts"]').first().click()
         cy.contains('h4', 'Multi Step Fixture', { timeout: 20000 }).should('be.visible')
         for (const [width, height] of [[1280, 900], [390, 844]]) {
             cy.viewport(width, height)
