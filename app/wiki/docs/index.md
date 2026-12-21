@@ -16,7 +16,7 @@ Welcome to the comprehensive guide for SkyCofl's Hypixel SkyBlock tools and feat
 ## Core Features
 
 - [Auction House Browser](/wiki/auction-house)
-- [Item Flipper](/wiki/flipper)
+- [Auction Flipper](/wiki/flipper)
 - [Flip Finders](/wiki/flip-finders)
 - [All Feature Guides](/wiki/feature-guides)
 - [Bazaar Flipping Guide](/wiki/bazaar-flips)
