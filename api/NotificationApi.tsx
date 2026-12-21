@@ -87,17 +87,10 @@ export function handleNotificationApiError(error: any): never {
         if (apiError.slug === 'subscription_limit_reached' || apiError.message.includes('subscription_limit_reached')) {
             toast.error(
                 <span>
-                    You have reached the free subscription limit.{' '}
-                    <a
-                        href="/premium"
-                        style={{ color: 'inherit', textDecoration: 'underline', fontWeight: 'bold' }}
-                        onClick={() => {
-                            window.location.href = '/premium'
-                        }}
-                    >
-                        Upgrade to Starter Premium
-                    </a>{' '}
-                    for under 2€/month to unlock more notifiers.
+                    {apiError.message}{' '}
+                    <a href="/premium" style={{ color: 'inherit', textDecoration: 'underline', fontWeight: 'bold' }}>
+                        View plans
+                    </a>
                 </span>,
                 { autoClose: 15000 }
             )
