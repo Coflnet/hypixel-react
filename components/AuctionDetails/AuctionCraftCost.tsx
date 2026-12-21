@@ -45,7 +45,7 @@ export function AuctionCraftCost({ auction }: Props) {
         <div data-testid="auction-craft-cost">
             <div className={`${styles.detailRow} ${styles.craftCostRow}`}>
                 <span className={styles.label}>
-                    <Badge bg="primary">Craft Cost:</Badge>
+                    <Badge bg="primary">Obtain Cost:</Badge>
                 </span>
                 {getSummary()}
             </div>
@@ -60,7 +60,7 @@ export function AuctionCraftCost({ auction }: Props) {
                         ))}
                     </ul>
                     <small>
-                        Prices from {formatDateAndTime(new Date(dataUpdatedAt), true)}. The base item uses the cheaper of crafting and buying it.
+                        Prices from {formatDateAndTime(new Date(dataUpdatedAt), true)}. The base item uses its market price or a cheaper craft price when available.
                     </small>
                 </div>
             ) : null}
