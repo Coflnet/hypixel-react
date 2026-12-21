@@ -17,6 +17,7 @@ import MarketAnalysis from '../../MarketAnalysis/MarketAnalysis'
 import ShareButton from '../../ShareButton/ShareButton'
 import SubscribeButton from '../../SubscribeButton/SubscribeButton'
 import QuickDateSelect from './QuickDateSelect'
+import { filterYearChartPrices, yearHistoryParams, type YearDateRange } from './YearDateRangeUtils'
 import styles from './AuctionHousePriceGraph.module.css'
 import graphConfig from './PriceGraphConfig'
 import { applyMayorDataToChart } from '../../../utils/GraphUtils'
@@ -116,10 +117,8 @@ function AuctionHousePriceGraph(props: Props) {
     const [hasPremium, setHasPremium] = useState(false)
     const [yearStatistics, setYearStatistics] = useState<YearStatistics | null>(null)
     const [historyError, setHistoryError] = useState<string | null>(null)
-    const [customStartDate, setCustomStartDate] = useState<string>('')
-    const [customEndDate, setCustomEndDate] = useState<string>('')
+    const [yearDateRange, setYearDateRange] = useState<YearDateRange | null>(null)
     const [mayorPeriods, setMayorPeriods] = useState<CoflnetSkyMayorModelsModelElectionPeriod[]>([])
-    const [showCustomDatePicker, setShowCustomDatePicker] = useState(false)
     const [isYearLoading, setIsYearLoading] = useState(false)
     const [yearParams, setYearParams] = useState<(GetApiItemPriceItemTagHistoryYearParams & Record<string, unknown>) | undefined>(undefined)
     const [yearFetchOptions, setYearFetchOptions] = useState<RequestInit | undefined>(undefined)
@@ -141,6 +140,7 @@ function AuctionHousePriceGraph(props: Props) {
     const router = useRouter()
     const pathname = usePathname()
 
+    const usesLocalYearRange = props.item.tag === 'ENCHANTED_BOOK'
     const isSignedIn = typeof window !== 'undefined' && !!sessionStorage.getItem('googleId')
 
     const fetchspanRef = useRef(fetchspan)
@@ -200,9 +200,7 @@ function AuctionHousePriceGraph(props: Props) {
 
     useEffect(() => {
         if (mayorQuery.data) {
-            const periods = mayorQuery.data.data || []
-            const sortedPeriods = periods.sort((a, b) => new Date(b.start as string).getTime() - new Date(a.start as string).getTime())
-            setMayorPeriods(sortedPeriods)
+            setMayorPeriods(mayorQuery.data.data || [])
         } else if (mayorQuery.error) {
             console.error(mayorQuery.error)
         }
@@ -268,11 +266,8 @@ function AuctionHousePriceGraph(props: Props) {
             if (data && typeof data === 'object' && 'prices' in data) {
                 setYearStatistics(data)
 
-                const prices = getYearPrices(data)
-                setAvgPrice(getAveragePrice(prices))
+                updateYearPrices(data, yearDateRange)
                 setIsLoading(false)
-                setNoDataFound(prices.length === 0)
-                setChartOptions(previous => createChartOptions(previous, prices))
             } else {
                 setIsLoading(false)
                 setNoDataFound(true)
@@ -315,17 +310,14 @@ function AuctionHousePriceGraph(props: Props) {
         }
     }, [yearQuery.data, yearQuery.error, isYearLoading])
 
-    function getYearPrices(data: YearStatistics) {
-        if (!customStartDate && !customEndDate) return data.prices || []
-        const start = customStartDate ? new Date(customStartDate) : new Date(0)
-        const end = customEndDate ? new Date(customEndDate) : new Date()
-        return (data.prices || []).filter(price => {
-            const time = new Date(price.time)
-            return time >= start && time <= end
-        })
+    function updateYearPrices(data: YearStatistics, range: YearDateRange | null) {
+        const prices = filterYearChartPrices(data.prices || [], usesLocalYearRange ? range : null)
+        setAvgPrice(getAveragePrice(prices))
+        setNoDataFound(prices.length === 0)
+        setChartOptions(previous => createChartOptions(previous, prices))
     }
 
-    const updateChart = (fetchspan: DateRange, itemFilter?: ItemFilter) => {
+    const updateChart = (fetchspan: DateRange, itemFilter?: ItemFilter, range: YearDateRange | null = yearDateRange) => {
         const version = ++requestVersion.current
         setYearStatistics(null)
         setHistoryError(null)
@@ -337,21 +329,21 @@ function AuctionHousePriceGraph(props: Props) {
 
         setIsLoading(true)
         if (fetchspan === DateRange.YEAR) {
-            startYearHistory(itemFilter)
+            startYearHistory(itemFilter, range)
             return
         }
         loadPriceHistory(fetchspan, itemFilter, version)
     }
 
-    function startYearHistory(filter?: ItemFilter) {
+    function startYearHistory(filter: ItemFilter | undefined, range: YearDateRange | null) {
         setIsYearLoading(true)
-        const params = filter && Object.keys(filter).length ? { ...filter } : undefined
+        const params = yearHistoryParams(filter, usesLocalYearRange ? null : range)
         const requestOptions: RequestInit = {}
         const googleId = typeof window !== 'undefined' && isSignedIn ? sessionStorage.getItem('googleId') : null
         if (googleId) {
             requestOptions.headers = { GoogleToken: googleId, 'Content-Type': 'application/json' }
         }
-        setYearParams(params)
+        setYearParams(Object.keys(params).length ? params : undefined)
         setYearFetchOptions(requestOptions)
     }
 
@@ -541,14 +533,13 @@ function AuctionHousePriceGraph(props: Props) {
             {fetchspan === DateRange.YEAR && (
                 <QuickDateSelect
                     mayorPeriods={mayorPeriods}
-                    itemFilter={itemFilter}
-                    customStartDate={customStartDate}
-                    customEndDate={customEndDate}
-                    showCustomDatePicker={showCustomDatePicker}
-                    setCustomStartDate={setCustomStartDate}
-                    setCustomEndDate={setCustomEndDate}
-                    setShowCustomDatePicker={setShowCustomDatePicker}
-                    updateChart={updateChart}
+                    value={yearDateRange}
+                    chartOnly={usesLocalYearRange}
+                    onChange={range => {
+                        setYearDateRange(range)
+                        if (!usesLocalYearRange) updateChart(DateRange.YEAR, itemFilter, range)
+                        else if (yearStatistics && !yearStatistics.isPremiumRequired) updateYearPrices(yearStatistics, range)
+                    }}
                 />
             )}
 
@@ -584,7 +575,7 @@ function AuctionHousePriceGraph(props: Props) {
 
                 {fetchspan === DateRange.YEAR && yearStatistics && !yearStatistics.isPremiumRequired && (
                     <div style={{ marginTop: '20px', padding: '15px', backgroundColor: 'var(--bs-secondary)', borderRadius: '5px' }}>
-                        <h6 style={{ marginBottom: '15px', color: 'var(--bs-warning)' }}>📊 Statistics Summary</h6>
+                        <h6 style={{ marginBottom: '15px', color: 'var(--bs-warning)' }}>{usesLocalYearRange ? 'Full-Year Statistics Summary' : '📊 Statistics Summary'}</h6>
 
                         <div className="row">
                             <div className="col-md-6">

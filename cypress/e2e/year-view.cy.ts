@@ -1,3 +1,5 @@
+import { yearHistoryParams } from '../../components/PriceGraph/AuctionHousePriceGraph/YearDateRangeUtils'
+
 const yearHistory = {
     averageSellTimeSeconds: 3600,
     totalAuctionsSold: 2,
@@ -17,6 +19,16 @@ const yearHistory = {
 }
 
 describe('Item year view', () => {
+    it('sends exclusive UTC bounds for a full day and strips UI-only filters', () => {
+        const filter: ItemFilter = { looting: '5-5', _sellerName: 'Display name' }
+        filter._hide = true
+        const params = yearHistoryParams(filter, { startDate: '2026-07-22', endDate: '2026-07-22' })
+        expect(params).to.deep.equal({
+            looting: '5-5',
+            EndAfter: String(Date.parse('2026-07-21T23:59:59Z') / 1000),
+            EndBefore: String(Date.parse('2026-07-23T00:00:00Z') / 1000)
+        })
+    })
     it('preserves year view while loading URL filters', () => {
         const yearRequests: URLSearchParams[] = []
         cy.intercept('GET', '**/api/filter/options?itemTag=STING', {
@@ -142,6 +154,7 @@ describe('Price range statistics', () => {
     })
 
     it('clears the year summary while reloading and replaces its statistics', () => {
+        cy.clock(new Date('2026-12-21T12:00:00Z').getTime(), ['Date'])
         cy.intercept('GET', '**/api/item/price/STING/history/year*', { body: { ...yearHistory, prices: [{ avg: 600, min: 590, max: 610, volume: 6, time: '2026-08-01T00:00:00Z' }] } }).as('year')
         visitGraph('year')
         cy.contains('Statistics Summary').should('be.visible')
@@ -149,17 +162,20 @@ describe('Price range statistics', () => {
         const initialStats = [['Total Auctions:', '2'], ['Total Coins Transferred:', '1,200,000,000'], ['Total Sellers:', '2'], ['Total Buyers:', '2'], ['Items Sold:', '2'], ['BIN Count:', '2'], ['Total Bids:', '0'], ['Avg Sell Time:', '1 hours']]
         initialStats.forEach(([label, value]) => cy.contains('strong', label).parent().should('contain', value))
         cy.intercept('GET', '**/api/item/price/STING/history/year*', request => {
-            const start = Number(new URL(request.url).searchParams.get('EndAfter')) * 1000
+            const params = new URL(request.url).searchParams
+            const start = Number(params.get('EndAfter')) * 1000
+            expect(start).to.equal(Date.parse('2025-12-26T23:59:59Z'))
+            expect(params.get('EndBefore')).to.equal(String(Date.parse('2026-01-03T00:00:00Z') / 1000))
             request.reply({
                 delay: 1500,
                 body: {
                     ...yearHistory, totalAuctions: 9, totalCoinsTransferred: 900, totalSellers: 8, totalBuyers: 7,
                     totalItemsSold: 6, binCount: 5, totalBids: 4, averageSellTimeSeconds: 7200,
-                    prices: [{ avg: 900, min: 890, max: 910, volume: 9, time: new Date(start + 86400000).toISOString() }]
+                    prices: [{ avg: 900, min: 890, max: 910, volume: 9, time: '2026-01-02T23:00:00Z' }]
                 }
             })
         }).as('updatedYear')
-        cy.contains('button', '1 Year Ago (7 days period)').click()
+        cy.contains('button', 'Earliest Full Week').click()
         cy.contains('Statistics Summary').should('not.exist')
         cy.wait('@updatedYear')
         expectGraph(900)
@@ -168,6 +184,69 @@ describe('Price range statistics', () => {
         cy.contains('.price-range-button', '1 Day').click()
         expectGraph(100)
         cy.contains('Statistics Summary').should('not.exist')
+    })
+
+    it('selects the last completed mayor and resets the applied UTC range', () => {
+        cy.clock(new Date('2026-12-21T12:00:00Z').getTime(), ['Date'])
+        cy.intercept('GET', '**/api/mayor*', { body: [
+            { year: 531, start: '2026-12-20T12:00:00Z', end: '2026-12-25T12:00:00Z', winner: { name: 'Paul' } },
+            { year: 530, start: '12/15/2026 12:00:00 +00:00', end: '12/20/2026 12:00:00', winner: { name: 'Cole' } },
+            { year: 532, start: '2026-12-25T12:00:00Z', end: '2026-12-30T12:00:00Z', winner: { name: 'Diana' } }
+        ] })
+        cy.intercept('GET', '**/api/filter/options?itemTag=STING', { body: [
+            { name: 'looting', options: ['0', '5'], type: 48, longType: 'NUMERICAL, RANGE', description: null }
+        ] })
+        cy.intercept('GET', '**/api/item/price/STING/history/year*', request => {
+            const params = new URL(request.url).searchParams
+            expect(params.get('looting')).to.equal('5-5')
+            if (params.has('EndAfter')) {
+                expect(params.get('EndAfter')).to.equal(String(Date.parse('2026-12-14T23:59:59Z') / 1000))
+                expect(params.get('EndBefore')).to.equal(String(Date.parse('2026-12-21T00:00:00Z') / 1000))
+                request.alias = 'mayorRange'
+            } else {
+                request.alias = 'yearWithoutDates'
+            }
+            request.reply(yearHistory)
+        })
+        visitGraph('year&looting=5-5')
+        cy.wait('@yearWithoutDates')
+        cy.contains('button', 'Last Mayor (Cole)').click()
+        cy.wait('@mayorRange')
+        cy.contains('button', 'Show Date Picker').click()
+        cy.get('#year-start-date').should('have.value', '2026-12-15')
+        cy.get('#year-end-date').should('have.value', '2026-12-20')
+        cy.contains('button', 'Reset').click()
+        cy.get('#year-start-date').should('have.value', '')
+        cy.contains('Statistics Summary').should('be.visible')
+    })
+
+    it('redraws and resets the enchanted-book chart without reloading the full-year figures', () => {
+        cy.clock(new Date('2026-12-21T12:00:00Z').getTime(), ['Date'])
+        cy.intercept('GET', '**/api/filter/options?itemTag=ENCHANTED_BOOK', { body: [] })
+        let yearRequests = 0
+        cy.intercept('GET', '**/api/item/price/ENCHANTED_BOOK/history/year*', request => {
+            yearRequests++
+            expect(new URL(request.url).search).to.equal('')
+            request.reply({
+                ...yearHistory,
+                prices: [
+                    { avg: 600, min: 590, max: 610, volume: 6, time: '2026-01-02T23:00:00Z' },
+                    { avg: 900, min: 890, max: 910, volume: 9, time: '2026-03-01T00:00:00Z' }
+                ]
+            })
+        })
+        cy.visit('/item/ENCHANTED_BOOK?range=year', {
+            onBeforeLoad(window) { window.sessionStorage.setItem('googleId', 'cypress-year-view-user') }
+        })
+        cy.contains('Full-Year Statistics Summary').should('be.visible')
+        cy.contains('b', 'Avg Price:').parent().should('contain', '750')
+        cy.contains('button', 'Earliest Full Week').click()
+        expectGraph(600)
+        cy.contains('strong', 'Total Auctions:').parent().should('contain', '2')
+        cy.contains('button', 'Show Date Picker').click()
+        cy.contains('button', 'Reset').click()
+        cy.contains('b', 'Avg Price:').parent().should('contain', '750')
+        cy.then(() => expect(yearRequests).to.equal(1))
     })
 
     it('restores the chart after a failed year request', () => {
