@@ -2,8 +2,6 @@
 
 import { useState } from 'react'
 import { Button, Row, Col, Form } from 'react-bootstrap'
-import DatePicker from 'react-datepicker'
-import 'react-datepicker/dist/react-datepicker.css'
 import type { CoflnetSkyMayorModelsModelElectionPeriod } from '../../../api/_generated/skyApi.schemas'
 import { earliestFullWeek, mayorPresets, type YearDateRange } from './YearDateRangeUtils'
 
@@ -14,22 +12,12 @@ interface Props {
     onChange: (range: YearDateRange | null) => void
 }
 
-function pickerDate(value?: string) {
-    if (!value) return null
-    const [year, month, day] = value.split('-').map(Number)
-    return new Date(year, month - 1, day)
-}
-
-function pickerValue(date: Date | null) {
-    if (!date) return undefined
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
-}
-
 export default function QuickDateSelect({ mayorPeriods, value, chartOnly, onChange }: Props) {
     const [draft, setDraft] = useState<YearDateRange>(value ?? {})
     const [showPicker, setShowPicker] = useState(false)
     const { lastMayor, election } = mayorPresets(mayorPeriods)
     const invalidRange = Boolean(draft.startDate && draft.endDate && draft.startDate > draft.endDate)
+    const today = new Date().toISOString().slice(0, 10)
 
     function apply(range: YearDateRange | null) {
         setDraft(range ?? {})
@@ -62,20 +50,23 @@ export default function QuickDateSelect({ mayorPeriods, value, chartOnly, onChan
             </div>
 
             {showPicker && (
-                <Row id="year-date-picker" className="align-items-end g-2">
+                <Row as="form" id="year-date-picker" className="align-items-end g-2" onSubmit={event => {
+                    event.preventDefault()
+                    apply(draft)
+                }}>
                     <Col xs={12} md={5}>
                         <Form.Label htmlFor="year-start-date" className="d-block mb-1">Start Date (UTC)</Form.Label>
-                        <DatePicker id="year-start-date" selected={pickerDate(draft.startDate)} onChange={(date: Date | null) =>
-                            setDraft(previous => ({ ...previous, startDate: pickerValue(date) }))} maxDate={new Date()} className="form-control form-control-sm" dateFormat="yyyy-MM-dd" />
+                        <Form.Control id="year-start-date" size="sm" type="date" max={today} value={draft.startDate ?? ''}
+                            onChange={event => setDraft({ ...draft, startDate: event.target.value || undefined })} />
                     </Col>
                     <Col xs={12} md={5}>
                         <Form.Label htmlFor="year-end-date" className="d-block mb-1">End Date (UTC)</Form.Label>
-                        <DatePicker id="year-end-date" selected={pickerDate(draft.endDate)} onChange={(date: Date | null) =>
-                            setDraft(previous => ({ ...previous, endDate: pickerValue(date) }))} maxDate={new Date()} className="form-control form-control-sm" dateFormat="yyyy-MM-dd" />
+                        <Form.Control id="year-end-date" size="sm" type="date" max={today} value={draft.endDate ?? ''}
+                            onChange={event => setDraft({ ...draft, endDate: event.target.value || undefined })} />
                     </Col>
                     <Col xs={12} md={2} className="d-flex gap-2">
-                        <Button size="sm" onClick={() => apply(draft)} disabled={invalidRange || (!draft.startDate && !draft.endDate)}>Apply</Button>
-                        <Button size="sm" variant="outline-secondary" onClick={() => apply(null)}>Reset</Button>
+                        <Button size="sm" type="submit" disabled={invalidRange || (!draft.startDate && !draft.endDate)}>Apply</Button>
+                        <Button size="sm" type="button" variant="outline-secondary" onClick={() => apply(null)}>Reset</Button>
                     </Col>
                     {invalidRange && <Col xs={12}><p className="mb-0" role="alert">End date must be on or after the start date.</p></Col>}
                 </Row>

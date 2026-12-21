@@ -186,7 +186,7 @@ describe('Price range statistics', () => {
         cy.contains('Statistics Summary').should('not.exist')
     })
 
-    it('selects the last completed mayor and resets the applied UTC range', () => {
+    it('selects the last completed mayor, corrects a reversed UTC range and resets', () => {
         cy.clock(new Date('2026-12-21T12:00:00Z').getTime(), ['Date'])
         cy.intercept('GET', '**/api/mayor*', { body: [
             { year: 531, start: '2026-12-20T12:00:00Z', end: '2026-12-25T12:00:00Z', winner: { name: 'Paul' } },
@@ -199,22 +199,31 @@ describe('Price range statistics', () => {
         cy.intercept('GET', '**/api/item/price/STING/history/year*', request => {
             const params = new URL(request.url).searchParams
             expect(params.get('looting')).to.equal('5-5')
-            if (params.has('EndAfter')) {
-                expect(params.get('EndAfter')).to.equal(String(Date.parse('2026-12-14T23:59:59Z') / 1000))
-                expect(params.get('EndBefore')).to.equal(String(Date.parse('2026-12-21T00:00:00Z') / 1000))
-                request.alias = 'mayorRange'
-            } else {
-                request.alias = 'yearWithoutDates'
-            }
+            request.alias = params.has('EndAfter') ? 'appliedRange' : 'yearWithoutDates'
             request.reply(yearHistory)
         })
+
+        function expectAppliedRange(endBefore: string) {
+            cy.wait('@appliedRange').then(({ request }) => {
+                const params = new URL(request.url).searchParams
+                expect(params.get('EndAfter')).to.equal(String(Date.parse('2026-12-14T23:59:59Z') / 1000))
+                expect(params.get('EndBefore')).to.equal(String(Date.parse(endBefore) / 1000))
+            })
+        }
+
         visitGraph('year&looting=5-5')
         cy.wait('@yearWithoutDates')
         cy.contains('button', 'Last Mayor (Cole)').click()
-        cy.wait('@mayorRange')
+        expectAppliedRange('2026-12-21T00:00:00Z')
         cy.contains('button', 'Show Date Picker').click()
         cy.get('#year-start-date').should('have.value', '2026-12-15')
-        cy.get('#year-end-date').should('have.value', '2026-12-20')
+        cy.get('#year-end-date').should('have.value', '2026-12-20').and('have.attr', 'max', '2026-12-21')
+        cy.get('#year-end-date').type('2026-12-14')
+        cy.contains('[role="alert"]', 'End date must be on or after the start date.').should('be.visible')
+        cy.contains('button', 'Apply').should('be.disabled')
+        cy.get('#year-end-date').type('2026-12-19')
+        cy.contains('button', 'Apply').click()
+        expectAppliedRange('2026-12-20T00:00:00Z')
         cy.contains('button', 'Reset').click()
         cy.get('#year-start-date').should('have.value', '')
         cy.contains('Statistics Summary').should('be.visible')
