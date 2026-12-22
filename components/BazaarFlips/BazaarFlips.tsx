@@ -1,15 +1,15 @@
 'use client'
 import Image from 'next/image'
 import React from 'react'
-import { Alert, Badge } from 'react-bootstrap'
+import { Alert } from 'react-bootstrap'
 import api from '../../api/ApiHelper'
-import Number from '../Number/Number'
 import { SpreadFlip } from '../../api/_generated/skyApi.schemas'
 import { useGetApiFlipBazaarSpread } from '../../api/_generated/skyApi'
 import { GenericFlipList, SortOption } from '../GenericFlipList'
 import Link from 'next/link'
-import { formatToPriceToShorten } from '../../utils/Formatter'
+import { formatToPriceToShorten, numberWithThousandsSeparators, roundCoins } from '../../utils/Formatter'
 import { getGeneratedApiErrorMessage, hasSuccessfulArrayResponse } from '../../utils/GeneratedApiResponseUtils'
+import styles from './BazaarFlips.module.css'
 
 const SORT_OPTIONS: SortOption<SpreadFlip>[] = [
     {
@@ -49,6 +49,21 @@ const SORT_OPTIONS: SortOption<SpreadFlip>[] = [
     }
 ]
 
+/** a short amount that is quick to compare, the exact number is its title */
+function ShortNumber({ value, unit }: { value: number; unit: string }) {
+    const amount = Math.abs(value)
+    const short =
+        amount < 100_000
+            ? numberWithThousandsSeparators(amount < 100 ? roundCoins(amount) : Math.round(amount), ',', '.')
+            : formatToPriceToShorten(amount, 1).replace('.0', '')
+    return (
+        <span title={`${numberWithThousandsSeparators(roundCoins(value), ',', '.')} ${unit}`}>
+            {value < 0 ? '-' : ''}
+            {short}
+        </span>
+    )
+}
+
 export function BazaarFlips() {
     const query = useGetApiFlipBazaarSpread()
     const response = query.data
@@ -56,36 +71,56 @@ export function BazaarFlips() {
     const errorMessage = getGeneratedApiErrorMessage(response, query.error, 'Unable to load bazaar flips right now')
 
     function renderFlipContent(flip: SpreadFlip) {
+        const profit = flip.flip?.profitPerHour || 0
         return (
-            <>
-                <h4>{getFlipHeader(flip)}</h4>
-                <p>
-                    <span style={{ width: '150px', float: 'left' }}>Buy-order at:</span> <Number number={Math.round((flip.flip?.sellPrice || 0) * 10) / 10} />
-                </p>
-                <p>
-                    <span style={{ width: '150px', float: 'left' }}>Sell-order at:</span> <Number number={Math.round((flip.flip?.buyPrice || 0) * 10) / 10} /> Coins
-                </p>
-                {flip.flip?.medianBuyPrice && (
-                    <p>
-                        <span style={{ width: '150px', float: 'left' }}>Median:</span>{' '}
-                        <Number number={Math.round((flip.flip?.medianBuyPrice || 0) * 10) / 10} /> Coins
-                    </p>
-                )}
-                <p>
-                    <span style={{ width: '150px', float: 'left' }}>Profit per Hour:</span> {formatToPriceToShorten(flip.flip?.profitPerHour || 0)} Coins
-                </p>
-                <p>
-                    <span style={{ width: '150px', float: 'left' }}>Sells/hour:</span>
-                    <Number number={Math.round((flip.flip?.volume || 0) / 168)} />
-                </p>
-                {flip.isManipulated && (
-                    <p style={{ display: 'flex', justifyContent: 'end' }}>
-                        <Badge bg="info" style={{ width: '150px', float: 'left' }}>
-                            Seems Manipulated
-                        </Badge>
-                    </p>
-                )}
-            </>
+            <div className={styles.card}>
+                <div className={styles.header}>
+                    <Image
+                        crossOrigin="anonymous"
+                        src={api.getItemImageUrl({ tag: flip.flip?.itemTag || '' }) || ''}
+                        height="40"
+                        width="40"
+                        alt=""
+                        className={styles.icon}
+                        loading="lazy"
+                    />
+                    <div>
+                        <h4>{flip.itemName}</h4>
+                        {flip.isManipulated ? <span className={styles.warning}>Seems manipulated</span> : null}
+                    </div>
+                </div>
+                <div className={styles.profit}>
+                    <strong className={profit < 0 ? styles.loss : undefined}>
+                        {profit > 0 ? '+' : ''}
+                        <ShortNumber value={profit} unit="Coins" />
+                    </strong>{' '}
+                    profit per hour
+                </div>
+                <dl className={styles.stats}>
+                    <div>
+                        <dt>Buy order</dt>
+                        <dd>
+                            <ShortNumber value={flip.flip?.sellPrice || 0} unit="Coins" />
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>Median</dt>
+                        <dd>{flip.flip?.medianBuyPrice ? <ShortNumber value={flip.flip.medianBuyPrice} unit="Coins" /> : '-'}</dd>
+                    </div>
+                    <div>
+                        <dt>Sell order</dt>
+                        <dd>
+                            <ShortNumber value={flip.flip?.buyPrice || 0} unit="Coins" />
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>Sells/hour</dt>
+                        <dd>
+                            <ShortNumber value={(flip.flip?.volume || 0) / 168} unit="sells per hour" />
+                        </dd>
+                    </div>
+                </dl>
+            </div>
         )
     }
 
@@ -94,21 +129,10 @@ export function BazaarFlips() {
         window.open(url, '_blank')
     }
 
-    function getFlipHeader(flip: SpreadFlip) {
-        return (
-            <span>
-                <Image
-                    crossOrigin="anonymous"
-                    src={api.getItemImageUrl({ tag: flip.flip?.itemTag || '' }) || ''}
-                    height="32"
-                    width="32"
-                    alt=""
-                    style={{ marginRight: '5px' }}
-                    loading="lazy"
-                />
-                {flip.itemName}
-            </span>
-        )
+    // the smooth scrolling of the browser passes the end of the list, which loads more flips and pushes the help away
+    function onHelpClick(event: React.MouseEvent) {
+        event.preventDefault()
+        document.getElementById('bazaar-help')?.scrollIntoView({ behavior: 'instant' })
     }
 
     function filterFunction(flip: SpreadFlip, nameFilter: string | null | undefined, minimumProfit: number): boolean {
@@ -119,8 +143,32 @@ export function BazaarFlips() {
 
     return (
         <>
-            <details>
-                <summary>How are spread flips calculated?</summary>
+            <p>
+                <a href="#bazaar-help" onClick={onHelpClick}>
+                    How do these flips work?
+                </a>
+            </p>
+            {query.isLoading && !response ? (
+                <p>Loading bazaar flips…</p>
+            ) : errorMessage ? (
+                <Alert variant="danger">{errorMessage}</Alert>
+            ) : (
+                <div className={styles.flips}>
+                    <GenericFlipList
+                        items={flips}
+                        sortOptions={SORT_OPTIONS}
+                        onFlipClick={onFlipClick}
+                        getFlipLink={flip => `https://sky.coflnet.com/item/${flip.flip?.itemTag}`}
+                        renderFlipContentAction={renderFlipContent}
+                        filterFunction={filterFunction}
+                        getItemKeyAction={flip => flip.itemName || ''}
+                        premiumMessage="The top 3 flips can only be seen with starter premium or better"
+                        clickMessage="Click on a flip for further details"
+                    />
+                </div>
+            )}
+            <section id="bazaar-help">
+                <h2 className="h5 mt-4">How are spread flips calculated?</h2>
                 <p>
                     The spread is the gap between the highest buy order and the lowest sell offer. The estimate deducts a 1.125% sale fee
                     and multiplies the remaining spread by the quieter side’s weekly volume divided by 168 hours.
@@ -129,23 +177,17 @@ export function BazaarFlips() {
                 <p>
                     <Link href="/premiumBazaar">Premium Bazaar Flips</Link> also considers current demand and the order book. It requires a Premium subscription.
                 </p>
-            </details>
-            <details>
-                <summary>What does the manipulation warning mean?</summary>
+                <h2 className="h5 mt-4">What does the manipulation warning mean?</h2>
                 <p>
                     The current price is unusually high compared with the historical median. A game update can also cause a spike.
                     Check recent trades and the quantity available at nearby prices before buying.
                 </p>
-            </details>
-            <details>
-                <summary>Why are the top three flips hidden?</summary>
+                <h2 className="h5 mt-4">Why are the top three flips hidden?</h2>
                 <p>
                     Premium helps fund the price archive used for manipulation warnings. The top three listings require Starter Premium or higher.
                     You can also <Link href="/linkvertise">earn Starter Premium</Link>.
                 </p>
-            </details>
-            <details>
-                <summary>How do I make a Bazaar flip?</summary>
+                <h2 className="h5 mt-4">How do I make a Bazaar flip?</h2>
                 <ol>
                     <li>Find the item in the Bazaar or use <code>/cofl bazaar</code> in game. Check the current prices on both sides.</li>
                     <li>Check the highest buy order and place a small bid that leaves room for tax and profit.</li>
@@ -154,24 +196,7 @@ export function BazaarFlips() {
                     <li>Claim the filled items, check prices again and create a sell offer. Collect the coins when it sells.</li>
                 </ol>
                 <p>See the <Link href="/wiki/bazaar-flips">Bazaar guide</Link> for order examples and the in-game planner.</p>
-            </details>
-            {query.isLoading && !response ? (
-                <p>Loading bazaar flips…</p>
-            ) : errorMessage ? (
-                <Alert variant="danger">{errorMessage}</Alert>
-            ) : (
-                <GenericFlipList
-                    items={flips}
-                    sortOptions={SORT_OPTIONS}
-                    onFlipClick={onFlipClick}
-                    getFlipLink={flip => `https://sky.coflnet.com/item/${flip.flip?.itemTag}`}
-                    renderFlipContentAction={renderFlipContent}
-                    filterFunction={filterFunction}
-                    getItemKeyAction={flip => flip.itemName || ''}
-                    premiumMessage="The top 3 flips can only be seen with starter premium or better"
-                    clickMessage="Click on a flip for further details"
-                />
-            )}
+            </section>
         </>
     )
 }
