@@ -1510,12 +1510,59 @@ describe('Slot packages in the Premium wizard', () => {
             cy.get('.modal input[placeholder="Enter discount code"]').should('have.value', 'SAVE20')
         })
 
+        // regression: a discount code entered as creator code was refused instead of being applied as discount code
+        it('moves a discount code entered as creator code to the discount field', () => {
+            cy.intercept('POST', '**/api/topup/rates', request => {
+                if (request.body.creatorCode) return request.reply({ statusCode: 400, body: { error: 'Invalid or expired creator code' } })
+                request.reply({ body: slotPricing() })
+            }).as('slotPrices')
+            cy.intercept('GET', '**/api/discount/SAVE20*', { body: { code: 'SAVE20', amount: 20, amountType: 'percent', name: 'Spring', isValid: true, durationInMonths: 0 } }).as('discount')
+            cy.intercept('POST', checkoutUrl, request => {
+                expect(request.query.discountcode).to.equal('SAVE20')
+                expect(request.query).not.to.have.property('creatorCode')
+                request.reply({ statusCode: 200, body: { directLink: 'https://test.lemonsqueezy.com/checkout/slot-bundle' } })
+            }).as('slotCheckout')
+            openReview()
+            openCodes()
+            cy.get('.modal input[placeholder="Enter creator code"]').type('SAVE20')
+            cy.get('.modal input[placeholder="Enter creator code"]').closest('div').parent().contains('button', 'Apply').click()
+            cy.wait('@discount')
+            cy.get('.modal input[placeholder="Enter discount code"]').should('have.value', 'SAVE20')
+            cy.get('.modal input[placeholder="Enter creator code"]').should('have.value', '')
+            cy.get('.modal [data-testid="moved-code"]').should('have.text', 'SAVE20 is a discount code, so we moved it here.')
+            cy.get('.modal').should('contain.text', '23.76').and('contain.text', 'Discount code valid!').and('not.contain.text', 'could not be applied')
+            cy.window().then(window => cy.stub(window, 'open').as('checkoutNavigation'))
+            confirmDeclaration()
+            cy.contains('button', 'Continue to checkout').click()
+            cy.wait('@slotCheckout')
+        })
+
+        // regression: the code was lost without a message when the visitor left the package step while it was checked
+        it('reports the code as refused when the visitor goes back while it is checked as discount code', () => {
+            cy.intercept('POST', '**/api/topup/rates', request => {
+                if (request.body.creatorCode) return request.reply({ statusCode: 400, body: { error: 'Invalid or expired creator code' } })
+                request.reply({ body: slotPricing() })
+            })
+            cy.intercept('GET', '**/api/discount/SAVE20*', { delay: 1500, body: { code: 'SAVE20', amount: 20, amountType: 'percent', name: 'Spring', isValid: true, durationInMonths: 0 } }).as('discount')
+            visitShop()
+            choosePackage('Premium', 4, 'Subscription')
+            cy.get('#buyPremium').contains('button', 'Have a discount or creator code?').click()
+            cy.get('#buyPremium input[placeholder="Enter creator code"]').type('SAVE20')
+            cy.get('#buyPremium input[placeholder="Enter creator code"]').closest('div').parent().contains('button', 'Apply').click()
+            cy.get('@discount.all').should('have.length', 1)
+            cy.get('#buyPremium').contains('button', 'Back').click()
+            cy.wait('@discount')
+            packageButton(4).click()
+            cy.get('#buyPremium').should('contain.text', 'The creator code SAVE20 could not be applied')
+        })
+
         // regression: a creator code the quote failed for blocked every subscription price and could not be removed
         it('drops a creator code the prices cannot be loaded with and keeps the checkout usable', () => {
             cy.intercept('POST', '**/api/topup/rates', request => {
                 if (request.body.creatorCode === 'typo') return request.reply({ statusCode: 400, body: { error: 'Invalid or expired creator code' } })
                 request.reply({ body: slotPricing() })
             }).as('slotPrices')
+            cy.intercept('GET', '**/api/discount/typo*', { body: { code: 'typo', amount: 0, isValid: false } })
             cy.intercept('POST', checkoutUrl, request => {
                 expect(request.query).not.to.have.property('creatorCode')
                 request.reply({ statusCode: 200, body: { directLink: 'https://test.lemonsqueezy.com/checkout/slot-bundle' } })
@@ -2134,6 +2181,7 @@ describe('Stripe and PayPal checkout with the automatic promotion', () => {
         const prices: Record<string, number> = { l_premium: 9.69, 'l_premium-year': 96.69, 'l_prem_plus-year': 354.2, ...extra }
         cy.intercept('POST', '**/api/topup/rates', request => {
             const creator = request.body.creatorCode === 'friend'
+            if (request.body.creatorCode && !creator) return request.reply({ statusCode: 400, body: { error: 'Invalid or expired creator code' } })
             request.reply({
                 body: {
                     products: (request.body.productSlugs as string[]).map(slug => ({
@@ -2174,6 +2222,56 @@ describe('Stripe and PayPal checkout with the automatic promotion', () => {
         discountInput().should('have.value', 'TEST90')
         // the price is the panel's: 10% creator code, then the 90% code on the first term
         cy.get('#buyPremium').should('contain.text', formatMoney(31.88, 'EUR')).and('contain.text', '-10%').and('contain.text', '-90%')
+    })
+
+    function applyAsCreatorCode(code: string) {
+        cy.get('#buyPremium input[placeholder="Enter creator code"]').clear().type(code)
+        cy.get('#buyPremium input[placeholder="Enter creator code"]').closest('div').parent().contains('button', 'Apply').click()
+    }
+
+    // regression: a discount code entered as creator code was refused instead of being applied as discount code
+    it('moves a discount code entered as creator code and keeps the creator code applied before', () => {
+        stubUpgradeRates()
+        cy.intercept('GET', '**/api/discount/TEST90*', { body: test90Code }).as('test90')
+        stubProviders(directProviders)
+        openYearlyPremium()
+        cy.get('#buyPremium').contains('button', 'Have a discount or creator code?').click()
+        applyAsCreatorCode('friend')
+        cy.get('#buyPremium').should('contain.text', 'Creator code applied')
+        applyAsCreatorCode('TEST90')
+        cy.wait('@test90')
+        discountInput().should('have.value', 'TEST90')
+        cy.get('#buyPremium input[placeholder="Enter creator code"]').should('have.value', 'friend')
+        cy.get('#buyPremium [data-testid="moved-code"]').should('have.text', 'TEST90 is a discount code, so we moved it here.')
+        cy.get('#buyPremium').should('contain.text', 'Discount code valid!').and('contain.text', '-10%').and('contain.text', '-90%')
+        cy.get('#buyPremium').should('not.contain.text', 'Failed to load pricing information')
+        stubCheckout('l_premium-year')
+        confirmDeclaration()
+        cy.contains('button', 'Pay with card').click()
+        cy.wait('@checkout').its('request.query').should('include', { discountcode: 'TEST90', creatorCode: 'friend' })
+    })
+
+    it('keeps the applied discount code when a refused creator code is no discount code either', () => {
+        stubUpgradeRates()
+        cy.intercept('GET', '**/api/discount/TEST90*', { body: test90Code }).as('test90')
+        cy.intercept('GET', '**/api/discount/typo*', { body: { code: 'typo', amount: 0, isValid: false } }).as('typo')
+        cy.intercept('GET', '**/api/discount/MONTHLY*', { body: { ...test90Code, code: 'MONTHLY', amount: 0, periodAmounts: { 4: 20 } } }).as('monthly')
+        stubProviders(directProviders)
+        openYearlyPremium()
+        cy.get('#buyPremium').contains('button', 'Have a discount or creator code?').click()
+        discountInput().type('TEST90')
+        discountInput().closest('div').parent().contains('button', 'Apply').click()
+        cy.wait('@test90')
+        applyAsCreatorCode('typo')
+        cy.wait('@typo')
+        cy.get('#buyPremium').should('contain.text', 'Failed to load pricing information').and('contain.text', 'Discount code valid!')
+        discountInput().should('have.value', 'TEST90')
+        // a valid code for another billing period does not push out the applied one
+        applyAsCreatorCode('MONTHLY')
+        cy.wait('@monthly')
+        cy.get('#buyPremium').should('contain.text', 'Failed to load pricing information').and('contain.text', 'Discount code valid!')
+        discountInput().should('have.value', 'TEST90')
+        cy.get('[data-testid="moved-code"]').should('not.exist')
     })
 
     it('offers the next tier with its price on a checkout without any code', () => {

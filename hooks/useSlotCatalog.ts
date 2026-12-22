@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { getApiPremiumSlotsProducts, postApiTopupRates } from '../api/_generated/skyApi'
 import type { BatchProductPricingResponse, PurchaseableProduct } from '../api/_generated/skyApi.schemas'
@@ -37,6 +37,13 @@ function useSlotProducts() {
     })
 }
 
+interface AppliedCode {
+    code: string
+    /** the creator code in use before it */
+    previous: string
+    onRejected?(code: string): Promise<boolean>
+}
+
 export default function useSlotCatalog(countryCode?: string) {
     const catalog = useSlotProducts()
     const products = catalog.data ?? NO_PRODUCTS
@@ -45,6 +52,8 @@ export default function useSlotCatalog(countryCode?: string) {
     const [creatorCode, setCreatorCode] = useState('')
     const [rejectedCreatorCode, setRejectedCreatorCode] = useState('')
     const [pricingError, setPricingError] = useState(false)
+    // the creator code just applied, until the prices loaded with it
+    const applied = useRef<AppliedCode | null>(null)
 
     useEffect(() => {
         const subscriptions = products.filter(product => product.slug?.startsWith('l_'))
@@ -62,12 +71,18 @@ export default function useSlotCatalog(countryCode?: string) {
             .then(response => {
                 if (response.status !== 200 || !response.data.products) throw new Error()
                 if (controller.signal.aborted) return
+                applied.current = null
                 setPricing(response.data)
                 setPricingKey(`${countryCode}|${creatorCode}`)
             })
-            .catch(() => {
+            .catch(async () => {
                 if (controller.signal.aborted) return
                 if (!creatorCode) return setPricingError(true)
+                const entry = applied.current?.code === creatorCode ? applied.current : null
+                const takenOver = !!(await entry?.onRejected?.(creatorCode))
+                if (controller.signal.aborted) return
+                applied.current = null
+                if (takenOver) return setCreatorCode(entry!.previous)
                 // a creator code the quote fails for (unknown or expired) is dropped, the prices load again without it
                 setRejectedCreatorCode(creatorCode)
                 setCreatorCode('')
@@ -122,9 +137,13 @@ export default function useSlotCatalog(countryCode?: string) {
         return getDiscountPercent(pricing || null, product.slug!)
     }
 
-    function applyCreatorCode(code: string) {
+    /** `onRejected` may take over a code the prices fail for (a discount code entered in the wrong field); the previous one applies again then */
+    function applyCreatorCode(value: string, onRejected?: AppliedCode['onRejected']) {
+        const code = value.trim()
         setRejectedCreatorCode('')
-        setCreatorCode(code.trim())
+        if (code === creatorCode) return
+        applied.current = { code, previous: creatorCode, onRejected }
+        setCreatorCode(code)
     }
 
     function retry() {

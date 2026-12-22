@@ -1,9 +1,9 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Spinner } from 'react-bootstrap'
 import type { DiscountCodeState } from '../../../hooks/useDiscountCode'
 import type { SlotCatalog } from '../../../hooks/useSlotCatalog'
-import { CheckoutError, CodeDisclosure, CodeField, CreatorCodeMessage, DiscountCodeMessage, getDiscountCodeAction } from '../Checkout/CheckoutParts'
+import { CheckoutError, CodeDisclosure, CodeField, CreatorCodeMessage, DiscountCodeMessage, MovedCodeNote, getDiscountCodeAction } from '../Checkout/CheckoutParts'
 
 interface Props {
     catalog: SlotCatalog
@@ -29,6 +29,12 @@ export default function SlotCodes({ catalog, discount, creatorPercent, weeks }: 
     const isOpen = open ?? inUse
     const { validated, validating } = discount
 
+    const { creatorCode, rejectedCreatorCode } = catalog
+    // a code moved to the discount field leaves this one, a refused one stays to be corrected
+    useEffect(() => {
+        if (!rejectedCreatorCode) setCreatorInput(creatorCode)
+    }, [creatorCode, rejectedCreatorCode])
+
     return (
         <CodeDisclosure open={isOpen} onToggle={() => setOpen(!isOpen)}>
             <CodeField
@@ -38,7 +44,7 @@ export default function SlotCodes({ catalog, discount, creatorPercent, weeks }: 
                 onChange={setCreatorInput}
                 disabled={pricesLoading}
                 actionLabel={pricesLoading ? <Spinner size="sm" animation="border" /> : 'Apply'}
-                onAction={() => catalog.applyCreatorCode(creatorInput)}
+                onAction={() => catalog.applyCreatorCode(creatorInput, discount.adopt)}
                 actionDisabled={pricesLoading || !creatorInput.trim()}
             >
                 <CreatorCodeStatus catalog={catalog} percent={creatorPercent} />
@@ -51,6 +57,7 @@ export default function SlotCodes({ catalog, discount, creatorPercent, weeks }: 
                 disabled={validating}
                 {...getDiscountCodeAction(discount)}
             >
+                <MovedCodeNote code={discount.movedCode} />
                 <DiscountCodeMessage error={discount.error} discount={validated} weeks={weeks} />
             </CodeField>
         </CodeDisclosure>

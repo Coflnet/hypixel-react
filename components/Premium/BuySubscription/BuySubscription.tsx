@@ -63,6 +63,7 @@ import {
     CreatorCodeMessage,
     DiscountCodeMessage,
     LinkCodeReplacedNote,
+    MovedCodeNote,
     getDiscountCodeAction,
     CodeDisclosure,
     CodeField,
@@ -422,6 +423,13 @@ function BuySubscription(props: Props) {
         return <DiscountCodeMessage error={discountError} discount={validatedDiscount} weeks={billingWeeks} errorAction={switchToYearly} />
     }
 
+    /** a discount code entered as creator code moves to the discount field, the creator field shows the code still applied */
+    async function moveToDiscountCode(code: string): Promise<boolean> {
+        const moved = await discount.adopt(code)
+        if (moved) setCreatorCode(pricing.appliedCreatorCode ?? '')
+        return moved
+    }
+
     function renderCreatorCodeField() {
         return (
             <CodeField
@@ -431,7 +439,7 @@ function BuySubscription(props: Props) {
                 onChange={setCreatorCode}
                 disabled={pricing.isLoading}
                 actionLabel={pricing.isLoading ? <Spinner size="sm" animation="border" /> : 'Apply'}
-                onAction={() => pricing.applyCreatorCode(creatorCode)}
+                onAction={() => pricing.applyCreatorCode(creatorCode, moveToDiscountCode)}
                 // the code is checked with the country's quote
                 actionDisabled={pricing.isLoading || !creatorCode.trim() || !buyerCountry}
             >
@@ -452,6 +460,7 @@ function BuySubscription(props: Props) {
                     disabled={isValidatingDiscount}
                     {...getDiscountCodeAction(discount)}
                 >
+                    <MovedCodeNote code={discount.movedCode} />
                     {renderDiscountCodeMessage()}
                     <LinkCodeReplacedNote replacement={discount.replacedLinkCode} promotion={offer.promotion} weeks={billingWeeks} />
                 </CodeField>
@@ -479,7 +488,7 @@ function BuySubscription(props: Props) {
                 </CheckoutButton>
             )
         // a discount code still being checked (e.g. the promotion standing in for the link's code) would be left out of the checkout
-        const blocked = !declaration.confirmed || isValidatingDiscount
+        const blocked = !declaration.confirmed || isValidatingDiscount || discount.adopting
         if (offer.providers.length > 0)
             return <ProviderButtons tier={tier} providers={offer.providers} busyProvider={busyCheckout} disabled={blocked} onPay={onSubscribeClick} />
         return (

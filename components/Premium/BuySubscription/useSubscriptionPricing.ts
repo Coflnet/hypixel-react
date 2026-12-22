@@ -19,6 +19,8 @@ export async function requestPricing(productSlug: string, countryCode: string, c
  * The quoted price of one subscription product for the buyer's country, with the creator code applied.
  * Nothing is requested while the country is unknown: the checkout then shows the list price before tax.
  * `initialCreatorCode` is applied with the first quote (a creator code carried over from another tier's checkout).
+ * `applyCreatorCode` hands a code the quote failed for to `onRejected`; when that takes it over (a discount code entered in the
+ * wrong field) the quote is loaded again with the creator code applied before.
  * A newer request (another product, country or code) wins over an older one still on its way.
  */
 export function useSubscriptionPricing(productSlug: string, countryCode?: string, initialCreatorCode?: string | null) {
@@ -28,7 +30,7 @@ export function useSubscriptionPricing(productSlug: string, countryCode?: string
     const [appliedCreatorCode, setAppliedCreatorCode] = useState<string | null>(null)
     const latestRequest = useRef(0)
 
-    async function load(creatorCode: string) {
+    async function load(creatorCode: string, onRejected?: (code: string) => Promise<boolean>) {
         if (!countryCode) return
         const request = ++latestRequest.current
         setIsLoading(true)
@@ -39,7 +41,11 @@ export function useSubscriptionPricing(productSlug: string, countryCode?: string
             setPricingData(data)
             setAppliedCreatorCode(creatorCode || null)
         } catch {
-            if (request === latestRequest.current) setError(PRICING_ERROR)
+            if (request !== latestRequest.current) return
+            const takenOver = !!creatorCode && !!(await onRejected?.(creatorCode))
+            if (request !== latestRequest.current) return
+            if (takenOver) return load(appliedCreatorCode ?? '')
+            setError(PRICING_ERROR)
         } finally {
             if (request === latestRequest.current) setIsLoading(false)
         }
@@ -51,5 +57,9 @@ export function useSubscriptionPricing(productSlug: string, countryCode?: string
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [productSlug, countryCode])
 
-    return { pricingData, isLoading, error, appliedCreatorCode, applyCreatorCode: (code: string) => void load(code) }
+    function applyCreatorCode(code: string, onRejected?: (code: string) => Promise<boolean>) {
+        void load(code.trim(), onRejected)
+    }
+
+    return { pricingData, isLoading, error, appliedCreatorCode, applyCreatorCode }
 }

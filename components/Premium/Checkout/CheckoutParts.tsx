@@ -240,6 +240,16 @@ export function DiscountCodeMessage({ error, discount, weeks, errorAction }: Dis
     )
 }
 
+/** says why a code entered as creator code now stands in the discount field */
+export function MovedCodeNote({ code }: { code: string | null }) {
+    if (!code) return null
+    return (
+        <p className={styles.note} role="status" data-testid="moved-code">
+            {code} is a discount code, so we moved it here.
+        </p>
+    )
+}
+
 interface LinkCodeReplacedNoteProps {
     replacement: LinkCodeReplacement | null
     promotion: AutoDiscount | null

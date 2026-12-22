@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { getApiDiscountCode } from '../api/_generated/skyApi'
+import { getApiDiscountCode, type getApiDiscountCodeResponse } from '../api/_generated/skyApi'
 import type { ValidatedDiscount } from '../api/_generated/skyApi.schemas'
 import {
     LinkCodeChoice,
@@ -54,6 +54,18 @@ function useStateRef<T>(initial: T): [T, { readonly current: T }, (value: T) => 
         setState(value)
     }
     return [state, ref, set]
+}
+
+/** false once the component is gone, for answers that arrive later */
+function useMountedRef() {
+    const mounted = useRef(false)
+    useEffect(() => {
+        mounted.current = true
+        return () => {
+            mounted.current = false
+        }
+    }, [])
+    return mounted
 }
 
 /** runs once after mount */
@@ -119,12 +131,16 @@ export default function useDiscountCode(initialCode?: string | null, { weeks, va
     // the code from the link once it validated, kept to weigh it against the promotion again for another period
     const linkDiscount = useRef<ValidatedDiscount | null>(null)
     const [replacedLinkCode, setReplacedLinkCode] = useState<LinkCodeReplacement | null>(null)
+    // a code entered as creator code that turned out to be a discount code, see adopt
+    const [movedCode, setMovedCode] = useState<string | null>(null)
+    const [adopting, setAdopting] = useState(false)
+    const mounted = useMountedRef()
     const latestRequest = useRef(0)
     // only the latest background re-check of the link code may decide (provider changes can overlap)
     const latestRecheck = useRef(0)
     // read after a request returns: the options and closures of the latest render
-    const latest = useRef({ autoCode, check, chooseLinkOrPromotion })
-    latest.current = { autoCode, check, chooseLinkOrPromotion }
+    const latest = useRef({ autoCode, provider, check, chooseLinkOrPromotion, fetchForCurrentProvider, takeOver })
+    latest.current = { autoCode, provider, check, chooseLinkOrPromotion, fetchForCurrentProvider, takeOver }
 
     function reject(message: string) {
         setError(message)
@@ -252,8 +268,48 @@ export default function useDiscountCode(initialCode?: string | null, { weeks, va
         return check(value.trim())
     }
 
+    /**
+     * Takes over a code that was rejected as creator code when it is a valid discount code; true when it did.
+     * Otherwise nothing changes here, so an applied discount code stays.
+     */
+    async function adopt(value: string): Promise<boolean> {
+        const codeBefore = codeRef.current
+        setAdopting(true)
+        try {
+            const response = await fetchForCurrentProvider(value)
+            if (!mounted.current || response.status !== 200 || !response.data?.isValid) return false
+            // the visitor used the discount field meanwhile: their entry stays (unless an overlapping check moved this same code)
+            if (touched.current && codeRef.current !== codeBefore && !isSameCode(codeRef.current, value)) return false
+            return latest.current.takeOver(value, response.data)
+        } catch {
+            return false
+        } finally {
+            setAdopting(false)
+        }
+    }
+
+    /** checks the code again when the provider changed meanwhile: that answer is for the wrong checkout */
+    async function fetchForCurrentProvider(value: string): Promise<getApiDiscountCodeResponse> {
+        const response = await fetchCode(value)
+        if (latest.current.provider === provider) return response
+        return latest.current.fetchForCurrentProvider(value)
+    }
+
+    function takeOver(value: string, discount: ValidatedDiscount): boolean {
+        // a code for another billing period does not push out one that works or is still being checked
+        if ((validatedRef.current || validatingRef.current) && getPeriodError(discount, weeks)) return false
+        touched.current = true
+        setReplacedLinkCode(null)
+        reset(value)
+        setMovedCode(value)
+        checkedFor.current = provider
+        accept(discount)
+        return true
+    }
+
     function reset(value: string) {
         latestRequest.current++
+        setMovedCode(null)
         setCode(value)
         setValidated(null)
         setPendingYearly(null)
@@ -324,7 +380,22 @@ export default function useDiscountCode(initialCode?: string | null, { weeks, va
 
     /** the buyer entered, applied or cleared a code (or arrived with a cleared one): automatic codes no longer apply */
     const isTouched = () => touched.current
-    return { code, validated, pendingYearly, validating, error, replacedLinkCode, validate, changeCode, clear, applyPendingYearly, isTouched }
+    return {
+        code,
+        validated,
+        pendingYearly,
+        validating,
+        error,
+        replacedLinkCode,
+        movedCode,
+        adopting,
+        validate,
+        adopt,
+        changeCode,
+        clear,
+        applyPendingYearly,
+        isTouched
+    }
 }
 
 export type DiscountCodeState = ReturnType<typeof useDiscountCode>
