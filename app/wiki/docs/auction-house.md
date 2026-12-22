@@ -4,46 +4,24 @@ description: "Navigate and analyze auction house data"
 order: 5
 ---
 
-# Auction House/Bazaar Browser
+Search for an item or player at the top of the page. For an Auction House item, compare recent sales with active listings. For a Bazaar product, compare the order book with its price history.
 
-The Auction House Browser lets you explore over 800 million historical auctions with powerful search and filtering capabilities.  
-Via the same search bar you can also search the biggest bazaar database.
+Search accepts partial names and common abbreviations such as AOTD. Item pages also link to **Related Items** for comparison.
 
-## Basic Navigation
+## Compare auctions before buying
 
-### Search
-- Use the search bar to find items or players
-- Search supports partial names and abbreviations
-- Results are ranked by popularity
+1. Open [Jumbo Backpack Upgrade](/item/JUMBO_BACKPACK_UPGRADE). Check the name carefully. This [upgrade item](https://hypixelskyblock.minecraft.wiki/w/Jumbo_Backpack_Upgrade) combines with a Greater Backpack to make a 45-slot Jumbo Backpack. The finished backpack is a different item.
+2. Look for completed sales with the same properties. A December 7, 2026 Manage Auctions sample showed **one sold upgrade** at 5,372,004 coins and several active listings at the same price. Only the completed sale tells you someone paid that much.
+3. Compare the cheapest similar active BIN with recent sales. For bidding auctions, check whether you are seeing a starting price or a current bid. Either can change before the auction ends.
+4. Subtract the [listing, duration and collection fees](/guides/avoid-taxes-and-losses) and your target profit to set a maximum purchase price. Recheck the item in game before buying.
 
-### Item Pages
-Every item has a dedicated page showing:
-- **Price graphs** with historical trends both price and items moved
-- **Recent auctions** that have ended
-- **Active auctions** currently available
-- **Related items** for comparison
-- **Active orders** the current orderbook for bazaar items
+## Read the price graph
 
-## Price Graphs
+- **Auction House** — compare short and long time ranges. If a price jumps on very few sales, inspect the individual auctions for upgraded items or unusually large stacks. Divide a stack price by its item count before comparing it with single items.
+- **Bazaar** — open [Enchanted Diamond](/item/ENCHANTED_DIAMOND). Instant buyers pay the lowest sell offers and instant sellers receive the highest bids. The best price may cover only a few units. Check the [Bazaar order examples](/wiki/bazaar-flips) before trading.
+- **Volume** — distinguish items currently listed from completed trades. A crowded order book can mean a long queue. Check both sides in the Bazaar’s Advanced mode.
 
-### Auction House Items
-- **Average Price**: Mean sale price over time
-- **Min/Max**: Price range for each time period
-- **Volume**: Number of sales per day
-- **Mayor Data**: Special events affecting prices
-
-### Bazaar Items
-- **Buy/Sell Prices**: Instant buy and sell prices
-- **Order Volume**: Number of items traded
-- **Moving Average**: Trend indicators
-- **Split/Single View**: Choose your preferred layout
-
-### Time Ranges
-- **1 Hour**: Real-time bazaar data
-- **1 Day**: Recent price movements
-- **1 Week**: Short-term trends with candle charts
-- **1 Month**: Medium-term analysis
-- **All Time**: Complete price history
+The Auction House chart can show average sale prices, the low and high prices in each interval, sales volume, and mayor terms. The Bazaar chart offers **Single** and **Split** layouts for showing both sides together or separately. Its **Moving** series shows rolling weekly trading volume. Select **1 Hour** for recent Bazaar prices or **1 Week** for candlesticks. Use longer ranges such as **1 Month** or **All Time** to compare trends.
 
 ## Advanced Filtering
 
@@ -52,9 +30,9 @@ Filter auctions by specific attributes:
 - **Enchantments**: Specific enchants and levels
 - **Reforges**: Item reforge types
 - **Stars**: Dungeon star levels
-- **Rarity**: Item tier (Common to Mythic)
+- **Rarity**: Match the exact item tier
 - **Price Range**: Minimum and maximum prices
-- **Pet Level**: Exact pet level or ranges `1-99` same as `<100`
+- **Pet Level**: Compare similar levels using a range such as `1-99` or `<100`
 
 ### Date Filters
 - **End Date**: When auctions ended
@@ -70,7 +48,7 @@ View a player's:
 - **Created Auctions**: Items they've sold or expired
 - **Bid History**: Auctions they've bid on
 - **Active Auctions**: Current listings
-- **Flip Tracking**: Profitable flips made by the player and how high the profit was
+- **Flip Tracking**: Matched purchases and sales, including recorded losses
 
 ### Filtering Player Data
 - Filter by item type
@@ -98,8 +76,8 @@ Each auction page shows:
 
 ## Data Export
 
-### Premium+ Features
-- Export historic auction data to CSV
+### Premium and Premium+ Features
+- Export archived auction data to CSV: Premium can export the last 30 days, Premium+ older data too
 - Custom date ranges
 - Advanced filtering options
 - Discord webhook delivery when export is done
@@ -119,13 +97,13 @@ Each auction page shows:
 
 ### Market Research
 1. Check multiple time ranges for context
-2. Compare weekday vs weekend prices to discover priceswings you can profit from
+2. Compare weekday vs weekend prices to discover price swings you can profit from
 3. Look for update-related price changes
-4. Monitor high-volume items for stability (we have tools to notify you as well)
+4. Compare volume with the number of distinct sellers and buyers
 
 ### Finding Opportunities
 1. Look for items with high price variance
-2. Check low-supply items for manipulation, or just check the [low supply items](/low-supply-items) page
+2. Check [Low Supply Items](/lowSupply) for thin markets. Low supply by itself does not prove manipulation.
 3. Monitor new items for early opportunities
 4. Track seasonal items for timing
 

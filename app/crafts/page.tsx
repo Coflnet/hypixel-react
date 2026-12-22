@@ -4,18 +4,24 @@ import { CraftsList } from '../../components/CraftsList/CraftsList'
 import Search from '../../components/Search/Search'
 import { getHeadMetadata, getCanonicalUrl } from '../../utils/SSRUtils'
 import { BottomBanner } from '../../components/BottomBanner/BottomBanner'
+import { ToolLandingSeo } from '../../components/Seo/ToolLandingSeo'
+import { toolLandingSeoContent } from '../../components/Seo/toolLandingSeoContent'
 
-export default async function Page() {
-    let api = initAPI(true)
-    let [crafts, bazaarTags] = await Promise.all([api.getProfitableCrafts(), api.getBazaarTags()])
+const seoContent = toolLandingSeoContent.crafts
+
+export default async function Page({ searchParams }: { searchParams: Promise<{ craft?: string | string[] }> }) {
+    const api = initAPI(true)
+    const [crafts, bazaarTags, params] = await Promise.all([api.getProfitableCrafts(), api.getBazaarTags(), searchParams])
+    const openCraftTag = Array.isArray(params.craft) ? params.craft[0] : params.craft
 
     return (
         <>
             <Container>
                 <Search />
-                <h2>Profitable Hypixel Skyblock Craft Flips</h2>
+                <h1>Profitable Hypixel Skyblock Craft Flips</h1>
                 <hr />
-                <CraftsList crafts={crafts} bazaarTags={bazaarTags} />
+                <CraftsList crafts={crafts} bazaarTags={bazaarTags} openCraftTag={openCraftTag} />
+                <ToolLandingSeo content={seoContent} />
             </Container>
             <BottomBanner />
         </>
@@ -23,8 +29,8 @@ export default async function Page() {
 }
 
 export const metadata = getHeadMetadata(
-    'Crafts',
-    'List of profitable craft flips based on current ah and bazaar prices',
+    seoContent.metadataTitle,
+    seoContent.metadataDescription,
     undefined,
     undefined,
     undefined,

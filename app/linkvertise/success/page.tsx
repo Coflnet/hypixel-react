@@ -9,10 +9,10 @@ export default async function Page() {
             <Container>
                 <h2>
                     <NavBar />
-                    Linkvertise task successful
+                    Ad task successful
                 </h2>
                 <hr />
-                <p>You successfully completed the Linkvertise task. You received the reward and can close this page now :).</p>
+                <p>You successfully completed the ad task. You received the reward and can close this page now :).</p>
                 <p>
                     If you want access for longer consider supporting us directly by <Link href="/premium?tier=premium">buying a premium tier</Link>
                 </p>
@@ -22,8 +22,8 @@ export default async function Page() {
 }
 
 export const metadata = getHeadMetadata(
-    'Linkvertise',
-    'Linkvertise task successful',
+    'Ad reward',
+    'Ad task successful',
     undefined,
     undefined,
     undefined,

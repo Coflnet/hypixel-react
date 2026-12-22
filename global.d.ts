@@ -1,29 +1,35 @@
 // declaration.d.ts
 declare module '*.scss'
 
-declare global {
-    interface Window {
-        __cmp?: any;
-        __tcfapi?: any;
-        nitroAds?: any;
-        __npcmp?: any;
-        __billingInitialized?: boolean;
-        AndroidBilling?: {
-            isAvailable(): boolean;
-            purchaseProduct(productId: string): void;
-        };
-    }
+interface Window {
+    __cmp?: (command: string, parameters?: unknown) => void;
+    __tcfapi?: unknown;
+    nitroAds?: {
+        loaded?: boolean;
+        addUserToken?: (token: string) => void;
+        createAd?: (slotId: string, config: Record<string, unknown>) => void;
+        removeAd?: (slotId: string) => void;
+        queue?: [string, unknown[]][];
+    };
+    __npcmp?: (command: string) => void;
+    _paq?: { push(command: unknown[]): unknown };
+    refId?: string;
+    __billingInitialized?: boolean;
+    AndroidBilling?: {
+        isAvailable(): boolean;
+        purchaseProduct(productId: string): void;
+    };
+}
 
-    interface WindowEventMap {
-        androidBillingReady: Event;
-        androidBillingSuccess: CustomEvent<{
-            productId: string;
-            purchaseToken: string;
-        }>;
-        androidBillingError: CustomEvent<{
-            error: string;
-        }>;
-    }
+interface WindowEventMap {
+    androidBillingReady: Event;
+    androidBillingSuccess: CustomEvent<{
+        productId: string;
+        purchaseToken: string;
+    }>;
+    androidBillingError: CustomEvent<{
+        error: string;
+    }>;
 }
 
 interface Player {
@@ -102,6 +108,56 @@ interface Auction {
     bin: boolean
 }
 
+interface ActiveAuctionPreview {
+    uuid: string
+    tag: string
+    itemName: string
+    tier?: string
+    bin: boolean
+    startingBid: number
+    highestBidAmount: number
+    start: Date
+    end: Date
+    count: number
+    auctioneerId: string
+    highlights: { [key: string]: string }
+    /** resolved server side; absent for unknown sellers */
+    playerName?: string
+}
+
+interface ActiveQuerySuggestion {
+    kind: 'armorSet' | 'item'
+    key: string
+    label: string
+}
+
+interface ActiveAuctionQueryResult {
+    items: ActiveAuctionPreview[]
+    totalCount: number
+    tagCounts: { [tag: string]: number }
+    /** effective tag set after armorSet/categories expansion, empty = all items */
+    resolvedTags: string[]
+    fromStore: boolean
+    snapshotAt?: Date
+    /** optional narrowing the user may pick, empty when none */
+    suggestions: ActiveQuerySuggestion[]
+}
+
+interface ResolvedActiveQuery {
+    tags: string[]
+    armorSet: string | null
+    filters: { [key: string]: string }
+    itemNameContains: string | null
+    description: string
+    suggestions: ActiveQuerySuggestion[]
+}
+
+interface ActiveAuctionCount {
+    count: number
+    ready: boolean
+    snapshotAt?: Date
+}
+
 interface RecentAuction {
     end: Date
     price: number
@@ -168,6 +224,10 @@ interface SearchResultItem {
     pinned?: boolean
     previousSearchKey?: string
     tier: string
+    /** only set for type 'page' results */
+    iconKey?: string
+    description?: string
+    exact?: boolean
 }
 
 interface FlipAuction {
@@ -197,6 +257,22 @@ interface FlipperFilter {
     onlyUnsold?: boolean
 }
 
+interface MinionRankingOptions {
+    offlineHours: number
+    budget?: number
+    sell: 'offer' | 'instant' | 'npc'
+    buy: 'instant' | 'order'
+    objective: 'coins' | 'experience'
+    speedBoost: number
+    hopper: 'none' | 'budget' | 'enchanted'
+    compaction: boolean
+    derpy: boolean
+    limit: number
+}
+
+type MinionRanking = import('./api/_generated/skyApi.schemas').MinionRanking
+type MinionRankingResponse = import('./api/_generated/skyApi.schemas').MinionRankingResponse
+
 interface API {
     search(searchText: string): Promise<SearchResultItem[]>
     trackSearch(fullSearchId: string, fullSearchType: string): void
@@ -204,19 +280,27 @@ interface API {
     getItemDetails(itemTag: string): Promise<Item>
     getItemPrices(itemTagOrName: string, fetchSpan: DateRange, itemFilter?: ItemFilter): Promise<ItemPrice[]>
     getAuctions(uuid: string, page: number = 0, itemFilter?: ItemFilter): Promise<Auction[]>
+    searchActiveAuctions(params: { [key: string]: string | number | undefined }): Promise<ActiveAuctionQueryResult>
+    getActiveAuctionCount(): Promise<ActiveAuctionCount>
+    resolveActiveQuery(q: string): Promise<ResolvedActiveQuery>
+    subscribeActiveAuctions(
+        tags: string[],
+        filter: { [key: string]: string },
+        getKnownUuids: () => string[],
+        onAuction: (auction: ActiveAuctionPreview) => void,
+        onGone: (gone: { uuid: string; reason: string }) => void,
+        onErrorCallback?: Function
+    ): void
     getBids(uuid: string, page: number = 0, itemFilter?: ItemFilter): Promise<BidForList[]>
     getEnchantments(): Promise<Enchantment[]>
     getAuctionDetails(auctionUUID: string): Promise<{ parsed: AuctionDetails; original: any }>
     getPlayerName(uuid: string): Promise<string>
     setConnectionId(): Promise<void>
     getVersion(): Promise<string>
-    subscribe(topic: string, type: SubscriptionType[], targets: NotificationTarget[], price?: number, itemFilter?: ItemFilter): Promise<void>
+    subscribe(topic: string, type: SubscriptionType[], targets: Pick<NotificationTarget, 'id' | 'name' | 'isDisabled'>[], price?: number, itemFilter?: ItemFilter): Promise<void>
     unsubscribe(subscription: Subscription): Promise<void>
     getNotificationListener(): Promise<NotificationListener[]>
     loginWithToken(id: string): Promise<string>
-    stripePurchase(productId: string, coinAmount?: number): Promise<PaymentResponse>
-    setToken(token: string): Promise<void>
-    setToken(token: string): Promise<void>
     getRecentAuctions(itemTag: string, itemFilter: ItemFilter): Promise<RecentAuction[]>
     getFlips(): Promise<FlipAuction[]>
     subscribeFlips(
@@ -240,6 +324,14 @@ interface API {
         onSubscribeSuccessCallback?: Function
     ): void
     unsubscribeFlips(): Promise<void>
+    subscribeAuctionUpdates(auctionUUID: string, onUpdate: (auctionDetails: AuctionDetails) => void, onErrorCallback?: Function): void
+    subscribeSoldAuctions(
+        itemTag: string,
+        itemFilter: ItemFilter,
+        onSold: (auction: RecentAuction) => void,
+        onErrorCallback?: Function
+    ): void
+    unsubscribeUpdates(): void
     getFilters(tag: string): Promise<FilterOptions[]>
     getNewAuctions(): Promise<Auction[]>
     getEndedAuctions(): Promise<Auction[]>
@@ -247,19 +339,20 @@ interface API {
     getNewItems(): Promise<Item[]>
     getNewPlayers(): Promise<Player[]>
     getFlipBasedAuctions(flipUUID: string): Promise<Auction[]>
-    paypalPurchase(productId: string, coinAmount?: number): Promise<PaymentResponse>
     getRefInfo(): Promise<RefInfo>
-    setRef(refId: string): Promise<void>
+    setRef(refId: string, programVersion: string, locale: string): Promise<void>
     getActiveAuctions(item: Item, order: string, filter?: ItemFilter): Promise<RecentAuction[]>
     connectMinecraftAccount(playerUUID: string): Promise<MinecraftConnectionInfo>
     getAccountInfo(): Promise<AccountInfo>
     itemSearch(searchText: string): Promise<SearchResultItem[]>
-    authenticateModConnection(conId: string, googleToken: string): Promise<void>
+    authenticateModConnection(conId: string, googleToken: string, loginId?: string | null, confirmed?: boolean): Promise<'authorized' | 'confirmationRequired'>
     getFlipUpdateTime(): Promise<Date>
     playerSearch(playerName: string): Promise<Player[]>
     sendFeedback(feedbackKey: string, feedback: any): Promise<void>
     getProfitableCrafts(): Promise<ProfitableCraft[]>
-    getLowSupplyItems(): Promise<LowSupplyItem[]>
+    getCraftAcquisitionPlan(itemTag: string, quantity?: number, forceCraft?: boolean): Promise<CraftAcquisitionPlan>
+    getBestMinions(options: MinionRankingOptions): Promise<MinionRankingResponse>
+    getLowSupplyItems(token: string, signal?: AbortSignal): Promise<LowSupplyItem[]>
     sendFeedback(feedbackKey: string, feedback: any): Promise<void>
     triggerPlayerNameCheck(playerUUID: string): Promise<void>
     getPlayerProfiles(playerUUID): Promise<SkyblockProfile[]>
@@ -269,28 +362,27 @@ interface API {
     getBazaarTags(): Promise<string[]>
     getPreloadFlips(): Promise<FlipAuction[]>
     getItemPriceSummary(itemTag: string, filter: ItemFilter): Promise<ItemPriceSummary>
-    purchaseWithCoflcoins(productId: string, googleToken: string, count?: number): Promise<void>
+    purchaseWithCoflcoins(productId: string, googleToken: string, count?: number, declaration?: ServicePurchaseDeclaration): Promise<void>
+    getTermsStatus(locale: 'en' | 'de', token?: string, forceRefresh?: boolean): Promise<TermsStatus>
+    acceptTerms(version: string, hash: string, source: string, locale: 'en' | 'de', token?: string): Promise<TermsStatus>
     subscribeCoflCoinChange()
     getCoflcoinBalance(): Promise<number>
     setFlipSetting(identifier: string, value: any): Promise<void>
     getKatFlips(): Promise<KatFlip[]>
     getTrackedFlipsForPlayer(playerUUID: string, from?: Date, to?: Date): Promise<FlipTrackingResponse>
-    transferCoflCoins(email: string | undefined, mcId: string | undefined, amount: number, reference: string): Promise<void>
-    getBazaarSnapshot(itemTag: string, timestamp?: string | number | Date): Promise<BazaarSnapshot>
+    getBazaarSnapshot(itemTag: string, timestamp?: string | number | Date, shouldReportError?: (error: any) => boolean): Promise<BazaarSnapshot>
     getBazaarPrices(itemTag: string, fetchSpan: DateRange): Promise<BazaarPrice[]>
     getBazaarPricesByRange(itemTag: string, startDate: Date | string | number, endDate: Date | string | number): Promise<BazaarPrice[]>
     getPrivacySettings(): Promise<PrivacySettings>
     setPrivacySettings(settings: PrivacySettings): Promise<void>
     checkRat(hash: string): Promise<RatCheckingResponse>
-    getPremiumProducts(): Promise<PremiumProduct[]>
-    unsubscribeAll(): Promise<void>
+    getPremiumProducts(forceRefresh?: boolean): Promise<PremiumProduct[]>
     getItemNames(items: Item[]): Promise<{ [key: string]: string }>
     checkFilter(auction: AuctionDetails, filter: ItemFilter): Promise<boolean>
     refreshLoadPremiumProducts(callback: (products: PremiumProduct[]) => void, onError?: () => void)
     getRelatedItems(tag: string): Promise<Item[]>
     getOwnerHistory(uid: string): Promise<OwnerHistory[]>
     getMayorData(start: Date, end: Date): Promise<MayorData[]>
-    lemonsqueezyPurchase(productId: string, coinAmount?: number): Promise<PaymentResponse>
     getPlayerInventory(): Promise<InventoryData[]>
     createTradeOffer(playerUUID: string, offer?: InventoryData, wantedItems?: WantedItem[], offeredCoins?: number): Promise<void>
     getTradeOffers(onlyOwn: boolean, filter?: ItemFilter): Promise<TradeObject[]>
@@ -300,7 +392,7 @@ interface API {
     getNotificationTargets(): Promise<NotificationTarget[]>
     addNotificationTarget(target: NotificationTarget): Promise<NotificationTarget>
     deleteNotificationTarget(target: NotificationTarget): Promise<void>
-    updateNotificationTarget(target: NotificationTarget): Promise<void>
+    updateNotificationTarget(target: NotificationTarget): Promise<NotificationTarget>
     sendTestNotification(target: NotificationTarget): Promise<void>
     getNotificationSubscriptions(): Promise<NotificationSubscription[]>
     createNotificationSubscription(subscription: NotificationSubscription): Promise<NotificationSubscription>
@@ -308,13 +400,11 @@ interface API {
     getPublishedConfigs(): Promise<string[]>
     loadConfig(configName: string): Promise<void>
     updateConfig(configName: string, updateNotes: string = ''): Promise<void>
-    requestArchivedAuctions(itemTag: string, itemFilter?: ItemFilter): Promise<ArchivedAuctionResponse>
-    exportArchivedAuctionsData(itemTag: string, itemFilter: ItemFilter, discordWebhookUrl: string, flags: string[]): Promise<void>
-    getLinkvertiseLink(): Promise<string>
+    getLinkvertiseLink(provider?: string): Promise<string>
     getPremiumSubscriptions(): Promise<PremiumSubscription[]>
     cancelPremiumSubscription(id: string): Promise<void>
-    purchasePremiumSubscription(productSlug: string, googleToken: string): Promise<PaymentResponse>
     getCraftInstructions(itemTag: string): Promise<CraftingInstructions>
+    deleteAccount(): Promise<AccountDeletionResult>
 }
 
 interface CacheUtils {
@@ -369,7 +459,6 @@ interface FreeFlipperMissInformation {
 
 interface AccountInfo {
     email: string
-    token: string
     mcId?: string
     mcName?: string
 }
@@ -452,6 +541,38 @@ interface CraftingIngredient {
     cost: number
     type?: 'craft'
     ingredients?: CraftingIngredient[]
+    buyOrderCost?: number
+    craftCost?: number
+    npcCapacity?: number
+    npcUnitPrice?: number
+    buyOrderCapacity?: number
+    buyOrderUnitPrice?: number
+    instaBuyCapacity?: number
+    instaBuyUnitPrice?: number
+    absoluteCount?: number
+    acquisitionPlan?: CraftAcquisitionPlan
+}
+
+interface CraftAcquisitionFill {
+    source: 'npc' | 'order' | 'insta'
+    quantity: number
+    unitPrice: number
+    cost: number
+}
+
+interface CraftAcquisitionPlan {
+    itemId: string
+    quantity: number
+    cost: number
+    enough: boolean
+    method: string
+    directBuyCost: number
+    directBuyEnough: boolean
+    craftCost: number
+    craftEnough: boolean
+    craftedQuantity: number
+    purchases: CraftAcquisitionFill[]
+    ingredients: CraftAcquisitionPlan[]
 }
 
 interface CraftRequirement {
@@ -510,10 +631,6 @@ interface ItemPriceMovement {
     lastUpdated?: Date
 }
 
-interface PaymentResponse {
-    id: string
-    directLink: string
-}
 interface KatFlipCoreData {
     hours: number
     materials?: Record<string, number>
@@ -595,6 +712,8 @@ interface BazaarSnapshot {
     timeStamp: Date
     buyOrders: BazaarOrder[]
     sellOrders: BazaarOrder[]
+    // Server clock when the response was sent (HTTP Date header), for scheduling the next poll
+    serverTime?: Date
 }
 
 enum DateRange {
@@ -622,10 +741,23 @@ interface PrivacySettings {
     autoStart: boolean
 }
 
+interface AccountDeletionResult {
+    userId: string
+    message: string
+    erased: string[]
+    retained: string[]
+}
+
 interface PremiumProduct {
     expires: Date
     productSlug: string
+    ownerId?: string
+    slotId?: number
+    canManage?: boolean
 }
+
+type ServicePurchaseDeclaration = import('./api/_generated/skyApi.schemas').LegalDeclaration
+type TermsStatus = import('./api/_generated/skyApi.schemas').TermsStatus
 
 interface PremiumProductWithtimeDifference extends PremiumProduct {
     timeDifference: number
@@ -726,6 +858,14 @@ interface NotificationTarget {
     target: string | null
     name: string | null
     useCount: number
+    // only used when passing targets into subscribe(): attaches the target's connection as disabled
+    // (e.g. the in-game "never notify" marker, which must exist but must never be sent to)
+    isDisabled?: boolean
+}
+
+interface SubscribePrefill {
+    listener: NotificationListener
+    targetIds: number[]
 }
 
 interface NotificationSubscription {
@@ -756,9 +896,33 @@ interface PremiumSubscription {
     externalId: string
     endsAt?: Date
     productName: string
+    slotCount?: number
     paymentAmount: string
     renewsAt: Date
     createdAt: Date
+    /** lemonsqueezy, stripe, paypal or googleplay; undefined from an older backend */
+    providerSlug?: string
+    /** provider-hosted subscription management */
+    manageUrl?: string
+    /** false when a canceled subscription cannot be reactivated (PayPal); undefined keeps resuming available */
+    canResume?: boolean
+    /** false when the plan cannot be switched; undefined keeps plan changes available */
+    canChangePlan?: boolean
+    /** currency (ISO code) of the prices below */
+    currency?: string
+    /** length of the current term in weeks (4, 13 or 52); undefined when unknown */
+    termWeeks?: number
+    /** end of the term that is currently paid for; undefined from an older backend */
+    currentTermEndsAt?: Date
+    /** a 13 or 52 week subscription that can be renewed for one more term */
+    canExtendLongTerm?: boolean
+    extensionPrice?: number
+    /** whether extensionPrice includes tax (included), is net (net) or carries none */
+    extensionTaxTreatment?: 'included' | 'net' | 'none'
+    /** price of the 4 week continuation after the long term */
+    renewalPrice?: number
+    /** an extension is booked until this date */
+    extendedUntil?: Date
 }
 
 interface CraftingInstructions {

@@ -4,10 +4,12 @@ import { Form, ListGroup, Spinner } from 'react-bootstrap'
 import Link from 'next/link'
 import { hasHighEnoughPremium, PREMIUM_RANK } from '../../utils/PremiumTypeUtils'
 import PremiumModal from '../PremiumModal/PremiumModal'
+import { FlipListDiscountNote } from '../Discounts/DiscountBanners'
 import GoogleSignIn from '../GoogleSignIn/GoogleSignIn'
 import api from '../../api/ApiHelper'
 import styles from './GenericFlipList.module.css'
 import { useSortedAndFilteredItems } from '../../hooks/useSortedAndFilteredItems'
+import { useAds } from '../Providers/AdsProvider'
 import ListItemAdElement from '../ListItemAdElement/ListItemAdElement'
 import { GENRIC_FLIP_LIST_COLUMNS, getSetting, setSetting } from '../../utils/SettingsUtils'
 
@@ -18,12 +20,16 @@ export interface FlipListProps<T> {
     onFlipClick?: (item: T, event: React.MouseEvent) => void
     filterFunction?: (item: T, nameFilter: string | null | undefined, minimumProfit: number) => boolean
     getItemKeyAction: (item: T) => string
+    /**
+     * Swaps the blurred top rows for placeholder data. Leave it out for lists the server renders: without it the
+     * blur covers the real rows, so the server HTML keeps the real numbers for crawlers and AI assistants.
+     */
     censoredItemGenerator?: (item: T) => T
     premiumMessage?: string
     clickMessage?: string
     showColumns?: boolean
     customFilters?: React.ReactNode
-    sortFunctionArgs?: any[]
+    sortFunctionArgs?: unknown[]
     customItemWrapper?: (item: T, blur: boolean, key: string, content: React.ReactNode, flipCardClass: string) => React.ReactNode
     onAfterSignIn?: () => void
     customHeader?: (isLoggedIn: boolean) => React.ReactNode
@@ -31,15 +37,17 @@ export interface FlipListProps<T> {
     getFlipLink?: (item: T) => string | null | undefined
     renderBatchSize?: number
     initialRenderCount?: number
+    emptyState?: React.ReactNode
 }
 
 export interface SortOption<T> {
     label: string
     value: string
-    sortFunction(items: T[], ...args: any[]): T[]
+    sortFunction(items: T[], ...args: unknown[]): T[]
 }
 
 let observer: MutationObserver
+const EMPTY_SORT_ARGS: unknown[] = []
 
 export function GenericFlipList<T>({
     items,
@@ -53,27 +61,34 @@ export function GenericFlipList<T>({
     clickMessage = 'Click on a flip for further details',
     showColumns = false,
     customFilters,
-    sortFunctionArgs = [],
+    sortFunctionArgs = EMPTY_SORT_ARGS,
     customItemWrapper,
     onAfterSignIn,
     customHeader,
     getFlipLink,
     renderBatchSize = 42,
     initialRenderCount = 42,
-    minimumPlaceholder
+    minimumPlaceholder,
+    emptyState
 }: FlipListProps<T>) {
     const [nameFilter, setNameFilter] = useState<string | null>()
     const [minimumProfit, setMinimumProfit] = useState<number>(0)
     const [orderBy, setOrderBy] = useState<SortOption<T>>(sortOptions[0])
-    const [hasPremium, setHasPremium] = useState(false)
+    const [premiumState, setPremiumState] = useState({ hasPremium: false, isKnown: false })
     const [isLoggedIn, setIsLoggedIn] = useState(false)
     const [showTechSavvyMessage, setShowTechSavvyMessage] = useState(false)
     const [columns, _setColumns] = useState<number>()
     const [showPremiumModal, setShowPremiumModal] = useState(false)
     const [listElementSizes, setListElementSizes] = useState<{ width: number; height: number }>()
     const listRef = React.useRef<HTMLDivElement | null>(null)
+    const hasPremium = premiumState.hasPremium
+    const ads = useAds()
+    const shouldShowAds = ads.shouldShowAds && premiumState.isKnown && !hasPremium
 
     const { processedItems, isProcessing } = useSortedAndFilteredItems(items, orderBy, nameFilter, minimumProfit, filterFunction, sortFunctionArgs)
+    // Keep the current cards while a sort or filter runs. Swapping them for the spinner unmounted every card
+    // right after hydration, and with it a detail dialog the visitor had just opened.
+    const showSpinner = isProcessing && processedItems.length === 0
 
     // Batch rendering state to limit DOM nodes for very large lists
     const safeInitial = Math.max(3, initialRenderCount || 0)
@@ -84,7 +99,7 @@ export function GenericFlipList<T>({
     useEffect(() => {
         setTimeout(setBlurObserver, 100)
         if (showColumns) {
-            let columns = parseInt(getSetting(GENRIC_FLIP_LIST_COLUMNS, getDefaultColumns().toString()))
+            const columns = parseInt(getSetting(GENRIC_FLIP_LIST_COLUMNS, getDefaultColumns().toString()))
             setColumns(isNaN(columns) ? getDefaultColumns() : columns.valueOf())
         }
         setRenderedCount(Math.max(3, safeInitial))
@@ -113,8 +128,8 @@ export function GenericFlipList<T>({
 
     useEffect(() => {
         if (listRef.current && listRef.current.children) {
-            let height = listRef.current.children[0]?.clientHeight - 15 || 0
-            let width = listRef.current.children[0]?.clientWidth - 15 || 0
+            const height = listRef.current.children[0]?.clientHeight - 15 || 0
+            const width = listRef.current.children[0]?.clientWidth - 15 || 0
             setListElementSizes({ width: width, height: height })
         }
     }, [listRef.current, columns, showColumns])
@@ -127,9 +142,9 @@ export function GenericFlipList<T>({
             setShowTechSavvyMessage(true)
         })
 
-        var targets = document.getElementsByClassName('blur')
-        for (var i = 0; i < targets.length; i++) {
-            var config = {
+        const targets = document.getElementsByClassName('blur')
+        for (let i = 0; i < targets.length; i++) {
+            const config = {
                 attributes: true,
                 childList: true,
                 characterData: true,
@@ -151,11 +166,31 @@ export function GenericFlipList<T>({
         }
     }
 
-    function onAfterLogin() {
+    function loadPremiumState() {
         setIsLoggedIn(true)
-        api.refreshLoadPremiumProducts(products => {
-            setHasPremium(hasHighEnoughPremium(products, PREMIUM_RANK.STARTER))
-        })
+        api.refreshLoadPremiumProducts(
+            products => {
+                setPremiumState({ hasPremium: hasHighEnoughPremium(products, PREMIUM_RANK.STARTER), isKnown: true })
+            },
+            () => setPremiumState({ hasPremium: false, isKnown: true })
+        )
+    }
+
+    useEffect(() => {
+        if (typeof window === 'undefined') {
+            return
+        }
+
+        const token = sessionStorage.getItem('googleId') ?? localStorage.getItem('googleId')
+        if (token) {
+            loadPremiumState()
+        } else {
+            setPremiumState({ hasPremium: false, isKnown: true })
+        }
+    }, [])
+
+    function onAfterLogin() {
+        loadPremiumState()
 
         if (onAfterSignIn) {
             onAfterSignIn()
@@ -175,20 +210,20 @@ export function GenericFlipList<T>({
         return sizes;
     }
 
-    const onNameFilterChange = useCallback((e: any) => {
+    const onNameFilterChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
         setNameFilter(e.target.value)
     }, [])
 
-    const onMinimumProfitChange = useCallback((e: any) => {
-        setMinimumProfit(e.target.value)
+    const onMinimumProfitChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
+        setMinimumProfit(Number(e.target.value))
     }, [])
 
     const updateOrderBy = useCallback(
         (event: ChangeEvent<HTMLSelectElement>) => {
             if (!isProcessing) {
-                let selectedIndex = event.target.options.selectedIndex
-                let value = event.target.options[selectedIndex].getAttribute('value')!
-                let sortOption = sortOptions.find(option => option.value === value)
+                const selectedIndex = event.target.options.selectedIndex
+                const value = event.target.options[selectedIndex].getAttribute('value')!
+                const sortOption = sortOptions.find(option => option.value === value)
                 if (sortOption) {
                     setOrderBy(sortOption)
                 }
@@ -266,6 +301,7 @@ export function GenericFlipList<T>({
                                 </span>
                             )
                         })()}
+                        <FlipListDiscountNote />
                     </p>
                 ) : null}
                 {showTechSavvyMessage && blur ? (
@@ -326,7 +362,7 @@ export function GenericFlipList<T>({
     }
 
     const list = useMemo(() => {
-        if (isProcessing) {
+        if (showSpinner) {
             return []
         }
 
@@ -336,14 +372,14 @@ export function GenericFlipList<T>({
         const list: React.ReactNode[] = []
         toRender.forEach((item, i) => {
 
-            if ((list.length + 1) % 12 === 0 || (!hasPremium && i === 1)) {
+            if (shouldShowAds && ((list.length + 1) % 12 === 0 || i === 1)) {
                 let ad: React.ReactNode = null;
                 if (listElementSizes) {
                     ad = <div className={styles.flipCard} key={getItemKeyAction(item) + '-ad'} style={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
                         <ListItemAdElement key={getItemKeyAction(item) + '-ad'} slotId={`flip-list-ad-${getItemKeyAction(item)}`} sizes={getAdSizes()} />
                     </div>
                 } else {
-                    ad = <div className={styles.flipCard} key={getItemKeyAction(item)}>
+                    ad = <div className={styles.flipCard} key={getItemKeyAction(item) + '-ad'}>
                         {getListElement(item, true)}
                     </div>
                 }
@@ -383,7 +419,7 @@ export function GenericFlipList<T>({
         })
 
         return list
-    }, [processedItems, hasPremium, isProcessing, censoredItemGenerator, customItemWrapper, renderedCount, listElementSizes])
+    }, [processedItems, hasPremium, shouldShowAds, showSpinner, censoredItemGenerator, customItemWrapper, renderedCount, listElementSizes])
 
     const flipListClass = showColumns && columns ? `${styles.flipList} ${styles[`columns-${columns}`]}` : styles.flipList
     return (
@@ -393,7 +429,7 @@ export function GenericFlipList<T>({
                 <GoogleSignIn onAfterLogin={onAfterLogin} />
                 {!isLoggedIn ? <hr /> : ''}
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <div className={styles.filterControls}>
                 <Form.Control className={styles.filterInput} placeholder="Item name..." onChange={onNameFilterChange} />
                 <Form.Select className={styles.filterInput} defaultValue={orderBy.value} onChange={updateOrderBy}>
                     {sortOptions.map(option => (
@@ -412,14 +448,14 @@ export function GenericFlipList<T>({
                         <option value={5}>5 Columns</option>
                     </Form.Select>
                 )}
-                {customFilters}
+                {customFilters ? <div className={styles.customFilters}>{customFilters}</div> : null}
             </div>
             <hr />
             {/* Premium modal trigger moved to the blurred message so users and crawlers still see the message in-place */}
             <PremiumModal show={showPremiumModal} onHide={() => setShowPremiumModal(false)} />
-            <p>{clickMessage}</p>
+            {processedItems.length > 0 ? <p>{clickMessage}</p> : null}
             <div className={flipListClass}>
-                {isProcessing ? (
+                {showSpinner ? (
                     <div
                         className={styles.loadingContainer}
                         style={{
@@ -434,13 +470,19 @@ export function GenericFlipList<T>({
                         <Spinner animation="border" role="status" variant="primary" />
                         <span>Processing items...</span>
                     </div>
+                ) : processedItems.length === 0 ? (
+                    <div className={styles.emptyStateContainer}>
+                        {emptyState ?? (
+                            <p className={styles.emptyStateText}>No flips found right now. Try adjusting your filters and check again shortly.</p>
+                        )}
+                    </div>
                 ) : (
                     <>
                         {(() => {
                             const visibleList = list.slice()
                             if (renderedCount < processedItems.length) {
                                 const insertIndex = Math.max(0, visibleList.length - 6)
-                                visibleList.splice(insertIndex, 0, <div key="sentinel" ref={sentinelRef as any} style={{ height: 1 }} />)
+                                visibleList.splice(insertIndex, 0, <div key="sentinel" ref={sentinelRef} style={{ height: 1 }} />)
                             }
                             return <ListGroup ref={listRef} className={styles.list}>{visibleList}</ListGroup>
                         })()}

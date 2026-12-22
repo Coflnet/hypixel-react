@@ -3,11 +3,15 @@ import Link from "next/link";
 import { Card, CardBody, CardTitle, CardText, Col, Container, Row } from "react-bootstrap";
 import { getHeadMetadata, getCanonicalUrl } from "../../../utils/SSRUtils";
 
+const LAST_UPDATED_ISO = "2026-12-20";
+const LAST_UPDATED_LABEL = "December 20, 2026";
+
 export const metadata: Metadata = getHeadMetadata(
-    "How to Avoid Scams & Trading Fraud | Safety Guide & Red Flags",
-    "Complete scam prevention guide: common fraud types, identification techniques, safe trading patterns, item value verification, reputation checking, and account security. Protect your coins & items in Hypixel Skyblock."
-,
+    "How to Avoid Hypixel SkyBlock Scams | Trading and Account Security",
+    "Recognize item swaps, fake verification and risky prices. Learn how to report scams and recover your Minecraft account.",
     undefined,
+    [],
+    "How to Avoid Hypixel SkyBlock Scams",
     getCanonicalUrl('/guides/how-to-avoid-scams')
 );
 
@@ -18,276 +22,282 @@ export default function HowToAvoidScamsPage() {
                 <Col>
                     <Card>
                         <CardBody>
-                            <CardTitle as="h2">How to Avoid Scams &amp; Trading Fraud</CardTitle>
+                            <CardTitle as="h1">How to Avoid Hypixel SkyBlock Scams</CardTitle>
+                            <CardText className="text-muted small mb-0">
+                                Last updated <time dateTime={LAST_UPDATED_ISO}>{LAST_UPDATED_LABEL}</time>
+                            </CardText>
                             <CardText>
-                                Scamming is one of the biggest threats to your wealth in Hypixel Skyblock. Whether through market manipulation, fake items, account takeovers, or phishing, scammers use sophisticated tactics to steal coins and items. The good news: <strong>most scams are completely preventable if you know the warning signs.</strong> This comprehensive guide reveals every common scam type, how to identify them instantly, and the exact strategies that keep experienced traders safe.
+                                Scammers can use misleading listings, suspicious verification messages and urgent trade offers to take coins, items or accounts. Check the actual item and price before confirming. If you shared a sign-in code or ran a suspicious mod, <a href="#account-recovery">secure your account now</a>.
                             </CardText>
 
-                            <CardTitle as="h3" className="mt-4">The 6 Most Common Scam Types</CardTitle>
+                            <CardTitle as="h2" className="mt-4">Six scam and security risks to watch for</CardTitle>
 
-                            <CardTitle as="h4">1. Market Manipulation (Item Price Inflation)</CardTitle>
+                            <CardTitle as="h3">1. Market Manipulation (Item Price Inflation)</CardTitle>
                             <CardText>
-                                <strong>How it works:</strong> Scammers artificially inflate prices by buying huge quantities of a low-volume item to create fake demand, then selling at inflated prices to unsuspecting traders. Classic example: A 1M Enchanted Book normally costs 500K, but suddenly jumps to 2M as scammers buy up all supply.
+                                <strong>How it works.</strong> Someone buys up a thinly traded item and relists it at a higher price. For example, imagine an enchanted book that recently sold for 500K coins, with cheapest listings jumping to 2M after someone buys out the cheaper stock.
+                            </CardText>
+                            <CardText><strong>What to watch for</strong></CardText>
+                            <ul>
+                                <li>A sudden spike on a thinly traded item, such as a 30% jump in 24 hours</li>
+                                <li>Huge buy orders appearing overnight at above-market prices</li>
+                                <li>An unfamiliar item appearing for the first time on <Link href="/topMovers">Top Movers</Link></li>
+                                <li>A spread that is unusual for the item, such as a jump from 1–2% to 10%</li>
+                            </ul>
+                            <CardText>
+                                <strong>Check the market.</strong> In the <Link href="/bazaar">Bazaar</Link>, compare recent prices, volume on both sides and the quantity available at each price. A spread above 5%, an unfamiliar Top Movers entry or trading below 100K coins a day are rough prompts to investigate. They can also reflect low liquidity, a patch or an event.
                             </CardText>
                             <CardText>
-                                <strong>Red flags:</strong>
-                                <ul>
-                                    <li>Sudden price spikes (&gt;30% in 24 hours) on low-volume items</li>
-                                    <li>Huge buy orders appearing overnight at above-market prices</li>
-                                    <li>Item on /topMovers that shouldn't be trending (unknown/useless item)</li>
-                                    <li>Spread between buy/sell prices is abnormally wide (normally 1-2%, suddenly 10%+)</li>
-                                </ul>
-                            </CardText>
-                            <CardText>
-                                <strong>Detection using our tools:</strong> Visit the <Link href="/bazaar">Bazaar</Link> page and check the spread %. If spread &gt; 5% on an item, it's likely being manipulated. Check <Link href="/topMovers">Top Movers</Link> – if an unfamiliar item suddenly ranks #1, it's manipulation. Look at the <strong>volume</strong> – if it's under 100K coins/day, avoid it.
-                            </CardText>
-                            <CardText>
-                                <strong>Protection:</strong> Only flip items with &gt; 500K daily volume and spreads &lt; 2%. Use price history to identify manipulation – if a 3-month average is 500K but today it's 2M, someone's manipulating. When in doubt, wait 24 hours and recheck.
+                                <strong>Protection.</strong> Compare expected proceeds after the sell fee with the cost of the whole order. Start small or skip the trade if recent volume and order depth cannot support your intended resale. A 2% spread and 500K coins of daily volume are illustrative screening thresholds. If the three-month average is 500K and current listings are at 2M, wait and check whether buyers are actually paying the higher price.
                             </CardText>
 
-                            <CardTitle as="h4">2. Item Swapping / Fake Items (Auction House)</CardTitle>
+                            <CardTitle as="h3">2. Item Swapping / Fake Items (Auction House)</CardTitle>
                             <CardText>
-                                <strong>How it works:</strong> Scammers list items that appear valuable at first glance but are actually worthless. They might use similar names, matching colors, or skins to trick you. Example: "Godlike Shadow Assassin Chestplate" (garbage) listed as "Godlike Crystalline Chestplate" (worth 50M).
+                                <strong>How it works.</strong> A seller can describe a valuable item in chat and list a cheaper lookalike. For example, someone could advertise a fully upgraded Shadow Assassin Chestplate and send a listing for one with similar styling but far fewer upgrades.
                             </CardText>
+                            <CardText><strong>What to watch for</strong></CardText>
+                            <ul>
+                                <li>A price far below recent sales for the exact item and upgrades, such as half the going price</li>
+                                <li>Item has strange/suspicious lore text</li>
+                                <li>Little seller history, which gives you less information to go on</li>
+                                <li>Item name has subtle typos or strange spacing</li>
+                                <li>Rarity or stats that differ from what the seller described</li>
+                            </ul>
                             <CardText>
-                                <strong>Red flags:</strong>
-                                <ul>
-                                    <li>Item price is 50%+ below market rate for similar items</li>
-                                    <li>Item has strange/suspicious lore text</li>
-                                    <li>Seller is new account with no auction history</li>
-                                    <li>Item name has subtle typos or strange spacing</li>
-                                    <li>Stats don't match what you'd expect (Normal item with Legendary stats, etc.)</li>
-                                </ul>
-                            </CardText>
-                            <CardText>
-                                <strong>Protection:</strong> <strong>Always inspect item details before bidding.</strong> Check: Full name (exact spelling), lore text, rarity level, all stats, enchantments, dungeon level if applicable. Compare exact name to <Link href="/item">Item Database</Link> to verify it's a real item. If price seems "too good," screenshot the auction and verify on Discord with trusted traders.
+                                <strong>Protection.</strong> Inspect the actual listing before bidding. Check the exact name, lore, rarity, stats, enchantments and dungeon level where relevant. Use <strong>Search player/item</strong> to compare completed sales with the same upgrades. For an expensive trade, take a screenshot and ask someone you trust for a second opinion without sharing account information.
                             </CardText>
 
-                            <CardTitle as="h4">3. Discord/Account Verification Scams (Phishing)</CardTitle>
+                            <CardTitle as="h3">3. Discord/Account Verification Scams (Phishing)</CardTitle>
                             <CardText>
-                                <strong>How it works:</strong> Scammers create fake Discord servers or impersonate mods, asking you to "verify" by entering your Minecraft username and email. They then use this info to reset your password and hijack your account. <strong>This is extremely common and causes account losses in the millions.</strong>
+                                <strong>How it works.</strong> Someone impersonates a moderator or sets up a fake Discord verification process to obtain a password, sign-in or recovery code, approval, or permission to access your Microsoft account.
                             </CardText>
+                            <CardText><strong>What to watch for</strong></CardText>
+                            <ul>
+                                <li>An unexpected Discord verification, voting or giveaway link, including a message sent from a friend’s account</li>
+                                <li>A server asks for your Minecraft username, then uses it to prompt you for a Microsoft code or approval</li>
+                                <li>A link that resembles Discord but whose domain is misspelled</li>
+                                <li>"Moderator" asks for email/password via DM</li>
+                                <li>Unusual server invitation from unknown player</li>
+                                <li>A website asking for your Minecraft email login credentials</li>
+                            </ul>
                             <CardText>
-                                <strong>Red flags:</strong>
-                                <ul>
-                                    <li>Discord message asking you to verify on an "external link"</li>
-                                    <li>Server requires you to enter Minecraft username to chat</li>
-                                    <li>Link looks like Discord but URL is slightly wrong (discor.com instead of discord.com)</li>
-                                    <li>"Moderator" asks for email/password via DM</li>
-                                    <li>Unusual server invitation from unknown player</li>
-                                    <li>A website asking for your Minecraft email login credentials</li>
-                                </ul>
-                            </CardText>
-                            <CardText>
-                                <strong>Protection:</strong> <strong>Never, ever enter your email/password on any website except minecraft.net and microsoft.com.</strong> Real Discord servers don't require external verification. Don't click links from players you don't know. If unsure, ask a trusted friend or mod. Enable 2FA on your Microsoft account immediately – this blocks 99% of account takeovers.
+                                <strong>Protection.</strong> Never share a Microsoft sign-in or recovery code, enter a sign-in code another person gave you or approve a sign-in you did not initiate. A genuine Microsoft sign-in page can still be part of a deceptive verification request. Open Microsoft’s account site yourself and contact a friend through a separate channel if their message looks out of character. See <a href="https://support.hypixel.net/hc/en-us/articles/360019538060-How-to-Keep-Your-Account-Secure-on-Hypixel">Hypixel’s account security guide</a>.
                             </CardText>
 
-                            <CardTitle as="h4">4. Low-Volume Item Traps</CardTitle>
+                            <CardTitle as="h3">4. Low-Volume Item Traps</CardTitle>
                             <CardText>
-                                <strong>How it works:</strong> Scammers buy all supply of a niche item (like specific shards or rare enchanted materials), creating artificial scarcity. They buy at 1M, then list individual units at 5M each, knowing desperate players will pay. Later they dump thousands at 2M, crashing the price.
+                                <strong>How it works.</strong> Someone buying out a niche shard or rare material can leave higher asking prices visible even when few trades happen. For example, an item bought for 1M can be listed for 5M, then face new supply offered at 2M. A small number of sales tells you little about what a larger position can earn.
                             </CardText>
+                            <CardText><strong>What to watch for</strong></CardText>
+                            <ul>
+                                <li>Item has zero daily volume history</li>
+                                <li>Only 1-2 sellers offering the item</li>
+                                <li>Asking prices far above recent sales or comparable items</li>
+                                <li>Item appears on Top Movers despite low volume</li>
+                            </ul>
                             <CardText>
-                                <strong>Red flags:</strong>
-                                <ul>
-                                    <li>Item has zero daily volume history</li>
-                                    <li>Only 1-2 sellers offering the item</li>
-                                    <li>Price wildly different from similar items (Certain shards at 100x their cost)</li>
-                                    <li>Item appears on Top Movers despite low volume</li>
-                                </ul>
-                            </CardText>
-                            <CardText>
-                                <strong>Protection:</strong> <strong>Avoid flipping items with &lt; 100K daily volume.</strong> Check <Link href="/bazaar">Bazaar</Link> volume column – if it says "0" or shows &lt; 50 transactions/day, skip it. These items are death traps for flippers. Stick to established, high-volume items where price discovery is real.
+                                <strong>Protection.</strong> Check the <Link href="/bazaar">Bazaar</Link> volume and recent fills. Under 100K coins of daily trading or under 50 transactions a day are rough examples of when to take a closer look. What matters is whether the trades support the number of units you want to resell.
                             </CardText>
 
-                            <CardTitle as="h4">5. Account Security Breaches (Not a Scam, But Related)</CardTitle>
+                            <CardTitle as="h3">5. Account takeovers</CardTitle>
                             <CardText>
-                                <strong>How it works:</strong> Your account gets hacked through weak password, phishing email, or compromised website login. Hackers sell your items or transfer coins to alt accounts.
+                                <strong>How it works.</strong> Someone who gains access through a reused password, phishing or a compromised site can sell your items or transfer your coins.
                             </CardText>
+                            <CardText><strong>What to watch for</strong></CardText>
+                            <ul>
+                                <li>Login from new device/location you don't recognize</li>
+                                <li>Items suddenly missing from inventory</li>
+                                <li>Coins transferred to unknown players</li>
+                                <li>Email or password changed without your action</li>
+                                <li>A Hypixel security alert or block you did not expect</li>
+                            </ul>
+                            <CardText><strong>Protection</strong></CardText>
+                            <ul>
+                                <li>Enable two-step verification on your Microsoft account.</li>
+                                <li>Use a long, unique password. Sixteen or more characters is a practical starting point. A password manager can generate and store it.</li>
+                                <li>Use separate passwords for Discord, email and gaming sites.</li>
+                                <li>If someone already accessed your account, follow the <a href="#account-recovery">recovery steps below</a> and check for unfamiliar payments.</li>
+                            </ul>
+
+                            <CardTitle as="h3">6. "Too Good To Be True" Direct Trades</CardTitle>
                             <CardText>
-                                <strong>Red flags:</strong>
-                                <ul>
-                                    <li>Login from new device/location you don't recognize</li>
-                                    <li>Items suddenly missing from inventory</li>
-                                    <li>Coins transferred to unknown players</li>
-                                    <li>Email or password changed without your action</li>
-                                    <li>Hypixel suspension notice for unauthorized trading</li>
-                                </ul>
+                                <strong>How it works.</strong> An offer like 100M coins for an item worth 50M can pressure you to accept before you notice a last-second item swap. The same pressure can show up in a supposed fire sale or an offer to join a co-op in exchange for a reward.
                             </CardText>
+                            <CardText><strong>What to watch for</strong></CardText>
+                            <ul>
+                                <li>They insist you move the deal to a private island or use a middleman you did not choose</li>
+                                <li>Offer is "just for you" (creates false urgency)</li>
+                                <li>Player claims they need coins "urgently" (emotional manipulation)</li>
+                                <li>Item is something you can't easily verify value of</li>
+                                <li>A new account you have no reason to trust is rushing you into a large trade</li>
+                            </ul>
                             <CardText>
-                                <strong>Protection:</strong> This is prevention + response:
-                                <ul>
-                                    <li><strong>NOW:</strong> Enable 2FA on Microsoft account (accounts.microsoft.com) – this is your first line of defense</li>
-                                    <li><strong>NOW:</strong> Use unique, 16+ character password for Minecraft account (not reused anywhere)</li>
-                                    <li><strong>NOW:</strong> Never use same password for Discord, email, gaming sites</li>
-                                    <li>If hacked: Change password immediately, disable all connected devices, check payment methods on Microsoft account, contact Hypixel support with proof (screenshots, account recovery info)</li>
-                                </ul>
+                                <strong>Protection.</strong> Use the Bazaar, Auction House or official trade menu. In the final trade window, hover over the item and check its exact name, quantity, rarity and upgrades, plus the coin amount. Recheck if the offer changes. Walk away from deposits, collateral or overbids for delivery later. Invite people to your co-op only if you trust them with shared island resources. See <a href="https://support.hypixel.net/hc/en-us/articles/4508088842898-Hypixel-SkyBlock-Rules">Hypixel’s examples of trade scams</a>.
                             </CardText>
 
-                            <CardTitle as="h4">6. "Too Good To Be True" Direct Trades</CardTitle>
+                            <CardTitle as="h2" className="mt-4">Your 8-Point Safe Trading Checklist</CardTitle>
                             <CardText>
-                                <strong>How it works:</strong> Player offers 100M for 50M coins, "fire sale" on rare items, or profitable flips that make no business sense. This is almost always a scam – they're testing if you'll accept, then they swap items at last second or their item is fake.
-                            </CardText>
-                            <CardText>
-                                <strong>Red flags:</strong>
-                                <ul>
-                                    <li>Player wants to trade in private island (harder to witness scam)</li>
-                                    <li>Offer is "just for you" (creates false urgency)</li>
-                                    <li>Player claims they need coins "urgently" (emotional manipulation)</li>
-                                    <li>Item is something you can't easily verify value of</li>
-                                    <li>Player has low username or fresh account</li>
-                                </ul>
-                            </CardText>
-                            <CardText>
-                                <strong>Protection:</strong> Use Bazaar &amp; Auction House exclusively for trading. Only direct trade with people you know &amp; trust (guild members, Discord mods, IRL friends). If you must direct trade, use a middleman service from trusted community Discord.
-                            </CardText>
-
-                            <CardTitle as="h3" className="mt-4">Your 8-Point Safe Trading Checklist</CardTitle>
-                            <CardText>
-                                Use this checklist <strong>every single time</strong> you execute a trade:
+                                Run through these checks before committing coins or confirming a trade.
                             </CardText>
                             <Card className="bg-light p-3">
                                 <CardText>
-                                    <strong>✓ Verify Item Name</strong> – Write down exact spelling, check against <Link href="/item">Item Database</Link>, compare with similar listings<br/>
-                                    <strong>✓ Check Rarity/Stats</strong> – Verify all enchantments, stats, dungeon levels match what you're paying for<br/>
-                                    <strong>✓ Analyze Spread %</strong> – Visit <Link href="/bazaar">Bazaar</Link>, check spread is &lt; 2% (normal) or &gt; 5% (manipulation warning)<br/>
-                                    <strong>✓ Review Volume</strong> – Item should have &gt; 500K daily volume. Zero volume = avoid entirely<br/>
-                                    <strong>✓ Check Price History</strong> – Sudden spike = manipulation. Normal progression = safe<br/>
-                                    <strong>✓ Verify Seller Reputation</strong> – For AH items, check seller's recent auctions (scammers have pattern of similar fraud)<br/>
-                                    <strong>✓ Delay 24 Hours if Unsure</strong> – Sleep on big trades. If it's still a good deal tomorrow, it's probably real<br/>
-                                    <strong>✓ Use Bazaar/AH Only</strong> – Never direct trade outside official systems. Ever.
+                                    <strong>Verify the item name.</strong> Check the exact spelling and compare it with completed sales.<br/>
+                                    <strong>Check rarity and stats.</strong> Match the enchantments, upgrades and dungeon level you are paying for.<br/>
+                                    <strong>Check the spread.</strong> Compare it with the item’s usual range and calculate your proceeds after fees.<br/>
+                                    <strong>Review volume.</strong> Check whether buyers are trading enough to absorb your planned resale.<br/>
+                                    <strong>Check price history.</strong> Look for a spike and see whether completed sales support it.<br/>
+                                    <strong>Check seller history.</strong> Review comparable listings if available and verify the actual item independently.<br/>
+                                    <strong>Pause if you are unsure.</strong> For an expensive trade, step away and check again the next day.<br/>
+                                    <strong>Use official trading systems.</strong> Keep the agreed exchange within the Bazaar, Auction House or trade menu.
                                 </CardText>
                             </Card>
 
-                            <CardTitle as="h3" className="mt-4">5 Scams Specifically Targeting Flippers</CardTitle>
+                            <CardTitle as="h2" className="mt-4">Five traps that can catch flippers</CardTitle>
 
-                            <CardTitle as="h4">Scam #1: Flash Crash Buy Orders</CardTitle>
+                            <CardTitle as="h3">1. A sudden low buy order</CardTitle>
                             <CardText>
-                                Scammers place huge buy orders at 50% of market price, causing panicked sellers to accept. Scammer cancels after getting a few sells, price bounces back. You sold at massive loss.
+                                A shallow order book can leave a low buy order at the top after better bids fill or are canceled. If you panic-sell at half the earlier price, the discount is real even if the price rebounds later.
                             </CardText>
                             <CardText>
-                                <strong>Protection:</strong> Check if buy order is from consistent buyer or one-time whale. Don't panic-sell if you see low offers.
-                            </CardText>
-
-                            <CardTitle as="h4">Scam #2: Premium Item Hype Trap</CardTitle>
-                            <CardText>
-                                Influencer or fake accounts hype an item ("This is next meta!"), driving price up. Scammer dumps thousands, price crashes 80%, retail flippers lose everything.
-                            </CardText>
-                            <CardText>
-                                <strong>Protection:</strong> Never buy "trending" items the day they spike. Wait 3-7 days to see if trend is real.
+                                <strong>Protection.</strong> Check recent fills and prices at several order sizes before selling. If the best bid suddenly drops, pause and recheck.
                             </CardText>
 
-                            <CardTitle as="h4">Scam #3: Bid Sniping with Fake Items</CardTitle>
+                            <CardTitle as="h3">2. Hype around an expensive item</CardTitle>
                             <CardText>
-                                You bid on item in AH (looks real), scammer wins auction, swaps a fake version, relists. By the time you realize it's fake, coins are gone.
+                                A player or influencer can promote an item as the next popular pick, driving up demand before holders sell. An 80% drop is an illustrative downside, with actual losses depending on the item, price and liquidity.
                             </CardText>
                             <CardText>
-                                <strong>Protection:</strong> Triple-check item details before bidding. Screenshot exact item, compare to <Link href="/item">Item Database</Link> if it's expensive.
-                            </CardText>
-
-                            <CardTitle as="h4">Scam #4: "Guaranteed Profit" Scheme</CardTitle>
-                            <CardText>
-                                Someone claims they'll give you 10M to flip for 50% profit (15M return). This is either a test for account access or laundering stolen coins. Don't participate.
-                            </CardText>
-                            <CardText>
-                                <strong>Protection:</strong> Hypixel investigates accounts involved in laundering. Stay far away from "too good" offers.
+                                <strong>Protection.</strong> Avoid chasing a spike. Check completed sales again over the next three to seven days and look for a gameplay change or event that could explain the new demand.
                             </CardText>
 
-                            <CardTitle as="h4">Scam #5: Buy Order Trap on Niche Items</CardTitle>
+                            <CardTitle as="h3">3. A lookalike in a new auction</CardTitle>
                             <CardText>
-                                Scammer places 1000+ item buy order at market price, you accept, then they never claim it. Your coins are locked while they short-sell the item, crashing price.
+                                Someone may show you a valuable item or genuine listing, then send a new listing for a cheaper version. An outbid and a new listing are separate events. Inspect the item in the listing you are about to bid on.
                             </CardText>
                             <CardText>
-                                <strong>Protection:</strong> Check buy order's purchase history. If it's from new account with zero history, be cautious. For niche items, wait for order to actually execute before celebrating.
+                                <strong>Protection.</strong> Compare the actual auction item with recent sales and keep a screenshot of the listing for an expensive purchase. See the <a href="https://hypixelskyblock.minecraft.wiki/w/Auction_House">community Auction House reference</a> for auction and bid mechanics.
                             </CardText>
 
-                            <CardTitle as="h3" className="mt-4">Market Manipulation Detection Guide</CardTitle>
+                            <CardTitle as="h3">4. A guaranteed-profit offer</CardTitle>
                             <CardText>
-                                Our tools are <strong>specifically designed to catch manipulation.</strong> Here's how to use them:
+                                Someone offers to give you 10M to flip if you promise to return 15M. An offer like this can be a pretext to ask for account access, collateral or a suspicious transfer.
+                            </CardText>
+                            <CardText>
+                                <strong>Protection.</strong> Decline offers that require handing over credentials, coins or items to secure a promised return.
+                            </CardText>
+
+                            <CardTitle as="h3">5. A large buy order on a niche item</CardTitle>
+                            <CardText>
+                                You see a buy order for 1,000 units, buy inventory expecting to sell into it and then find the unfilled demand has disappeared. Once your sale fills, the buyer’s decision to claim the item is separate from collecting your sale proceeds.
+                            </CardText>
+                            <CardText>
+                                <strong>Protection.</strong> Check recent fills and depth on both sides before buying in bulk. Verify completed sales in your own Manage Orders menu. See the <a href="https://hypixelskyblock.minecraft.wiki/w/Bazaar">community Bazaar reference</a>.
+                            </CardText>
+
+                            <CardTitle as="h2" className="mt-4">Market Manipulation Detection Guide</CardTitle>
+                            <CardText>
+                                Use price and order history to decide whether you can resell at the price on screen.
                             </CardText>
                             <Card className="bg-light p-3">
                                 <CardText>
-                                    <strong>Step 1: Visit <Link href="/bazaar">Bazaar</Link></strong> – Sort by Spread %. Any item &gt; 5% spread is suspicious<br/>
-                                    <strong>Step 2: Check Volume Column</strong> – If &lt; 100K coins/day, avoid entirely. This is manipulation territory<br/>
-                                    <strong>Step 3: Check <Link href="/topMovers">Top Movers</Link></strong> – See which items jumped. If it's niche/unknown item, manipulation is likely<br/>
-                                    <strong>Step 4: Analyze 30-Day Trend</strong> – Price should trend gradually, not spike 200% overnight<br/>
-                                    <strong>Step 5: Compare to <Link href="/crafts">Crafts</Link></strong> – If item's crafting profitability is unchanged but price jumped, manipulation happened<br/>
+                                    <strong>Step 1.</strong> Check the spread on the <Link href="/bazaar">Bazaar</Link> against its normal range.<br/>
+                                    <strong>Step 2.</strong> Compare recent volume and order depth with the quantity you plan to sell.<br/>
+                                    <strong>Step 3.</strong> Check <Link href="/topMovers">Top Movers</Link> for unusual moves and look for an update or event that explains them.<br/>
+                                    <strong>Step 4.</strong> Check the 30-day chart against recent completed prices so one expensive listing does not set your exit price.<br/>
+                                    <strong>Step 5.</strong> For craftable items, check <Link href="/crafts">Crafts</Link> for replacement cost. Cheap materials offer context about the price increase, but look for demand or recipe changes too.
                                 </CardText>
                             </Card>
 
-                            <CardTitle as="h3" className="mt-4">Account Security: The Final Layer</CardTitle>
+                            <CardTitle as="h2" className="mt-4">Protect your Microsoft account</CardTitle>
                             <CardText>
-                                Even if you avoid all trading scams, a compromised account loses everything instantly. Secure your account now:
+                                Secure your account before you need to recover it. See <a href="https://support.hypixel.net/hc/en-us/articles/36641400116498-Hypixel-SkyBlock-Security-Measures">Hypixel’s SkyBlock Security Measures</a> and the in-game <Link href="/guides/safety-squad-guide">Safety First quest</Link>.
                             </CardText>
                             <Card className="bg-light p-3">
                                 <CardText>
-                                    <strong>Critical Actions (Do NOW):</strong><br/>
-                                    1. Enable 2FA: accounts.microsoft.com → Security → Two-step verification<br/>
-                                    2. Change password to unique 16+ characters (CAPITAL, lowercase, numbers, symbols)<br/>
-                                    3. Check connected apps/devices and remove unknown ones<br/>
-                                    4. Add recovery email and phone number to Microsoft account<br/>
+                                    <strong>Set up account protection.</strong><br/>
+                                    1. Enable two-step verification at <a href="https://account.microsoft.com/security">Microsoft Account Security</a>, preferably with an authenticator app, and keep recovery codes private.<br/>
+                                    2. Use a long, unique password or passphrase.<br/>
+                                    3. Check connected apps and devices and remove ones you do not recognize.<br/>
+                                    4. Keep recovery contact information current.<br/>
                                     <br/>
-                                    <strong>Ongoing Practices:</strong><br/>
-                                    • Never click links from players in-game or Discord<br/>
-                                    • Only visit minecraft.net, microsoft.com, and hypixel.net<br/>
-                                    • Check email for suspicious login attempts (Microsoft sends alerts)<br/>
-                                    • If you see login from new device, change password immediately<br/>
-                                    • Use password manager (1Password, BitWarden, KeePass) for unique passwords everywhere<br/>
+                                    <strong>Review links and sign-in activity.</strong><br/>
+                                    • Decline unexpected links in game or on Discord. Avoid mods attached to DMs, linked from giveaways or advertised as cracked releases.<br/>
+                                    • Open Microsoft, Minecraft, Hypixel or the mod project’s published site yourself instead of following a login or download link someone sent you.<br/>
+                                    • If Microsoft alerts you about an unfamiliar sign-in, open <a href="https://support.microsoft.com/en-us/accounts-billing/security/what-happens-if-there-s-an-unusual-sign-in-to-your-account">Recent activity</a> through your account and check the details.<br/>
+                                    • If you confirm access you did not authorize, follow the <a href="#account-recovery">recovery steps</a>.<br/>
+                                    • Use a password manager such as 1Password, Bitwarden or KeePass to keep passwords unique.
                                 </CardText>
                             </Card>
 
-                            <CardTitle as="h3" className="mt-4">FAQ: Scams &amp; Safety</CardTitle>
-                            
+                            <CardTitle as="h2" className="mt-4" id="account-recovery">If you shared a code, installed a suspicious file or got locked out</CardTitle>
+                            <ol>
+                                <li>If you ran a suspicious file, stop using that device to sign in. Use a device you trust to secure your account and follow <a href="https://support.microsoft.com/en-us/accounts-billing/manage/how-to-recover-a-hacked-or-compromised-microsoft-account">Microsoft's recovery instructions</a> for the affected device and account.</li>
+                                <li>Change your password, review recent sign-ins and recovery details, and remove unfamiliar apps from <a href="https://account.live.com/consent/Manage">Microsoft's app permissions page</a>. Use <a href="https://support.microsoft.com/en-us/accounts-billing/manage/how-to-sign-out-of-your-microsoft-account-everywhere">Sign out everywhere</a> to end existing sessions. Microsoft says this can take up to 24 hours and handles Xbox console sign-outs separately.</li>
+                                <li>If Hypixel blocked the account for suspicious activity, secure it first, then follow <a href="https://support.hypixel.net/hc/en-us/articles/23957902741394-How-to-Handle-Suspicious-Activity-Account-Blocks-and-Keep-Your-Account-Secure">Hypixel's account block appeal instructions</a>.</li>
+                            </ol>
+
+                            <CardTitle as="h2" className="mt-4">Report the scam where it happened</CardTitle>
+                            <CardText>
+                                On Hypixel, use <code>/report &lt;player&gt;</code>, choose Chat Abuse and select the chat where the deal was discussed.
+                                For messages on an unrelated Discord server or another platform, report them on that service. Hypixel says lost items,
+                                coins and profiles can't be reimbursed. See{" "}
+                                <a href="https://support.hypixel.net/hc/en-us/articles/360019646359-How-to-Report-Rule-Breakers-on-Hypixel">reporting instructions</a>{" "}
+                                and <a href="https://support.hypixel.net/hc/en-us/articles/360019584000-Hypixel-SkyBlock-Lost-Items">Hypixel's lost items policy</a>.
+                            </CardText>
+
+                            <CardTitle as="h2" className="mt-4">FAQ: Scams &amp; Safety</CardTitle>
+
                             <Card className="mb-3 p-3">
                                 <CardText><strong>Q: Is it safe to direct trade with guild members?</strong></CardText>
-                                <CardText>A: Mostly yes – guild members have reputation to maintain. But always verify item details before accepting. Use /cofl profit to confirm fair price before trade.</CardText>
+                                <CardText>Check the final item and coin amount even with guild members. Use item sales history to check the price first.</CardText>
                             </Card>
 
                             <Card className="mb-3 p-3">
                                 <CardText><strong>Q: Someone sent me a link to "verify my account." What do I do?</strong></CardText>
-                                <CardText>A: Delete it immediately. Real servers never require external verification. If you're concerned, leave the server and check with Discord mods on Hypixel's official server – the link is 100% a scam.</CardText>
+                                <CardText>Decline an unexpected request. If someone you know sent it, contact them separately. Keep Microsoft credentials, codes and approvals to yourself.</CardText>
                             </Card>
 
                             <Card className="mb-3 p-3">
                                 <CardText><strong>Q: How do I know if I'm being manipulated on price?</strong></CardText>
-                                <CardText>A: Check the item's 30-day price average on <Link href="/bazaar">Bazaar</Link>. If today's price is &gt;2x the 30-day average and it's low-volume, manipulation is happening. Wait for price to stabilize.</CardText>
+                                <CardText>Compare the current price with recent completed sales and the 30-day average. A jump to twice the recent average on a thin market is a reason to pause and see whether buyers are paying the new price.</CardText>
                             </Card>
 
                             <Card className="mb-3 p-3">
                                 <CardText><strong>Q: Can I get my coins back if I fall for a scam?</strong></CardText>
-                                <CardText>A: Hypixel generally doesn't reverse trades (this would enable RWT laundering). However, for account compromises, contact support with proof. Document everything: screenshots, timestamps, account details.</CardText>
+                                <CardText>Hypixel says lost items, coins and profiles cannot be reimbursed. Retain screenshots, names and timestamps for your records, report the scam, and secure your account if you shared credentials or codes.</CardText>
                             </Card>
 
                             <Card className="mb-3 p-3">
-                                <CardText><strong>Q: What's the #1 way to get my account hacked?</strong></CardText>
-                                <CardText>A: Weak password + no 2FA. Hackers buy password lists from data breaches, try your email, gain instant access. 2FA blocks 99% of these attacks. Enable it now if you haven't.</CardText>
+                                <CardText><strong>Q. How do reused passwords put my account at risk?</strong></CardText>
+                                <CardText>Someone can try a password exposed in another service’s breach on your Microsoft account. Use a unique password and enable two-step verification to reduce that risk. <a href="https://www.microsoft.com/en-us/security/blog/2020/07/15/prevent-identity-attacks-azure-active-directory/">Microsoft’s 2020 report</a> estimated that multi-factor authentication could block over 99.9% of account compromise attacks in its Azure AD context. That figure does not measure SkyBlock scams. Keep sign-in codes private even with two-step verification enabled.</CardText>
                             </Card>
 
                             <Card className="mb-3 p-3">
                                 <CardText><strong>Q: If an item's spread is 20%, is it always a scam?</strong></CardText>
-                                <CardText>A: Not always – some rare items naturally have wide spreads. But for common Bazaar items, 20% spread is a huge red flag. Avoid items with spreads &gt; 5% unless they're known niche items.</CardText>
+                                <CardText>Rare items can have wide spreads because they trade infrequently. For a common item, compare the current spread with recent prices, depth and volume before deciding whether the opportunity is tradable.</CardText>
                             </Card>
 
                             <Card className="mb-3 p-3">
                                 <CardText><strong>Q: Can I use your tracking tools to detect manipulation?</strong></CardText>
-                                <CardText>A: Yes! Use <Link href="/bazaar">Bazaar</Link> spread % filter, <Link href="/topMovers">Top Movers</Link> for trend spotting, and price history charts. Items with 5%+ spreads and sudden spikes are manipulation signals.</CardText>
+                                <CardText>Use the <Link href="/bazaar">Bazaar</Link> and <Link href="/topMovers">Top Movers</Link> to spot wide spreads or sudden price changes and investigate them against recent sales.</CardText>
                             </Card>
 
                             <Card className="mb-3 p-3">
                                 <CardText><strong>Q: What should I do if I see a scammer advertising fake items?</strong></CardText>
-                                <CardText>A: Report to Hypixel support with screenshots. Include player name, item details, timestamp. Provide link to legitimate item on <Link href="/item">Item Database</Link> for comparison. Hypixel takes fraud seriously.</CardText>
+                                <CardText>Use <code>/report &lt;player&gt;</code> on Hypixel. Choose Chat Abuse and the relevant chat. Report messages on unrelated Discord servers or other services where they appeared.</CardText>
                             </Card>
 
                             <Card className="mb-3 p-3">
                                 <CardText><strong>Q: Is flipping inherently risky compared to other money methods?</strong></CardText>
-                                <CardText>A: Not if you follow safe practices. Farming is actually riskier (full burnout required, much slower). Flipping with our tools protects you better than alternatives. Stick to high-volume items, use <Link href="/bazaar">Bazaar</Link> exclusively, verify prices.</CardText>
+                                <CardText>Flipping exposes you to price changes, fees and unsold inventory. Track those costs, stick with items whose demand you can check, and use small orders if you are unsure.</CardText>
                             </Card>
 
-                            <CardTitle as="h3" className="mt-4">Related Guides</CardTitle>
+                            <CardTitle as="h2" className="mt-4">Related Guides</CardTitle>
                             <CardText>
                                 • <Link href="/guides/what-is-bazaar-flipping">What is Bazaar Flipping?</Link> – Flipping fundamentals<br/>
                                 • <Link href="/guides/how-to-flip">How to Flip</Link> – Step-by-step trading process<br/>
                                 • <Link href="/guides/avoid-taxes-and-losses">Avoid Taxes &amp; Losses</Link> – Minimize fees and mistakes<br/>
                                 • <Link href="/guides/best-flipping-strategy">Best Flipping Strategy</Link> – Winning approach for consistency<br/>
+                                • <Link href="/guides/safety-squad-guide">Safety First quest</Link> – In-game account security walkthrough with quiz answers<br/>
                             </CardText>
 
                             <Link href="/guides" className="btn btn-primary mt-4">

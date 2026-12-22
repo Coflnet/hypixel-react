@@ -2,7 +2,7 @@ import { formatAsCoins, getLocalDateAndTime, numberWithThousandsSeparators } fro
 
 const ANIMATION_THRESHOLD = 200
 
-let option = {
+const option = {
     tooltip: {
         trigger: 'axis',
         className: 'priceGraphTooltip',
@@ -22,6 +22,7 @@ let option = {
         }
     },
     legend: {
+        top: 0,
         data: ['Price', 'Min', 'Max', 'Volume', 'Mayors'],
         selected: {
             Price: true,
@@ -49,7 +50,7 @@ let option = {
     xAxis: [
         {
             type: 'category',
-            data: [] as any[],
+            data: [] as (number | string)[],
             axisPointer: {
                 type: 'shadow'
             },
@@ -74,7 +75,7 @@ let option = {
             position: 'right',
             symbol: 'none',
             axisLabel: {
-                formatter: numberWithThousandsSeparators
+                formatter: (value: number) => numberWithThousandsSeparators(value)
             }
         }
     ],
@@ -93,7 +94,7 @@ let option = {
             tooltip: {
                 valueFormatter: formatAsCoins
             },
-            data: [] as any[]
+            data: [] as (number | string)[]
         },
         {
             name: 'Min',
@@ -106,7 +107,7 @@ let option = {
             tooltip: {
                 valueFormatter: formatAsCoins
             },
-            data: [] as any[]
+            data: [] as (number | string)[]
         },
         {
             name: 'Max',
@@ -119,7 +120,7 @@ let option = {
             tooltip: {
                 valueFormatter: formatAsCoins
             },
-            data: [] as any[]
+            data: [] as (number | string)[]
         },
         {
             name: 'Volume',
@@ -130,9 +131,9 @@ let option = {
             smooth: true,
             animationThreshold: ANIMATION_THRESHOLD,
             tooltip: {
-                valueFormatter: numberWithThousandsSeparators
+                valueFormatter: (value: number) => numberWithThousandsSeparators(value)
             },
-            data: [] as any[]
+            data: [] as (number | string)[]
         },
         {
             name: 'Mayors',
@@ -145,7 +146,7 @@ let option = {
             yAxisIndex: 0,
             smooth: true,
             animationThreshold: ANIMATION_THRESHOLD,
-            data: [] as any[]
+            data: [] as (number | string)[]
         }
     ]
 }

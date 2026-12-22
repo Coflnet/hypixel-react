@@ -27,6 +27,8 @@ export enum RequestType {
     RECENT_AUCTIONS = 'recentAuctions',
     SUBSCRIBE_FLIPS = 'subFlip',
     UNSUBSCRIBE_FLIPS = 'unsubFlip',
+    SUBSCRIBE_UPDATES = 'subUpdates',
+    UNSUBSCRIBE_UPDATES = 'unsubUpdates',
     GET_FLIPS = 'getFlips',
     GET_FILTER = 'getFilter',
     NEW_AUCTIONS = 'newAuctions',
@@ -49,7 +51,7 @@ export enum RequestType {
     FLIP_UPDATE_TIME = 'flip/update/when',
     PLAYER_SEARCH = 'search/player',
     GET_PROFITABLE_CRAFTS = 'craft/profit',
-    GET_LOW_SUPPLY_ITEMS = 'auctions/supply/low',
+    GET_CRAFT_ACQUISITION = 'craft/acquisition',
     SEND_FEEDBACK = 'sendFeedback',
     TRIGGER_PLAYER_NAME_CHECK = 'triggerNameCheck',
     GET_PLAYER_PROFILES = 'profile',
@@ -65,7 +67,6 @@ export enum RequestType {
     GET_COFLCOIN_BALANCE = 'getCoflBalance',
     GET_FLIP_SETTINGS = 'getFlipSettings',
     SET_FLIP_SETTING = 'setFlipSetting',
-    TRANSFER_COFLCOINS = 'transferCofl',
     GET_BAZAAR_SNAPSHOT = 'getBazaarSnapshot',
     SUBSCRIBE_FLIPS_ANONYM = 'subFlipAnonym',
     GET_PRIVACY_SETTINGS = 'getPrivacySettings',
@@ -99,8 +100,8 @@ export enum RequestType {
     GET_LINKVERTISE_LINK = 'getLinkvertiseLink',
     CREATE_PREMIUM_SUBSCRIPTION = 'createPremiumSubscription',
     DELETE_PREMIUM_SUBSCRIPTION = 'deletePremiumSubscription',
-    PURCHASE_PREMIUM_SUBSCRIPTION = 'purchasePremiumSubscription',
-    GET_CRAFTING_INSTRUCTIONS = 'craft/instructions'
+    GET_CRAFTING_INSTRUCTIONS = 'craft/instructions',
+    DELETE_ACCOUNT = 'deleteAccount'
 }
 
 export enum SubscriptionType {
@@ -154,6 +155,8 @@ export interface Connection {
 export interface WebsocketHelper extends Connection {
     subscribe(subscription: ApiSubscription): void
     removeOldSubscriptionByType(type: RequestType): void
+    sendWithoutReply(type: RequestType, data: any): void
+    disconnect(): void
 }
 
 export interface HttpApi extends Connection {

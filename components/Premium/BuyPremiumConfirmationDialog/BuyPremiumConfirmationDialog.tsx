@@ -5,7 +5,8 @@ import { getPremiumType } from '../../../utils/PremiumTypeUtils'
 import { useState, useEffect, type JSX } from 'react'
 import { GoogleLogin } from '@react-oauth/google'
 import { toast } from 'react-toastify'
-import { duration } from 'moment'
+import { usePurchaseDeclaration } from '../../../hooks/usePurchaseDeclaration'
+import PurchaseDeclaration from '../PurchaseDeclaration/PurchaseDeclaration'
 
 interface Props {
     type: 'prepaid' | 'subscription'
@@ -14,18 +15,23 @@ interface Props {
     purchasePremiumOption: PremiumTypeOption
     durationString?: JSX.Element | string
     purchasePrice: JSX.Element | string
-    activePremiumProduct: PremiumProduct
+    activePremiumProduct?: PremiumProduct
+    slotCount?: number
     onHide()
-    onConfirm(googleToken: string)
+    onConfirm(googleToken: string, declaration?: ServicePurchaseDeclaration)
 }
 
 export default function BuyPremiumConfirmationDialog(props: Props) {
     // skip the extra login confirmation for subscription purchases
-    let [hasConfirmedLogin, setHasConfirmedLogin] = useState(props.type === 'subscription')
+    const [hasConfirmedLogin, setHasConfirmedLogin] = useState(props.type === 'subscription')
     useEffect(() => {
         setHasConfirmedLogin(props.type === 'subscription')
     }, [props.type])
-    let [googleToken, setGoogleToken] = useState('')
+    const [googleToken, setGoogleToken] = useState('')
+    const isPrepaid = props.type === 'prepaid'
+    // every opened dialog is a new order: the declaration starts unticked
+    const declaration = usePurchaseDeclaration(props.show && isPrepaid, props.show ? props.purchasePremiumOption.productId : '')
+    const locale = declaration.locale
 
     return (
         <Modal
@@ -54,11 +60,20 @@ export default function BuyPremiumConfirmationDialog(props: Props) {
                         {props.purchasePrice}
                     </li>
                 </ul>
-                {props.type === 'prepaid' && (
-                    <p>The time will be added to account. After you confirmed the purchase, it can't be canceled/moved to another account</p>
+                {isPrepaid && (
+                    <>
+                        <p>
+                            {props.slotCount ? (locale === 'de'
+                                ? 'Deine Slots beginnen nach dem Kauf. Weise sie danach in deinem Konto deinen Freunden zu.'
+                                : 'Your slots start after purchase. Assign them from your account to your friends.') : locale === 'de'
+                                ? 'Premium-Zeit wird zum nächstmöglichen Zeitpunkt hinzugefügt und kann normalerweise nicht auf ein anderes Konto verschoben werden.'
+                                : 'Premium time is added at the next available start and cannot ordinarily be moved to another account.'}
+                        </p>
+                        <PurchaseDeclaration state={declaration} id="premium-early-start-declaration" />
+                    </>
                 )}
                 {props.type === 'subscription' && <p>This subscription will be automatically renewed. It can be canceled at any time and will then run out.</p>}
-                {props.activePremiumProduct && getPremiumType(props.activePremiumProduct)?.productId !== props.purchasePremiumType.productId ? (
+                {!props.slotCount && props.activePremiumProduct && getPremiumType(props.activePremiumProduct)?.productId !== props.purchasePremiumType.productId ? (
                     <div>
                         <hr />
                         <p style={{ color: 'yellow' }}>
@@ -88,8 +103,13 @@ export default function BuyPremiumConfirmationDialog(props: Props) {
                 <Button variant="danger" onClick={props.onHide}>
                     Cancel
                 </Button>
-                <Button variant="success" style={{ float: 'right' }} disabled={!hasConfirmedLogin} onClick={() => props.onConfirm(googleToken)}>
-                    Confirm
+                <Button
+                    variant="success"
+                    style={{ float: 'right' }}
+                    disabled={!hasConfirmedLogin || (isPrepaid && !declaration.confirmed)}
+                    onClick={() => props.onConfirm(googleToken, isPrepaid ? declaration.declaration : undefined)}
+                >
+                    Buy now for {props.purchasePrice}
                 </Button>
             </Modal.Body>
         </Modal>

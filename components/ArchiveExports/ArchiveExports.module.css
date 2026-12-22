@@ -1,0 +1,41 @@
+.export {
+    margin-bottom: 1rem;
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.title {
+    margin: 0;
+}
+
+.meta {
+    color: var(--bs-secondary-color, #adb5bd);
+    margin: 0.25rem 0 0.5rem;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+}
+
+.expiry {
+    color: var(--bs-secondary-color, #adb5bd);
+}
+
+.error {
+    color: var(--bs-danger, #dc3545);
+    margin: 0.5rem 0 0;
+}
+
+.inlineButton {
+    padding: 0;
+    vertical-align: baseline;
+}

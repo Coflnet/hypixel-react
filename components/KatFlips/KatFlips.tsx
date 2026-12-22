@@ -2,16 +2,15 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import React, { useMemo } from 'react'
-import { toast } from 'react-toastify'
 import api from '../../api/ApiHelper'
 import { convertTagToName, getStyleForTier } from '../../utils/Formatter'
 import Number from '../Number/Number'
 import { parseKatFlip } from '../../utils/Parser/APIResponseParser'
-import { writeToClipboard } from '../../utils/ClipboardUtils'
+import { copyAndRunInGame } from '../../utils/InGameCommandUtils'
 import { GenericFlipList, SortOption } from '../GenericFlipList'
 
 interface Props {
-    flips: any[]
+    flips: Parameters<typeof parseKatFlip>[0][]
 }
 
 const SORT_OPTIONS: SortOption<KatFlip>[] = [
@@ -46,18 +45,18 @@ export function KatFlips(props: Props) {
         if (event.defaultPrevented || !flip.originAuctionUUID) {
             return
         }
-        writeToClipboard('/viewauction ' + flip.originAuctionUUID)
-
-        toast.success(
-            <p>
-                Copied the origin auction UUID <br />
-                <i>{flip.originAuctionUUID}</i>
-            </p>,
-            {
+        copyAndRunInGame('/viewauction ' + flip.originAuctionUUID, {
+            copiedMessage: (
+                <p>
+                    Copied the origin auction UUID <br />
+                    <i>{flip.originAuctionUUID}</i>
+                </p>
+            ),
+            toastOptions: {
                 autoClose: 1500,
                 pauseOnFocusLoss: false
             }
-        )
+        })
     }
 
     function renderFlipContent(flip: KatFlip) {
@@ -80,7 +79,7 @@ export function KatFlips(props: Props) {
                 <p>
                     <span style={{ width: '150px', float: 'left' }}>Profit:</span>{' '}
                     <Link href={'auction/' + flip.referenceAuctionUUID}>
-                        <Number number={flip.profit} /> Coins
+                        <Number number={Math.round(flip.profit)} /> Coins
                     </Link>
                 </p>
                 <hr />
@@ -135,33 +134,6 @@ export function KatFlips(props: Props) {
         return nameMatch && profitMatch
     }
 
-    function censoredItemGenerator(flip: KatFlip): KatFlip {
-        return {
-            ...flip,
-            coreData: {
-                amount: -1,
-                hours: 69,
-                item: {
-                    tag: '',
-                    name: 'You cheated the blur ☺',
-                    tier: 'LEGENDARY',
-                    iconUrl: 'https://sky.coflnet.com/static/icon/BARRIER'
-                },
-                materials: { CoflCoin: 1 }
-            },
-            cost: 12345,
-            materialCost: 696969,
-            median: 424242,
-            originAuctionUUID: '',
-            profit: -100000,
-            purchaseCost: 1,
-            referenceAuctionUUID: '',
-            volume: -1,
-            upgradeCost: 0,
-            originAuctionName: 'You cheated the blur ☺'
-        }
-    }
-
     return (
         <GenericFlipList
             items={flips}
@@ -170,7 +142,6 @@ export function KatFlips(props: Props) {
             onFlipClick={onFlipClick}
             filterFunction={filterFunction}
             getItemKeyAction={flip => flip.originAuctionUUID || ''}
-            censoredItemGenerator={censoredItemGenerator}
             premiumMessage="The top 3 flips can only be seen with starter premium or better"
             clickMessage="Click on a flip for further details"
         />

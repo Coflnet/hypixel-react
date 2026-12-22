@@ -2,69 +2,78 @@
 import { useState } from 'react'
 import { Alert, Button } from 'react-bootstrap'
 import { toast } from 'react-toastify'
-import api from '../../api/ApiHelper'
-import { postApiTopupPlaystore } from '../../api/_generated/skyApi'
+import {
+    postApiTopupPlaystore,
+    postApiTopupStripeProductSlug,
+    postApiTopupPaypalProductSlug,
+    postApiTopupLemonsqueezyProductSlug
+} from '../../api/_generated/skyApi'
 import { useCoflCoins } from '../../utils/Hooks'
 import CoflCoinPurchaseWizard from './CoflCoinPurchaseWizard'
+import type { PurchaseCodes } from './CoflCoinPaymentSelection'
 import PurchaseElement from './PurchaseElement'
-import { Country, getCountry, getCountryFromUserLanguage } from '../../utils/CountryUtils'
+import BillingPostcode, { useBillingPostcode } from '../BillingPostcode/BillingPostcode'
 import CountrySelect from '../CountrySelect/CountrySelect'
-import { USER_COUNTRY_CODE } from '../../utils/SettingsUtils'
+import { useCountryDetection } from '../../hooks/useCountryDetection'
+import { getGeneratedApiErrorMessage } from '../../utils/GeneratedApiResponseUtils'
 import styles from './CoflCoinsPurchase.module.css'
+import { usePremiumVariant } from '../Premium/PremiumVariantContext'
+import { trackPremiumFunnelEvent } from '../../utils/PremiumTracking'
+import { isAndroidApp } from '../../utils/AndroidApp'
+import { usePlaySubscriptionsEnabled } from '../../hooks/usePlaySubscriptionsEnabled'
+import { usePlayApp } from '../../hooks/usePlayApp'
+import { getPlayBillingError, getPlaySubscriptionResult } from '../../utils/PlaySubscriptions'
 
-interface Props {
-    cancellationRightLossConfirmed: boolean
-    userCountry?: string
-}
+const PAYMENT_REDIRECT_ERROR = 'Something went wrong. Please try again.'
 
-function Payment(props: Props) {
-    let [loadingId, setLoadingId] = useState('')
-    let [currentRedirectLink, setCurrentRedirectLink] = useState('')
-    let [showAll, setShowAll] = useState(false)
-    let [defaultCountry, setDefaultCountry] = useState<Country>()
-    let [selectedCountry, setSelectedCountry] = useState<Country>()
-    let [useWizard, setUseWizard] = useState(true)
-    let [isGooglePlayAvailable, setIsGooglePlayAvailable] = useState(false)
-    let coflCoins = useCoflCoins()
-    let isDisabled = !props.cancellationRightLossConfirmed || !selectedCountry
+function Payment() {
+    const variant = usePremiumVariant()
+    const playSubscriptionsEnabled = usePlaySubscriptionsEnabled()
+    const playApp = usePlayApp()
+    const [loadingId, setLoadingId] = useState('')
+    const [currentRedirectLink, setCurrentRedirectLink] = useState('')
+    const [showAll, setShowAll] = useState(false)
+    const { selectedCountry, handleCountryChange } = useCountryDetection()
+    const postcode = useBillingPostcode(selectedCountry?.value)
+    const [useWizard, setUseWizard] = useState(true)
+    const [isGooglePlayAvailable, setIsGooglePlayAvailable] = useState(false)
+    const coflCoins = useCoflCoins()
+    const isDisabled = !selectedCountry
+    const androidApp = isAndroidApp()
 
     // Initialize billing on first render
-    if (typeof window !== 'undefined' && !(window as any).__billingInitialized) {
-        (window as any).__billingInitialized = true
+    if (typeof window !== 'undefined' && !window.__billingInitialized) {
+        window.__billingInitialized = true
         initializeBilling()
     }
 
-    function initializeBilling() {
-        // Check for billing errors in URL hash
+    function showBillingHashResult() {
         const hash = window.location.hash
-        if (hash.startsWith('#billing_error_')) {
-            const errorMatch = hash.match(/#billing_error_([^_]+)_(.+)/)
-            if (errorMatch) {
-                const errorId = errorMatch[1]
-                const errorMessage = decodeURIComponent(errorMatch[2].replace(/\+/g, ' '))
+        const errorMatch = hash.match(/^#billing_error_([^_]+)_(.+)/)
+        if (!errorMatch || (playSubscriptionsEnabled && getPlaySubscriptionResult(hash, true))) return
 
-                console.error('[Billing] Error from Android:', { errorId, errorMessage })
-
-                // Show user-friendly error message
-                let userMessage = 'Purchase failed: ' + errorMessage
-                if (errorMessage === 'Server validation failed' || errorMessage === 'Product not found') {
-                    userMessage += '. Please contact support if this issue persists.'
-                }
-
-                toast.error(userMessage, { autoClose: 10000 })
-
-                // Clear the error from URL
-                window.history.replaceState(null, '', window.location.pathname + window.location.search)
-
-                // Clear loading state if it matches the error ID
-                if (loadingId && loadingId.includes(errorId)) {
-                    setLoadingId('')
-                }
+        const [, errorId, encodedError] = errorMatch
+        if (playSubscriptionsEnabled) {
+            const { kind, message } = getPlayBillingError(hash.slice(hash.lastIndexOf('_') + 1))
+            const options = { autoClose: 10000 }
+            if (kind === 'processing') toast.info(message, { ...options, role: 'status' })
+            else toast.error(message, options)
+        } else {
+            const errorMessage = decodeURIComponent(encodedError.replace(/\+/g, ' '))
+            console.error('[Billing] Error from Android:', { errorId, errorMessage })
+            let userMessage = 'Purchase failed: ' + errorMessage
+            if (errorMessage === 'Server validation failed' || errorMessage === 'Product not found') {
+                userMessage += '. Please contact support if this issue persists.'
             }
+            toast.error(userMessage, { autoClose: 10000 })
         }
 
-        // Load country
-        loadDefaultCountry()
+        window.history.replaceState(null, '', window.location.pathname + window.location.search)
+        if (loadingId && loadingId.includes(errorId)) setLoadingId('')
+    }
+
+    function initializeBilling() {
+        showBillingHashResult()
 
         // Check for Android Billing availability with a delay
         setTimeout(() => {
@@ -148,7 +157,7 @@ function Payment(props: Props) {
     function checkGooglePlayAvailability() {
         const isAndroid = /android/i.test(navigator.userAgent)
         const isTWA = document.referrer.includes('android-app://com.coflnet.sky')
-        const available = isAndroid && (isTWA || window.matchMedia('(display-mode: standalone)').matches)
+        const available = isAndroidApp()
 
         console.log('[Billing] checkGooglePlayAvailability result:', available, {
             isAndroid,
@@ -161,73 +170,59 @@ function Payment(props: Props) {
         setIsGooglePlayAvailable(available)
     }
 
-    async function loadDefaultCountry() {
-        let cachedCountryCode = localStorage.getItem(USER_COUNTRY_CODE)
-        if (cachedCountryCode) {
-            setDefaultCountry(getCountry(cachedCountryCode))
-            setSelectedCountry(getCountry(cachedCountryCode))
+    function startTopUp(
+        topUpCall: typeof postApiTopupPaypalProductSlug | typeof postApiTopupStripeProductSlug | typeof postApiTopupLemonsqueezyProductSlug,
+        productId: string,
+        coflCoins?: number,
+        codes?: PurchaseCodes
+    ) {
+        const googleId = typeof window !== 'undefined' ? sessionStorage.getItem('googleId') : null
+        if (!googleId) {
+            toast.error('You need to be logged in to purchase something.')
             return
         }
 
-        let response: Response | null = null
-        try {
-            response = await fetch('https://api.country.is')
-        } catch (error) {
-            console.warn('Failed to fetch country from api.country.is:', error)
-            // Fallback to country from browser language
-            let country = getCountryFromUserLanguage()
-            setDefaultCountry(country)
-            setSelectedCountry(country)
-            return
-        }
-
-        if (response && response.ok) {
-            let result = await response.json()
-            let country = getCountry(result.country) || getCountryFromUserLanguage()
-            setDefaultCountry(country)
-            setSelectedCountry(country)
-            localStorage.setItem(USER_COUNTRY_CODE, result.country)
-        } else {
-            let country = getCountryFromUserLanguage()
-            setDefaultCountry(country)
-            setSelectedCountry(country)
-        }
-    }
-
-    function onPayPaypal(productId: string, coflCoins?: number) {
         setLoadingId(coflCoins ? `${productId}_${coflCoins}` : productId)
         setCurrentRedirectLink('')
-        api.paypalPurchase(productId, coflCoins)
-            .then(data => {
-                setCurrentRedirectLink(data.directLink)
-                window.open(data.directLink, '_self')
+
+        topUpCall(
+            productId,
+            {
+                coinAmount: coflCoins ?? 0,
+                creatorCode: codes?.creatorCode ?? null,
+                discountcode: codes?.discountCode ?? null
+            },
+            { headers: { GoogleToken: googleId } }
+        )
+            .then(response => {
+                const directLink = response?.status === 200 ? response.data?.directLink ?? response.data?.dirctLink : undefined
+                if (response?.status !== 200 || !directLink) {
+                    onPaymentRedirectFail(getGeneratedApiErrorMessage(response, null, PAYMENT_REDIRECT_ERROR))
+                    return
+                }
+                setCurrentRedirectLink(directLink)
+                window.open(directLink, '_self')
             })
-            .catch(onPaymentRedirectFail)
+            .catch(error => onPaymentRedirectFail(getGeneratedApiErrorMessage(null, error, PAYMENT_REDIRECT_ERROR)))
     }
 
-    function onPayStripe(productId: string, coflCoins?: number) {
-        setLoadingId(coflCoins ? `${productId}_${coflCoins}` : productId)
-        setCurrentRedirectLink('')
-        api.stripePurchase(productId, coflCoins)
-            .then(data => {
-                setCurrentRedirectLink(data.directLink)
-                window.open(data.directLink, '_self')
-            })
-            .catch(onPaymentRedirectFail)
+    function onPayPaypal(productId: string, coflCoins?: number, codes?: PurchaseCodes) {
+        trackPremiumFunnelEvent('coflcoins purchase click', variant, { product: productId, provider: 'paypal' })
+        startTopUp(postApiTopupPaypalProductSlug, productId, coflCoins, codes)
     }
 
-    function onPayLemonSqueezy(productId: string, coflCoins?: number) {
-        setLoadingId(coflCoins ? `${productId}_${coflCoins}` : productId)
-        setCurrentRedirectLink('')
-        api.lemonsqueezyPurchase(productId, coflCoins)
-            .then(data => {
-                setCurrentRedirectLink(data.directLink)
-                window.open(data.directLink, '_self')
-            })
-            .catch(onPaymentRedirectFail)
+    function onPayStripe(productId: string, coflCoins?: number, codes?: PurchaseCodes) {
+        trackPremiumFunnelEvent('coflcoins purchase click', variant, { product: productId, provider: 'stripe' })
+        startTopUp(postApiTopupStripeProductSlug, productId, coflCoins, codes)
+    }
+
+    function onPayLemonSqueezy(productId: string, coflCoins?: number, codes?: PurchaseCodes) {
+        trackPremiumFunnelEvent('coflcoins purchase click', variant, { product: productId, provider: 'lemonsqueezy' })
+        startTopUp(postApiTopupLemonsqueezyProductSlug, productId, coflCoins, codes)
     }
 
     function onPayGooglePlay(productId: string, coflCoins?: number) {
+        trackPremiumFunnelEvent('coflcoins purchase click', variant, { product: productId, provider: 'googleplay' })
         setLoadingId(coflCoins ? `${productId}_${coflCoins}` : productId)
         console.log('[Billing] onPayGooglePlay called', { productId, coflCoins })
 
@@ -266,45 +261,32 @@ function Payment(props: Props) {
 
     function navigateTo(url: string) {
         // Enable mock by setting window.__mockDeepLink = true in the browser console
-        if ((window as any).__mockDeepLink) {
+        if ((window as Window & { __mockDeepLink?: boolean }).__mockDeepLink) {
             console.log('[Billing] MOCK navigate to', url)
             return
         }
         window.location.href = url
     }
 
-    function onPaymentRedirectFail() {
+    function onPaymentRedirectFail(message?: string | null) {
         setCurrentRedirectLink('')
         setLoadingId('')
-        toast.error('Something went wrong. Please try again.')
+        toast.error(message || PAYMENT_REDIRECT_ERROR)
     }
 
     function getDisabledPaymentTooltip() {
-        if (!props.cancellationRightLossConfirmed) {
-            return <span>Please note the information regarding your cancellation right above.</span>
-        }
         if (!selectedCountry) {
             return <span>Please select your country. This information is necessary for tax purposes.</span>
         }
         return undefined
     }
 
-    let disabledTooltip = getDisabledPaymentTooltip()
+    const disabledTooltip = getDisabledPaymentTooltip()
 
-    if (!props.cancellationRightLossConfirmed || !selectedCountry) {
+    if (!selectedCountry) {
         return (
             <div>
-                {defaultCountry ? (
-                    <CountrySelect key="country-select" isLoading={!defaultCountry} defaultCountry={defaultCountry} onCountryChange={setSelectedCountry} />
-                ) : (
-                    <CountrySelect key="loading-country-select" isLoading />
-                )}
-
-                {!props.cancellationRightLossConfirmed && (
-                    <Alert variant="warning" style={{ marginTop: '20px' }}>
-                        Please note the information regarding your cancellation right above.
-                    </Alert>
-                )}
+                <CountrySelect onCountryChange={handleCountryChange} />
 
                 {!selectedCountry && (
                     <Alert variant="info" style={{ marginTop: '20px' }}>
@@ -315,25 +297,18 @@ function Payment(props: Props) {
         )
     }
 
-    if (useWizard) {
+    if (useWizard || playApp) {
         return (
             <div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
                     <div>
-                        {defaultCountry ? (
-                            <CountrySelect
-                                key="country-select"
-                                isLoading={!defaultCountry}
-                                defaultCountry={defaultCountry}
-                                onCountryChange={setSelectedCountry}
-                            />
-                        ) : (
-                            <CountrySelect key="loading-country-select" isLoading />
-                        )}
+                        <CountrySelect onCountryChange={handleCountryChange} />
                     </div>
-                    <Button variant="outline-secondary" size="sm" onClick={() => setUseWizard(false)}>
-                        Switch to Classic View
-                    </Button>
+                    {!playApp && (
+                        <Button variant="outline-secondary" size="sm" onClick={() => setUseWizard(false)}>
+                            Switch to Classic View
+                        </Button>
+                    )}
                 </div>
 
                 <CoflCoinPurchaseWizard
@@ -344,7 +319,9 @@ function Payment(props: Props) {
                     onLemonSqueezyPay={onPayLemonSqueezy}
                     onGooglePlayPay={onPayGooglePlay}
                     loadingProductId={loadingId}
-                    isGooglePlayAvailable={isGooglePlayAvailable}
+                    isGooglePlayAvailable={isGooglePlayAvailable || playApp}
+                    isAndroidApp={androidApp}
+                    playApp={playApp}
                 />
             </div>
         )
@@ -354,17 +331,14 @@ function Payment(props: Props) {
         <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
                 <div>
-                    {defaultCountry ? (
-                        <CountrySelect key="country-select" isLoading={!defaultCountry} defaultCountry={defaultCountry} onCountryChange={setSelectedCountry} />
-                    ) : (
-                        <CountrySelect key="loading-country-select" isLoading />
-                    )}
+                    <CountrySelect onCountryChange={handleCountryChange} />
                 </div>
                 <Button variant="outline-primary" size="sm" onClick={() => setUseWizard(true)}>
                     Switch to New Wizard
                 </Button>
             </div>
 
+            <BillingPostcode state={postcode} />
             <div className={styles.productGrid}>
                 <PurchaseElement
                     coflCoinsToBuy={1800}
@@ -385,6 +359,7 @@ function Payment(props: Props) {
                     lemonsqueezyProductId="l_cc_1800"
                     googlePlayProductId="ps_cc_1800"
                     countryCode={selectedCountry ? selectedCountry.value : undefined}
+                    northernIreland={postcode.northernIreland}
                     isGooglePlayAvailable={isGooglePlayAvailable}
                 />
                 <PurchaseElement
@@ -406,6 +381,7 @@ function Payment(props: Props) {
                     lemonsqueezyProductId="l_cc_5400"
                     googlePlayProductId="ps_cc_5400"
                     countryCode={selectedCountry ? selectedCountry.value : undefined}
+                    northernIreland={postcode.northernIreland}
                     isGooglePlayAvailable={isGooglePlayAvailable}
                 />
                 {!showAll ? (
@@ -439,6 +415,7 @@ function Payment(props: Props) {
                             lemonsqueezyProductId="l_cc_10800"
                             googlePlayProductId="ps_cc_10800"
                             countryCode={selectedCountry ? selectedCountry.value : undefined}
+                            northernIreland={postcode.northernIreland}
                             isGooglePlayAvailable={isGooglePlayAvailable}
                         />
                         <PurchaseElement
@@ -460,6 +437,7 @@ function Payment(props: Props) {
                             lemonsqueezyProductId="l_cc_21600"
                             googlePlayProductId="ps_cc_21600"
                             countryCode={selectedCountry ? selectedCountry.value : undefined}
+                            northernIreland={postcode.northernIreland}
                             isGooglePlayAvailable={isGooglePlayAvailable}
                         />
                         {coflCoins % 1800 != 0 ? (
@@ -483,6 +461,7 @@ function Payment(props: Props) {
                                 lemonsqueezyProductId="l_cc_1800"
                                 googlePlayProductId="ps_cc_1800"
                                 countryCode={selectedCountry ? selectedCountry.value : undefined}
+                                northernIreland={postcode.northernIreland}
                                 isGooglePlayAvailable={isGooglePlayAvailable}
                             />
                         ) : null}

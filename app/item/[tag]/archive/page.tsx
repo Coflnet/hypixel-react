@@ -2,16 +2,19 @@ import { Container } from 'react-bootstrap'
 import { parseItem } from '../../../../utils/Parser/APIResponseParser'
 import Search from '../../../../components/Search/Search'
 import { convertTagToName } from '../../../../utils/Formatter'
-import api, { initAPI } from '../../../../api/ApiHelper'
+import api from '../../../../api/ApiHelper'
 import ArchivedAuctionsList from '../../../../components/ArchivedAuctions.tsx/ArchivedAuctions'
-import { getHeadMetadata, getCanonicalUrl } from '../../../../utils/SSRUtils'
-import { atobUnicode } from '../../../../utils/Base64Utils'
+import { getHeadMetadata, getArchiveCanonicalUrl } from '../../../../utils/SSRUtils'
+import { getItemFilterEmbedText, joinEmbedParts } from '../../../../utils/EmbedUtils'
+import { DiscordEmbedLink } from '../../../../components/DiscordEmbed/DiscordEmbedLink'
+import { getItemDetailsOrNull, getKnownArchiveFilter } from './archiveData'
 
 export default async function Page(props) {
     const params = await props.params
-    let tag = params.tag as string
+    const searchParams = await props.searchParams
+    const tag = params.tag as string
 
-    let item = parseItem({
+    const item = parseItem({
         tag: tag,
         name: convertTagToName(tag),
         iconUrl: api.getItemImageUrl({ tag })
@@ -19,6 +22,7 @@ export default async function Page(props) {
 
     return (
         <>
+            <DiscordEmbedLink segments={['item', tag, 'archive']} search={getFilterSearch(searchParams?.filter)} />
             <Container>
                 <Search selected={item} type="item" />
                 <div style={{ paddingTop: '20px' }}>
@@ -29,32 +33,27 @@ export default async function Page(props) {
     )
 }
 
+function getFilterSearch(filter?: string): string | undefined {
+    return typeof filter === 'string' && filter ? `filter=${encodeURIComponent(filter)}` : undefined
+}
+
 export async function generateMetadata(props) {
     const searchParams = await props.searchParams
     const params = await props.params
-    function getFiltersText(filter) {
-        if (!filter) {
-            return ' '
-        }
-        return `${Object.keys(filter)
-            .map(key => `➡️ ${key}: ${filter[key]}`)
-            .join('\n')}`
-    }
-
-    let tag = params?.tag as string
-    let api = initAPI(true)
-    let itemFilter = searchParams.filter ? JSON.parse(atobUnicode(searchParams.filter)) : null
-
-    let item = await api.getItemDetails(tag)
-
-    const searchString = searchParams.filter ? `?filter=${searchParams.filter}` : ''
+    const tag = params?.tag as string
+    const item = await getItemDetailsOrNull(tag)
+    const itemName = item?.name || convertTagToName(tag)
+    // only filter keys the item really has, so nothing but filters shows up in the embed
+    const filter = await getKnownArchiveFilter(tag, searchParams.filter)
 
     return getHeadMetadata(
-        `${item.name || convertTagToName(tag)} archived auctions`,
-        `${itemFilter ? `Filters: \n${getFiltersText(itemFilter)}` : ''}`,
-        item.iconUrl,
-        [item.name || convertTagToName(tag)],
-        `${item.name || convertTagToName(tag)} price | Hypixel SkyBlock AH history tracker`,
-        getCanonicalUrl(`/item/${tag}/archive`, searchString)
+        `${itemName} archived auctions`,
+        joinEmbedParts([`Archived auctions of ${itemName} in Hypixel SkyBlock`, getItemFilterEmbedText(filter)]),
+        item?.iconUrl || api.getItemImageUrl({ tag } as Item),
+        [itemName],
+        `${itemName} | Archived Auctions`,
+        getArchiveCanonicalUrl(tag, searchParams.filter),
+        // item icons are 16x16 to 64x64 depending on the item, so no size is claimed
+        { imageAlt: `${itemName} icon` }
     )
 }

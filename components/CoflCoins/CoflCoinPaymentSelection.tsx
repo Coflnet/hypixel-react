@@ -3,6 +3,8 @@ import { useState, useEffect } from 'react'
 import { Card, Button, Alert, Form, InputGroup, Spinner } from 'react-bootstrap'
 import Number from '../Number/Number'
 import PurchaseElement from './PurchaseElement'
+import GooglePlayBillingNotice from './GooglePlayBillingNotice'
+import BillingPostcode, { useBillingPostcode } from '../BillingPostcode/BillingPostcode'
 import { postApiTopupRates, getApiDiscountCode } from '../../api/_generated/skyApi'
 import type { BatchProductPricingResponse, ValidatedDiscount } from '../../api/_generated/skyApi.schemas'
 import { getProvider, getProviderPrice, getProviderOriginalPrice } from '../../utils/PricingUtils'
@@ -19,21 +21,28 @@ interface CoflCoinOption {
     googlePlayProductId: string
 }
 
+export interface PurchaseCodes {
+    creatorCode?: string
+    discountCode?: string
+}
+
 interface Props {
     selectedOption: CoflCoinOption
     onBack: () => void
     countryCode?: string
     coflCoins: number
-    onPayPalPay: (productId: string, coflCoins?: number) => void
-    onStripePay: (productId: string, coflCoins?: number) => void
-    onLemonSqueezyPay: (productId: string, coflCoins?: number) => void
+    onPayPalPay: (productId: string, coflCoins?: number, codes?: PurchaseCodes) => void
+    onStripePay: (productId: string, coflCoins?: number, codes?: PurchaseCodes) => void
+    onLemonSqueezyPay: (productId: string, coflCoins?: number, codes?: PurchaseCodes) => void
     onGooglePlayPay: (productId: string, coflCoins?: number) => void
     loadingProductId: string
     isGooglePlayAvailable?: boolean
     isAndroidApp?: boolean
+    playApp: boolean
 }
 
-function CoflCoinPaymentSelection({ selectedOption, onBack, countryCode, coflCoins, onPayPalPay, onStripePay, onLemonSqueezyPay, onGooglePlayPay, loadingProductId, isGooglePlayAvailable, isAndroidApp }: Props) {
+function CoflCoinPaymentSelection({ selectedOption, onBack, countryCode, coflCoins, onPayPalPay, onStripePay, onLemonSqueezyPay, onGooglePlayPay, loadingProductId, isGooglePlayAvailable, isAndroidApp, playApp }: Props) {
+    const postcode = useBillingPostcode(countryCode)
     const [creatorCode, setCreatorCode] = useState('')
     const [isLoadingPrices, setIsLoadingPrices] = useState(false)
     const [pricingData, setPricingData] = useState<BatchProductPricingResponse | null>(null)
@@ -122,9 +131,9 @@ function CoflCoinPaymentSelection({ selectedOption, onBack, countryCode, coflCoi
             } else {
                 setDiscountError('Could not validate discount code')
             }
-        } catch (error: any) {
+        } catch (error) {
             console.error('Error validating discount code:', error)
-            setDiscountError(error?.message || 'Failed to validate discount code')
+            setDiscountError(error instanceof Error && error.message ? error.message : 'Failed to validate discount code')
         } finally {
             setIsValidatingDiscount(false)
         }
@@ -137,15 +146,15 @@ function CoflCoinPaymentSelection({ selectedOption, onBack, countryCode, coflCoi
     }
 
     const getProviderForComponent = (providerSlug: string, productSlug: string) => {
-        return getProvider(pricingData, providerSlug, productSlug)
+        return getProvider(pricingData, productSlug, providerSlug)
     }
 
     const getProviderPriceForComponent = (providerSlug: string, productSlug: string): number | null => {
-        return getProviderPrice(pricingData, providerSlug, productSlug)
+        return getProviderPrice(pricingData, productSlug, providerSlug)
     }
 
     const getProviderOriginalPriceForComponent = (providerSlug: string, productSlug: string): number | null => {
-        return getProviderOriginalPrice(pricingData, providerSlug, productSlug)
+        return getProviderOriginalPrice(pricingData, productSlug, providerSlug)
     }
 
     const getGooglePlayProductId = (): string => {
@@ -157,7 +166,8 @@ function CoflCoinPaymentSelection({ selectedOption, onBack, countryCode, coflCoi
         return pricingData?.products?.[0]?.providers?.[0]?.currencyCode ?? 'EUR'
     }
 
-    const getDiscountMultiplier = (providerSlug: string, productSlug: string): number | undefined => {
+    // Creator-code-only multiplier, derived from the API's original vs. discounted price (e.g. 0.8 => 20% off)
+    const getCreatorDiscountMultiplier = (providerSlug: string, productSlug: string): number | undefined => {
         const originalPrice = getProviderOriginalPriceForComponent(providerSlug, productSlug)
         const discountedPrice = getProviderPriceForComponent(providerSlug, productSlug)
 
@@ -167,10 +177,42 @@ function CoflCoinPaymentSelection({ selectedOption, onBack, countryCode, coflCoi
         return undefined
     }
 
+    // Multiplier for the validated discount code, applied on top of the (already creator-discounted) base price
+    const getDiscountCodeMultiplier = (basePrice: number): number => {
+        if (!validatedDiscount || !validatedDiscount.amount || basePrice <= 0) return 1
+        if (validatedDiscount.amountType === 'percent') {
+            return 1 - validatedDiscount.amount / 100
+        }
+        if (validatedDiscount.amountType === 'fixed') {
+            return Math.max(0, (basePrice - validatedDiscount.amount) / basePrice)
+        }
+        return 1
+    }
+
+    // Combined creator-code + discount-code multiplier, for providers that forward the discount code at checkout
+    const getCombinedDiscountMultiplier = (providerSlug: string, productSlug: string): number | undefined => {
+        const originalPrice = getProviderOriginalPriceForComponent(providerSlug, productSlug)
+        if (!originalPrice || originalPrice <= 0) return getCreatorDiscountMultiplier(providerSlug, productSlug)
+
+        // Discount code stacks multiplicatively on top of the creator-code-discounted price (matches checkout)
+        const creatorDiscountedPrice = getProviderPriceForComponent(providerSlug, productSlug) ?? originalPrice
+        const finalPrice = creatorDiscountedPrice * getDiscountCodeMultiplier(creatorDiscountedPrice)
+
+        if (finalPrice < originalPrice) {
+            return finalPrice / originalPrice
+        }
+        return undefined
+    }
+
+    // Codes to forward in the checkout request body (topup endpoints read them from TopUpArguments, not the URL)
+    const getPurchaseCodes = (): PurchaseCodes => ({
+        creatorCode: appliedCreatorCode || undefined,
+        discountCode: validatedDiscount?.code || undefined
+    })
+
     const discountPercent = pricingData?.discountPercent || 0
     const hasDiscount = discountPercent > 0
 
-    const providers = ['paypal', 'stripe', 'lemonsqueezy', 'googlepay'] as const
     const providerProducts = {
         paypal: selectedOption.paypalProductId,
         stripe: selectedOption.stripeProductId,
@@ -192,10 +234,11 @@ function CoflCoinPaymentSelection({ selectedOption, onBack, countryCode, coflCoi
     }
 
     const discountMultipliers = {
-        paypal: getDiscountMultiplier('paypal', providerProducts.paypal),
-        stripe: getDiscountMultiplier('stripe', providerProducts.stripe),
-        lemonsqueezy: getDiscountMultiplier('lemonsqueezy', providerProducts.lemonsqueezy),
-        googlepay: getDiscountMultiplier('googlepay', providerProducts.googlepay)
+        paypal: getCombinedDiscountMultiplier('paypal', providerProducts.paypal),
+        stripe: getCombinedDiscountMultiplier('stripe', providerProducts.stripe),
+        lemonsqueezy: getCombinedDiscountMultiplier('lemonsqueezy', providerProducts.lemonsqueezy),
+        // Google Play billing can't forward the discount code, so only reflect the creator-code discount here
+        googlepay: getCreatorDiscountMultiplier('googlepay', providerProducts.googlepay)
     }
 
     const dynamicGooglePlayProductId = getGooglePlayProductId()
@@ -244,7 +287,7 @@ function CoflCoinPaymentSelection({ selectedOption, onBack, countryCode, coflCoi
                                 Current balance: <Number number={coflCoins} /> coins
                             </p>
                         </div>
-                        <div style={{ textAlign: 'right' }}>
+                        <div style={{ textAlign: 'right' }} hidden={playApp}>
                             <div style={{ fontSize: '1.3rem', fontWeight: '600', color: '#20c997' }}>From €{selectedOption.stripePrice.toFixed(2)}</div>
                             <div style={{ fontSize: '0.85rem', color: '#adb5bd' }}>
                                 €{(selectedOption.stripePrice / selectedOption.amount).toFixed(4)} per coin
@@ -265,21 +308,7 @@ function CoflCoinPaymentSelection({ selectedOption, onBack, countryCode, coflCoi
                 </Card.Body>
             </Card>
 
-            {isAndroidApp && (
-                <Alert variant="info" style={{ marginBottom: '20px' }}>
-                    <Alert.Heading style={{ fontSize: '0.95rem', marginBottom: '8px' }}>💡 Limited to Google Play</Alert.Heading>
-                    <p style={{ marginBottom: 0, fontSize: '0.9rem' }}>
-                        The Android app only supports Google Play Billing. For other payment methods like PayPal or Stripe, visit the <a
-                            href="https://coflnet.com/premium"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            style={{ fontWeight: '600' }}
-                        >
-                            website
-                        </a>.
-                    </p>
-                </Alert>
-            )}
+            {isAndroidApp && <GooglePlayBillingNotice playApp={playApp} />}
 
             <div style={{ marginBottom: '20px' }}>
                 <h5>Choose Payment Method</h5>
@@ -287,6 +316,8 @@ function CoflCoinPaymentSelection({ selectedOption, onBack, countryCode, coflCoi
                     Select your preferred payment provider below. Prices may vary slightly between providers.
                 </p>
             </div>
+
+            {!isAndroidApp ? <BillingPostcode state={postcode} /> : null}
 
             {/* Responsive Grid Layout: Payment Options + Creator Code */}
             <div style={{
@@ -307,9 +338,10 @@ function CoflCoinPaymentSelection({ selectedOption, onBack, countryCode, coflCoi
                     lemonsqueezyProductId={selectedOption.lemonsqueezyProductId}
                     googlePlayProductId={dynamicGooglePlayProductId}
                     countryCode={countryCode}
-                    onPayPalPay={onPayPalPay}
-                    onStripePay={onStripePay}
-                    onLemonSqeezyPay={onLemonSqueezyPay}
+                    northernIreland={postcode.northernIreland}
+                    onPayPalPay={(productId, coflCoins) => onPayPalPay(productId, coflCoins, getPurchaseCodes())}
+                    onStripePay={(productId, coflCoins) => onStripePay(productId, coflCoins, getPurchaseCodes())}
+                    onLemonSqeezyPay={(productId, coflCoins) => onLemonSqueezyPay(productId, coflCoins, getPurchaseCodes())}
                     onGooglePlayPay={onGooglePlayPay}
                     loadingProductId={loadingProductId}
                     disabledTooltip={undefined}
@@ -322,7 +354,7 @@ function CoflCoinPaymentSelection({ selectedOption, onBack, countryCode, coflCoi
                     googlePlayDiscount={discountMultipliers.googlepay}
                     currencyCode={currencyCode}
                 />
-                <div>
+                <div hidden={playApp}>
                     {/* Creator Code Input Card */}
                     <Card style={{ backgroundColor: '#2a3644', border: '1px solid #495057', height: 'fit-content' }}>
                         <Card.Header>

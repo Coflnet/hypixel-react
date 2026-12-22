@@ -1,24 +1,25 @@
 import { useState, ChangeEvent } from 'react'
 import { Form, Button } from 'react-bootstrap'
 import { toast } from 'react-toastify'
+import Link from 'next/link'
 import api from '../../api/ApiHelper'
+import { hideReloadDialogPermanently } from '../../utils/ReloadFeedbackUtils'
 import Tooltip from '../Tooltip/Tooltip'
 import styles from './ReloadDialog.module.css'
-import { errorLog } from '../MainApp/MainApp'
 
 interface Props {
     onClose()
 }
 
 function ReloadDialog(props: Props) {
-    let [feedback, setFeedback] = useState<ReloadFeedback>({
+    const [feedback, setFeedback] = useState<ReloadFeedback>({
         loadNewInformation: false,
         otherIssue: false,
         somethingBroke: false,
         additionalInformation: ''
     })
-    let [hasUserInput, setHasUserInput] = useState(false)
-    let [showMissingAdditionalInformation, setShowMissingAdditionalInformation] = useState(false)
+    const [hasUserInput, setHasUserInput] = useState(false)
+    const [showMissingAdditionalInformation, setShowMissingAdditionalInformation] = useState(false)
 
     function onClose() {
         props.onClose()
@@ -29,9 +30,7 @@ function ReloadDialog(props: Props) {
             setShowMissingAdditionalInformation(true)
             return
         }
-        let feedbackToSend: any = { ...feedback }
-        feedbackToSend.errorLog = errorLog
-        feedbackToSend.href = location.href
+        const feedbackToSend = { ...feedback, href: location.href }
 
         api.sendFeedback('reload', feedbackToSend)
             .then(() => {
@@ -44,34 +43,34 @@ function ReloadDialog(props: Props) {
             })
     }
 
-    function onRememberHideDialogChange(e: ChangeEvent<HTMLInputElement>) {
-        localStorage.setItem('rememberHideReloadDialog', e.target.checked.toString())
-        setHasUserInput(true)
+    function onDontShowAgain() {
+        hideReloadDialogPermanently(localStorage)
+        props.onClose()
     }
 
     function onLoadNewInformationChange(e: ChangeEvent<HTMLInputElement>) {
-        let newFeedback = { ...feedback }
+        const newFeedback = { ...feedback }
         newFeedback.loadNewInformation = e.target.checked
         setFeedback(newFeedback)
         setHasUserInput(true)
     }
 
     function onSomethingBrokeChange(e: ChangeEvent<HTMLInputElement>) {
-        let newFeedback = { ...feedback }
+        const newFeedback = { ...feedback }
         newFeedback.somethingBroke = e.target.checked
         setFeedback(newFeedback)
         setHasUserInput(true)
     }
 
     function onOtherIssueChange(e: ChangeEvent<HTMLInputElement>) {
-        let newFeedback = { ...feedback }
+        const newFeedback = { ...feedback }
         newFeedback.otherIssue = e.target.checked
         setFeedback(newFeedback)
         setHasUserInput(true)
     }
 
     function onAdditionalInformationChange(e: ChangeEvent<HTMLInputElement>) {
-        let newFeedback = { ...feedback }
+        const newFeedback = { ...feedback }
         newFeedback.additionalInformation = e.target.value
         if (newFeedback.additionalInformation) {
             setShowMissingAdditionalInformation(false)
@@ -131,16 +130,14 @@ function ReloadDialog(props: Props) {
                         </div>
                     ) : null}
                 </Form.Group>
-
-                <hr />
-                <Form.Group>
-                    <Form.Label htmlFor="rememberHideDialog">
-                        <b>Please dont show this dialog again.</b>
-                    </Form.Label>
-                    <Form.Check id="rememberHideDialog" className={styles.checkbox} onChange={onRememberHideDialogChange} />
-                </Form.Group>
             </Form>
-            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+            <p style={{ fontStyle: 'italic' }}>
+                You can always send us feedback on the <Link href="/feedback" onClick={onClose}>feedback page</Link>, linked at the bottom of every page.
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: '10px' }}>
+                <Button variant="secondary" onClick={onDontShowAgain} data-testid="reload-dialog-dont-show-again" style={{ marginRight: 'auto' }}>
+                    Don&apos;t show this again
+                </Button>
                 <Button variant="danger" onClick={onClose}>
                     Close
                 </Button>

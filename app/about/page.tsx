@@ -1,5 +1,5 @@
 import React from 'react'
-import { getHeadMetadata, getCanonicalUrl } from '../../utils/SSRUtils'
+import { getHeadMetadata } from '../../utils/SSRUtils'
 import NavBar from '../../components/NavBar/NavBar'
 import NcmpConsentLink from '../../components/NcmpConsentLink'
 import { Card, Container } from 'react-bootstrap'
@@ -34,12 +34,22 @@ export default async function Page() {
                     <hr />
                     <h3>Item icons</h3>
                     <div>
-                        The item textures are provided by <a href="https://sky.shiiyu.moe/">SkyCrypt</a>. Internally they use the work of these amazing people.
+                        The item textures can be clicked up on to switch between resource pack mix of the following or vanilla/hypixel default pack.
                         <p>
                             <a href="https://minecraft.net/" target="_blank" rel="noreferrer">
                                 Vanilla{' '}
                             </a>
                             by Mojang
+                        </p>
+                        <p>
+                            <a
+                                href="https://hypixel.net/threads/hypixel-skyblock-0-26-skyblock-resource-pack-loadouts-security-quest-and-more.6117801/"
+                                target="_blank"
+                                rel="noreferrer"
+                            >
+                                Official Hypixel SkyBlock Pack
+                            </a>{' '}
+                            by Hypixel
                         </p>
                         <p>
                             <a href="https://hypixel.net/threads/4101579" target="_blank" rel="noreferrer">

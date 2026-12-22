@@ -35,7 +35,13 @@ package-lock.json
 cypress/screenshots/*
 cypress/videos/*
 .next
+.next-cypress
+/.next-*/
 /test-results/
 /playwright-report/
 /playwright/.cache/
 data/
+tsconfig.tsbuildinfo
+
+# generated at build time by utils/generateItemTaskSources.mjs
+/data/generated/

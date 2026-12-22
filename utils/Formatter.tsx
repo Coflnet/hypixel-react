@@ -2,6 +2,9 @@ import { CSSProperties, cloneElement, type JSX } from 'react'
 import { isClientSideRendering } from './SSRUtils'
 import { update } from 'idb-keyval'
 
+export { getAcquisitionPlan } from './AcquisitionUtils'
+export type { AcquisitionBucket, AcquisitionMode, AcquisitionPlan } from './AcquisitionUtils'
+
 /*
  Returns a given number as string with thousands-separators. Example:
  1234567 => 1.234.567
@@ -10,7 +13,69 @@ export function numberWithThousandsSeparators(number?: number, thousandSeperator
     if (!number) {
         return '0'
     }
-    return number.toLocaleString()
+    // no explicit separators: fall back to the viewer's locale (default behaviour)
+    if (thousandSeperator === undefined && decimalSeperator === undefined) {
+        return number.toLocaleString()
+    }
+    // explicit separators: group deterministically (used for SSR and the price inputs)
+    let [intPart, decPart] = Math.abs(number).toString().split('.')
+    let grouped = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, thousandSeperator ?? '')
+    let sign = number < 0 ? '-' : ''
+    return decPart !== undefined ? `${sign}${grouped}${decimalSeperator ?? '.'}${decPart}` : `${sign}${grouped}`
+}
+
+/*
+ Groups the digits of a numeric input value with spaces every three digits so big prices are
+ readable while typing. Example: "3333333" => "3 333 333". Non-digits are stripped; empty stays
+ empty (so a cleared input doesn't show "0").
+*/
+export function formatThousandsSpaced(value: string | number): string {
+    let digits = parseFormattedNumber(value.toString())
+    if (!digits) {
+        return ''
+    }
+    return numberWithThousandsSeparators(Number(digits), ' ')
+}
+
+/*
+ Strips any grouping/formatting back to a plain digit string, e.g. "3 333 333" => "3333333".
+*/
+export function parseFormattedNumber(value: string): string {
+    return value.replace(/\D/g, '')
+}
+
+/**
+ * Craft ingredient data comes from the NotEnoughUpdates (NEU) dataset, which encodes legacy
+ * Minecraft "id:damage" variants (colored wool/dye, logs, stained glass/clay, carpet, ...) with a
+ * HYPHEN for filesystem-safety, e.g. "INK_SACK-4" for lapis lazuli. The real Hypixel/Coflnet tag -
+ * used for item images and item-detail links - keys these the legacy way, with a COLON:
+ * "INK_SACK:4". Without converting, these ingredients 404 on both their icon and their item page.
+ * Mirrors `CalculatorService.ToVariantMarketTag` in the SkyCrafts backend - keep both in sync.
+ * Tags that don't match the trailing-numeric-variant pattern (the vast majority - normal tags never
+ * look like this) are returned unchanged, so this is safe to apply unconditionally.
+ * @param tag An item tag, possibly in NEU hyphen-variant form
+ */
+export function toVariantItemTag(tag: string): string {
+    if (!tag) {
+        return tag
+    }
+    let match = tag.match(/^([A-Za-z0-9_]+)-(\d+)$/)
+    return match ? `${match[1]}:${match[2]}` : tag
+}
+
+/**
+ * Computes the "should be crafted" badge data for a craft ingredient client-side, from the raw
+ * cost fields the backend returns. An ingredient is a subcraft when it is itself craftable
+ * (`type === 'craft'`) and crafting it out beats buying it on the bazaar/auction house.
+ * @param ingredient The ingredient (or generated Ingredient) to evaluate
+ */
+export function getCraftSavings(ingredient: { buyOrderCost?: number | null; craftCost?: number | null; type?: string | null }) {
+    const buyOrderCost = ingredient.buyOrderCost ?? 0
+    const craftCost = ingredient.craftCost ?? 0
+    const isSubcraft = ingredient.type === 'craft'
+    const craftSavings = isSubcraft && craftCost > 0 && buyOrderCost > craftCost ? buyOrderCost - craftCost : 0
+    const craftSavingsPercent = craftSavings > 0 && buyOrderCost > 0 ? (craftSavings / buyOrderCost) * 100 : 0
+    return { isSubcraft, craftSavings, craftSavingsPercent }
 }
 
 /**
@@ -153,6 +218,17 @@ export function formatToPriceToShorten(num: number, decimals: number = 0): strin
 
     let mult = multMap[multIndex]
     return (num / mult.mult).toFixed(decimals) + mult.suffix
+}
+
+/*
+ Rounds a coin amount to at most one decimal so it can be shown in full (bazaar prices are often fractional).
+ Example: 11234567.891 => 11234567.9
+*/
+export function roundCoins(value?: number | null): number {
+    if (!value || !isFinite(value)) {
+        return 0
+    }
+    return Math.round(value * 10) / 10
 }
 
 export function getThousandSeparator() {
@@ -341,7 +417,7 @@ export function getMinecraftColorCodedElement(text: string = '', autoFormat = tr
 
     elements = addBreaks(elements)
 
-    return <span>{elements}</span>
+    return <span className="skyblock-text">{elements}</span>
 }
 
 export function removeMinecraftColorCoding(text: string = ''): string {

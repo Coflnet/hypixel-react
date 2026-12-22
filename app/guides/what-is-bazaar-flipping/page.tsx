@@ -3,12 +3,15 @@ import Link from "next/link";
 import { Card, CardBody, CardTitle, CardText, Col, Container, Row } from "react-bootstrap";
 import { getHeadMetadata, getCanonicalUrl } from "../../../utils/SSRUtils";
 
+const LAST_UPDATED_ISO = "2026-12-20";
+const LAST_UPDATED_LABEL = "December 20, 2026";
+
 export const metadata: Metadata = getHeadMetadata(
-    "What is Bazaar Flipping in Hypixel Skyblock? Complete Beginner's Guide | Buy Low Sell High",
-    "Complete guide to bazaar flipping explained: how bazaar works, spread calculation, margin optimization, item selection, capital requirements, profit strategies, risk management. Learn buy orders vs instant trading, SkyCofl tools, and FAQ for all skill levels.",
+    "What Is Bazaar Flipping? Hypixel SkyBlock Beginner Guide 2027",
+    "Learn how buy orders, sell offers, instant trades and Bazaar sale tax work in Hypixel SkyBlock, then try a small flip.",
     undefined,
     [],
-    undefined,
+    "What Is Bazaar Flipping in Hypixel SkyBlock?",
     getCanonicalUrl('/guides/what-is-bazaar-flipping')
 );
 
@@ -20,56 +23,59 @@ export default function WhatIsBazaarFlippingPage() {
                     <Card>
                         <CardBody>
                             <CardTitle as="h1">What is Bazaar Flipping in Hypixel Skyblock?</CardTitle>
+                            <CardText className="text-muted small mb-0">
+                                Last updated <time dateTime={LAST_UPDATED_ISO}>{LAST_UPDATED_LABEL}</time>
+                            </CardText>
                             <CardText>
-                                <strong>Bazaar flipping is the practice of buying items low and selling them high on the Hypixel SkyBlock Bazaar to generate profit.</strong> Unlike flipping on the Auction House (which has a 1-hour hold), Bazaar flips are instant or near-instant, making them ideal for high-frequency trading. You profit from the spread: the difference between the buy price and sell price, minus transaction fees. It's the most scalable method to generate 10-50M coins per hour with minimal capital requirements (as low as 500K to start).
+                                <strong>Bazaar flipping is the practice of buying items low and selling them high on the Hypixel SkyBlock Bazaar to generate profit.</strong> You profit from the difference between your entry and exit, after sale tax. Orders can take time to fill, while instant trades use orders already open. You can try a small order with 500K coins or less, depending on the item. Bazaar trading unlocks at SkyBlock Level 7. Visit the Bazaar in the Hub or use <code>/bazaar</code> with an active Booster Cookie. See the <a href="https://hypixelskyblock.minecraft.wiki/w/Bazaar">SkyBlock Wiki Bazaar guide</a>.
                             </CardText>
 
                             <CardTitle as="h2" className="mt-4">How Bazaar Flipping Works: The Mechanics</CardTitle>
                             <CardText>
-                                Every item on the Bazaar displays two market prices:
+                                Every item on the Bazaar has two sides. Here they are labeled by the order type:
                             </CardText>
                             <ul>
-                                <li><strong>Buy Price:</strong> The price others are willing to pay to purchase from you immediately (highest buy order)</li>
-                                <li><strong>Sell Price:</strong> The price you must pay to purchase from others immediately (lowest sell offer)</li>
+                                <li><strong>Highest buy order:</strong> What another player will pay if you use <strong>Sell Instantly</strong>.</li>
+                                <li><strong>Lowest sell offer:</strong> What another player asks if you use <strong>Buy Instantly</strong>.</li>
                                 <li><strong>Spread:</strong> The difference between these two prices = your profit potential before fees</li>
                             </ul>
                             <CardText className="mt-3">
-                                As a flipper, you create a <strong>buy order</strong> (offer to purchase at a price below market) and wait for sellers to accept. Once filled, you immediately create a <strong>sell offer</strong> (offer to sell above market) or use instant-sell. The spread minus fees is your profit. With leverage and proper volume selection, you can chain multiple flips daily.
+                                As a flipper, you create a <strong>buy order</strong> near the highest buy order and wait for players to sell into it. Claim the filled units, recheck prices, then create a <strong>sell offer</strong> near the cheapest sell offer. Larger instant trades can fill across several price levels. See <a href="https://hypixelskyblock.minecraft.wiki/w/Bazaar#Trading">Bazaar trading mechanics</a>.
                             </CardText>
 
                             <CardTitle as="h2" className="mt-4">Bazaar Fees and Profit Calculation</CardTitle>
                             <CardText>
-                                Bazaar fees are crucial to understand:
+                                Use the rate that applies when you sell:
                             </CardText>
                             <ul>
-                                <li><strong>Default Fee Rate:</strong> 1.25% per transaction (buy and sell)</li>
-                                <li><strong>Reduced Fee (Manual Claim):</strong> 1.125% when you claim the order manually</li>
-                                <li><strong>Total Cost Per Flip:</strong> Approximately 2.25-2.5% (both buy and sell combined)</li>
+                                <li><strong>Default Fee Rate:</strong> 1.25% of sale proceeds. Sell-offer tax is applied when you claim the proceeds.</li>
+                                <li><strong>Reduced Fee:</strong> Bazaar Flipper I lowers the sale tax to 1.125%, and Bazaar Flipper II lowers it to 1%.</li>
+                                <li><strong>Mayor perk:</strong> Derpy quadruples sale taxes. See <a href="https://hypixelskyblock.minecraft.wiki/w/Bazaar#Trading_Features">Bazaar trading features</a> and <a href="https://hypixel.net/threads/hypixel-skyblock-patch-notes-0-20-3-better-mayors.5692280/">Hypixel’s mayor patch notes</a>.</li>
                             </ul>
                             <CardText className="mt-3">
-                                <strong>Example calculation:</strong> If you buy 1,000 coins worth of items and the spread is 10%, gross profit is 100 coins. After 2.5% fees (25 coins), net profit is 75 coins. Always check the spread &gt; fees before committing capital.
+                                <strong>Example calculation:</strong> If you buy 1,000 coins worth of items and sell them for 1,100, gross profit is 100 coins. At 1.25% the sale tax is 13.75 coins, so the net profit is about 86 coins after rounding.
                             </CardText>
 
                             <CardTitle as="h2" className="mt-4">Two Main Bazaar Flipping Strategies</CardTitle>
                             
                             <CardTitle as="h3">1. Buy Orders (Recommended for Beginners)</CardTitle>
                             <CardText>
-                                Place a buy order 5-10% below the current buy price. Wait for sellers to accept (hours to days depending on volume). Place a matching sell order at or above market. This strategy minimizes risk but requires patience and capital management.
+                                Place a competitive buy order near the highest buy order. You could bid 5–10% below the instant-buy price if the spread allows it. Wait for sellers to fill your order, then list the claimed units near the cheapest sell offer. Estimate fill time from market activity and the amount ahead of you.
                             </CardText>
                             <ul>
                                 <li><strong>Pros:</strong> Better price control, lower immediate capital loss, better profit margins</li>
                                 <li><strong>Cons:</strong> Longer wait times, capital locked up, requires volume validation</li>
-                                <li><strong>Best for:</strong> 500K - 50M capital, items with 500K+ daily volume</li>
+                                <li><strong>Starting screen:</strong> 500K–50M capital and items with 500K+ daily units traded are example ranges. Test the order size yourself.</li>
                             </ul>
 
-                            <CardTitle as="h3">2. Instant Flips (Fast-Moving Items)</CardTitle>
+                            <CardTitle as="h3">2. Using Instant Trades for One Side</CardTitle>
                             <CardText>
-                                Buy instantly at the current sell price, immediately sell at the current buy price. Profit from the existing spread without waiting. Higher risk but instant liquidity.
+                                An immediate buy followed by an immediate sale in the same market pays the higher sell-offer price and takes the lower buy-order price before tax. To use one instant leg, check whether an instant buy followed by a higher sell offer or an order buy followed by instant sell still leaves room for profit. See <a href="https://hypixelskyblock.minecraft.wiki/w/Bazaar#Trading">Bazaar trading mechanics</a>.
                             </CardText>
                             <ul>
-                                <li><strong>Pros:</strong> Capital reuses multiple times daily, instant confirmation of profit</li>
-                                <li><strong>Cons:</strong> Lower margins per flip, high-volume items only, market volatility risk</li>
-                                <li><strong>Best for:</strong> 10M+ capital, ultra-liquid items (Enchanted Cobblestone, Mithril, Diopside)</li>
+                                <li><strong>Pros:</strong> One immediate leg. For example, instant sell lets you recover coins quickly from a filled buy order.</li>
+                                <li><strong>Cons:</strong> Instant prices can shrink the margin and larger batches can trade across multiple price levels.</li>
+                                <li><strong>Examples to inspect:</strong> <Link href="/item/ENCHANTED_COBBLESTONE">Enchanted Cobblestone</Link>, Mithril, and Fine Sapphire Gemstone. Start with a batch that fits the market and your purse.</li>
                             </ul>
 
                             <CardTitle as="h2" className="mt-4">Selecting Items to Flip: Volume vs. Margin</CardTitle>
@@ -77,34 +83,34 @@ export default function WhatIsBazaarFlippingPage() {
                                 The key to profitable flipping is choosing the right items. Most beginners chase huge margins on dead items—this is a trap.
                             </CardText>
                             <ul>
-                                <li><strong>High Volume + Low Margin:</strong> 5-10% spreads, 500K-1M daily trades. Flip 5-10x per day = 25-50% total return on capital. Recommended.</li>
-                                <li><strong>Low Volume + High Margin:</strong> 20%+ spreads, only 100-300 daily trades. Might flip once per week. Often traps sellers (indicating hidden problems).</li>
-                                <li><strong>The Rule:</strong> Prefer 1-3% margins on 500K+ daily volume over 10%+ margins on 50K daily volume.</li>
+                                <li><strong>Higher-volume example:</strong> A market showing 5–10% spreads and 500K–1M daily units may be worth testing. Five turns at 5% net would earn 25% of the starting capital if you keep the batch size fixed and both orders fill each time.</li>
+                                <li><strong>Low-volume example:</strong> An item with a 20%+ spread and 100–300 units traded per day might take a week or longer. Check sell-side demand before buying.</li>
+                                <li><strong>Rule of thumb:</strong> Compare 1–3% net margins on 500K+ daily units with 10%+ margins on 50K daily units. Choose based on how much of that activity your batch could capture.</li>
                             </ul>
                             <CardText className="mt-3">
-                                Use the <Link href="/bazaar">Bazaar Flips</Link> page to sort by volume and spread. Check <Link href="/topMovers">Top Movers</Link> to spot trending items. Use the SkyCofl mod command <code>/cofl bazaar</code> to verify real-time data on any item.
+                                Use the <Link href="/bazaar">Bazaar Flips</Link> page to sort by volume or estimated profit per hour. Check <Link href="/topMovers">Top Movers</Link> to spot trending items. Run <code>/cofl bazaar &lt;item name&gt;</code> to search spread candidates and verify the prices in the Bazaar.
                             </CardText>
 
                             <CardTitle as="h2" className="mt-4">Starting Capital Requirements</CardTitle>
                             <CardText>
-                                You can start with very little, but capital determines your profit speed:
+                                You can start with very little. Use these capital and earnings ranges as scenarios and test them against your actual fills:
                             </CardText>
                             <ul>
-                                <li><strong>500K - 1M:</strong> Flip one ultra-liquid item (Enchanted Cobblestone, Mithril). Expect 50-100K/flip, 1-2 flips/day. (50-200K daily)</li>
-                                <li><strong>5-10M:</strong> Flip 3-5 items simultaneously. Better diversification, faster capital reuse. (500K-2M daily)</li>
-                                <li><strong>50M+:</strong> Flip 10-20 items, capture more margin opportunities. (2-10M daily)</li>
-                                <li><strong>100M+:</strong> Endgame flipping with custom bots or professional tools. (10-50M daily)</li>
+                                <li><strong>500K–1M:</strong> Flip one active item such as Enchanted Cobblestone or Mithril. At 50–100K per completed flip and 1–2 completed flips, the example yields 50–200K daily.</li>
+                                <li><strong>5–10M:</strong> Test 3–5 items simultaneously for diversification and faster capital reuse. Example daily target: 500K–2M.</li>
+                                <li><strong>50M+:</strong> Test more items as your order slots allow. Example daily target for 10–20 markets: 2–10M.</li>
+                                <li><strong>100M+:</strong> Use market research tools to compare larger batches. Example daily target: 10–50M, if spreads and fills support it.</li>
                             </ul>
 
                             <CardTitle as="h2" className="mt-4">Risk Management & Common Traps</CardTitle>
                             <CardText>
-                                Bazaar flipping seems safe because you're trading only high-volume items, but there are risks:
+                                Even high-volume items carry risks:
                             </CardText>
                             <ul>
                                 <li><strong>Price Crashes:</strong> Market events or updates can collapse item prices. Always cap your position size to 10-25% of capital per item.</li>
                                 <li><strong>Illiquidity Traps:</strong> An item shows volume but fills very slowly. Wait times balloon. Verify by checking 7-day history on the Bazaar page.</li>
                                 <li><strong>Over-Leveraging:</strong> Placing buy orders for 50% of your capital on one item. If prices move against you, you're stuck. Diversify.</li>
-                                <li><strong>Ignoring Fees:</strong> A 2% spread looks good until you realize 2.5% goes to fees. Always confirm spread &gt; 3% minimum.</li>
+                                <li><strong>Ignoring Fees:</strong> A 2% gross spread leaves approximately 0.725% on cost at the 1.25% base sale tax. A 3% screen gives you more room for changing prices.</li>
                             </ul>
 
                             <CardTitle as="h2" className="mt-4">Tools & Workflow for Successful Flipping</CardTitle>
@@ -112,9 +118,9 @@ export default function WhatIsBazaarFlippingPage() {
                                 Modern flipping requires data. Here's the recommended toolset:
                             </CardText>
                             <ul>
-                                <li><strong><Link href="/bazaar">Bazaar Flips Tool</Link>:</strong> Sort spreads by profit, volume, and trend. Filter by your capital size. Start here.</li>
+                                <li><strong><Link href="/bazaar">Bazaar Flips Tool</Link>:</strong> Sort by profit per hour or volume, search by name, and filter by minimum estimated profit. Use <Link href="/premiumBazaar">Premium Bazaar Flips</Link> for a plan with a budget.</li>
                                 <li><strong><Link href="/topMovers">Top Movers</Link>:</strong> See which items are trending up/down in price. Spot early momentum shifts.</li>
-                                <li><strong>SkyCofl Mod:</strong> Run <code>/cofl bazaar itemname</code> to verify spread, volume, and 7-day history in-game. Trust only live data.</li>
+                                <li><strong>SkyCofl Mod:</strong> Run <code>/cofl bazaar &lt;item name&gt;</code> to find spreads or <code>/cofl bz</code> for a personal plan when signed in. See the <Link href="/wiki/bazaar-flips">SkyCofl Bazaar command guide</Link>.</li>
                                 <li><strong>Spreadsheet Tracking:</strong> Log each flip (item, buy price, sell price, profit, time held). Review weekly for patterns and improvements.</li>
                             </ul>
 
@@ -135,7 +141,7 @@ export default function WhatIsBazaarFlippingPage() {
                                 <CardBody>
                                     <CardTitle as="h5">What's the difference between Bazaar flipping and Auction House flipping?</CardTitle>
                                     <CardText>
-                                        Bazaar is instant (buy/sell within seconds), low fees (1.25%), and better for high-volume items. Auction House requires 1-hour holds, higher fees (~2%), and works for rare items. Bazaar flipping is 5-10x faster and more scalable.
+                                        Bazaar trades commodities through orders and instant trades, with a base 1.25% sale tax. The Auction House trades gear and pets through fixed-price BIN listings and timed auctions. Listing fees and claim taxes depend on the listing. See the <Link href="/guides/bazaar-vs-auction-house">Bazaar and Auction House comparison</Link> and <a href="https://hypixelskyblock.minecraft.wiki/w/Auction_House#Fees_and_Taxes">Auction House fees</a>.
                                     </CardText>
                                 </CardBody>
                             </Card>
@@ -144,7 +150,7 @@ export default function WhatIsBazaarFlippingPage() {
                                 <CardBody>
                                     <CardTitle as="h5">How much profit can I realistically make per flip?</CardTitle>
                                     <CardText>
-                                        On ultra-liquid items (1M+ daily volume): 1-2% per flip after fees. On medium items (500K volume): 2-5%. On slower items: 5-15%. Never chase single flips; focus on chaining 5-10 flips daily. A 2% flip on 10M capital, repeated 5x daily = 1M/day.
+                                        Treat 1–2% net on highly liquid items (1M+ daily units), 2–5% on medium-volume items (500K), or 5–15% on slower items as scenarios to test. A 2% net flip on 10M capital repeated five times would make 1M if every round fills.
                                     </CardText>
                                 </CardBody>
                             </Card>
@@ -153,7 +159,7 @@ export default function WhatIsBazaarFlippingPage() {
                                 <CardBody>
                                     <CardTitle as="h5">How long should I hold a buy order before canceling?</CardTitle>
                                     <CardText>
-                                        For high-volume items, 1-2 days is normal. For medium-volume items, 3-5 days. If an order hasn't filled in 7 days on an item with 500K+ daily volume, cancel and retry. You likely placed it too low, or the item lost liquidity.
+                                        Use 1–2 days on high-volume items or 3–5 days on medium-volume items as review points. Compare competing orders and recent activity. Orders expire after seven days. Claim any purchases before canceling or reclaiming unused coins. You can sell a partial fill while reviewing the rest. See <a href="https://hypixelskyblock.minecraft.wiki/w/Bazaar#Trading_Features">Bazaar trading features</a>.
                                     </CardText>
                                 </CardBody>
                             </Card>
@@ -162,7 +168,7 @@ export default function WhatIsBazaarFlippingPage() {
                                 <CardBody>
                                     <CardTitle as="h5">What items should beginners flip?</CardTitle>
                                     <CardText>
-                                        Start with Enchanted Cobblestone, Mithril, or Diopside (1-2M daily volume, 1-3% spreads). Graduate to Nether Wart, Glowstone, or Silicon once you have 5M+ capital and understand order timing. Avoid anything below 500K daily volume until you're experienced.
+                                        Start by comparing Enchanted Cobblestone, Mithril, and Fine Sapphire Gemstone. Look for an active market and test the suggested 1–3% spread or 500K+ daily-volume screens against current prices and fees. Explore Nether Wart, Glowstone Dust, or Titanium as you learn order timing. 5M is one example of a larger starting budget.
                                     </CardText>
                                 </CardBody>
                             </Card>
@@ -171,7 +177,7 @@ export default function WhatIsBazaarFlippingPage() {
                                 <CardBody>
                                     <CardTitle as="h5">Is Bazaar flipping faster than farming or slaying?</CardTitle>
                                     <CardText>
-                                        Yes. Farming is 2-8M/hr, slaying is 12-25M/hr. Bazaar flipping with good capital (50M+) can hit 15-50M/hr through chaining flips. But the ceiling is higher: bots and professionals can sustain 50-100M+/hr. It's less click-intensive than slaying though.
+                                        Bazaar orders can fill in the background while you farm or slay. Compare your recorded profit and time for each method. For example, 15–50M in an hour with 50M of capital would require a 30–100% net return on that starting capital over the hour. Your own fill history is a better basis for comparison.
                                     </CardText>
                                 </CardBody>
                             </Card>
@@ -180,7 +186,7 @@ export default function WhatIsBazaarFlippingPage() {
                                 <CardBody>
                                     <CardTitle as="h5">Can I use bots or macros to automate flipping?</CardTitle>
                                     <CardText>
-                                        No. Automation violates Hypixel ToS and risks a ban. The SkyCofl mod is safe (manual use only). Use spreadsheets to track flips and the Bazaar page to find opportunities, but place all orders yourself. Keep humans in control.
+                                        Hypixel prohibits automated gameplay actions such as macros. Use spreadsheets or Bazaar pages to track and research opportunities, and place all orders yourself. See the <a href="https://support.hypixel.net/hc/en-us/articles/4508088842898-Hypixel-SkyBlock-Rules">Hypixel SkyBlock Rules</a>.
                                     </CardText>
                                 </CardBody>
                             </Card>
@@ -198,7 +204,7 @@ export default function WhatIsBazaarFlippingPage() {
                                 <CardBody>
                                     <CardTitle as="h5">How do I avoid losing money on a bad flip?</CardTitle>
                                     <CardText>
-                                        Always verify: (1) Spread &gt; 3% after fees, (2) Volume &gt; 500K daily, (3) Price hasn't crashed in last 7 days (check history), (4) Size your position to max 25% of capital. If price drops, hold or accept the loss. Never panic-sell at a loss; that locks it in.
+                                        As a starting screen, check for 3% after fees, 500K daily units, a stable seven-day price, and a position under 25% of your capital. If prices fall, compare the cost of selling immediately with letting your coins stay tied up.
                                     </CardText>
                                 </CardBody>
                             </Card>

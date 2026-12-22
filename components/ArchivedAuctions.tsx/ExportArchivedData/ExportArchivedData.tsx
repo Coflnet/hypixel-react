@@ -1,52 +1,65 @@
 import { useEffect, useState } from 'react'
 import { Button, Card, Form, Modal } from 'react-bootstrap'
 import ItemFilterPropertiesDisplay from '../../ItemFilter/ItemFilterPropertiesDisplay'
-import api from '../../../api/ApiHelper'
+import { exportArchivedAuctionsData } from '../../../api/ArchiveApi'
 import styles from './ExportArchivedData.module.css'
 import HelpIcon from '@mui/icons-material/Help'
 import Tooltip from '../../Tooltip/Tooltip'
-import NumberElement from '../../Number/Number'
+import { ARCHIVE_ERROR_MESSAGES, hasArchiveRange } from '../../../utils/ArchiveUtils'
+import { toast } from 'react-toastify'
+import Link from 'next/link'
+import { ARCHIVE_EXPORT_ACTIVE_LIMIT, ARCHIVE_EXPORT_RETENTION_DAYS, isArchiveExportWebhookUrl } from '../../../utils/ArchiveExportUtils'
 
 interface Props {
     itemTag: string
     show: boolean
     filter: ItemFilter
+    /** Builds the filter when the export starts, as the allowed dates move on while the dialog is open */
+    getRequestFilter: () => ItemFilter
     onShowChange: (show: boolean) => void
 }
 
 function ExportArchivedData(props: Props) {
-    let [showModal, setShowModal] = useState(props.show)
-    let [discordWebhookUrl, setDiscordWebhookUrl] = useState<string>('')
-    let [includeSocialInformation, setIncludeSocialInformation] = useState<boolean>(false)
-    let [includeInventoryCheck, setIncludeInventoryCheck] = useState<boolean>(false)
-    let [uniqueItems, setUniqueItems] = useState<boolean>(true)
-    let [showConfirmDialog, setShowConfirmDialog] = useState(false)
-    let [isExportRunning, setIsExportRunning] = useState(false)
+    const [showModal, setShowModal] = useState(props.show)
+    const [discordWebhookUrl, setDiscordWebhookUrl] = useState<string>('')
+    const [uniqueItems, setUniqueItems] = useState<boolean>(true)
+    const [fullAuctions, setFullAuctions] = useState<boolean>(false)
+    const [showConfirmDialog, setShowConfirmDialog] = useState(false)
+    const [isExportRunning, setIsExportRunning] = useState(false)
 
-    let isDiscordWebhookUrlValid = discordWebhookUrl && discordWebhookUrl.startsWith('https://discord.com/api/webhooks/')
+    // the webhook is optional: finished exports are also listed on /exports
+    const isDiscordWebhookUrlValid = !discordWebhookUrl || isArchiveExportWebhookUrl(discordWebhookUrl)
 
     useEffect(() => {
         setShowModal(props.show)
     }, [props.show])
 
     function startExport() {
-        let flags: string[] = []
-        if (includeSocialInformation) {
-            flags.push('IncludeSocial')
-        }
-        if (includeInventoryCheck) {
-            flags.push('InventoryCheck')
-        }
+        const flags: string[] = []
         if (uniqueItems) {
             flags.push('UniqueItems')
         }
 
+        const filter = props.getRequestFilter()
+        if (!hasArchiveRange(filter)) {
+            toast.error(ARCHIVE_ERROR_MESSAGES.invalid_params)
+            return
+        }
+
         setIsExportRunning(true)
-        api.exportArchivedAuctionsData(props.itemTag, props.filter, discordWebhookUrl, flags)
+        exportArchivedAuctionsData(props.itemTag, filter, discordWebhookUrl, flags, fullAuctions)
             .then(() => {
+                toast.success(
+                    <span>
+                        Export started. Follow it and download the file on <Link href="/exports">your exports</Link>.
+                    </span>
+                )
                 setShowConfirmDialog(false)
                 setShowModal(false)
                 props.onShowChange(false)
+            })
+            .catch(() => {
+                // the api helper already shows the error, keep the dialog open to try again
             })
             .finally(() => {
                 setIsExportRunning(false)
@@ -67,74 +80,33 @@ function ExportArchivedData(props: Props) {
                     <h4>Export Archived Data</h4>
                 </Modal.Header>
                 <Modal.Body>
-                    <p>Export an auction history as a CSV file that you can import into Excel or other programs.</p>
+                    <p>Export a CSV of matching sold auctions from the whole archive (back to 2019) that you can import into Excel or other programs.</p>
                     <div style={{ marginBottom: '15px' }}>
                         <p>
-                            Clicking start export schedules one export to go through our archive and extract the items matching the specified filter. Each
-                            export will contain up to <NumberElement number={1000} /> auctions matching your filter. You can shedule 4 exports at once.
+                            Clicking start export schedules one export that goes through our archive and extracts the auctions matching the specified filter.
+                            You can follow it and download the file on <Link href="/exports">your exports</Link> for {ARCHIVE_EXPORT_RETENTION_DAYS} days after it
+                            finished. You can have {ARCHIVE_EXPORT_ACTIVE_LIMIT} exports waiting at once, a full auction export counts as two.
                         </p>
                         <hr />
-                        <p style={{ margin: 0 }}>The file will be sent to the following Discord Webhook:</p>
+                        <p style={{ margin: 0 }}>Optionally also send the download link to a Discord Webhook:</p>
                         <Form.Control
                             defaultValue={discordWebhookUrl}
-                            onChange={e => setDiscordWebhookUrl(e.target.value)}
-                            placeholder="Discord Webhook Url (https://discord.com/api/...)"
+                            onChange={e => setDiscordWebhookUrl(e.target.value.trim())}
+                            placeholder="Discord Webhook Url (optional, https://discord.com/api/webhooks/...)"
                         />
-                        {discordWebhookUrl && !discordWebhookUrl?.startsWith('https://discord.com/api/') ? (
+                        {!isDiscordWebhookUrlValid ? (
                             <div>
-                                <span style={{ color: 'red' }}>The Discord Webhook URL has to start with "https://discord.com/api/..."</span>
+                                <span style={{ color: 'red' }}>The Discord Webhook URL has to look like "https://discord.com/api/webhooks/..."</span>
                             </div>
                         ) : null}
                     </div>
-                    <Form.Group>
-                        <Form.Label className={styles.label} htmlFor="includeSocialInformation">
-                            Include social information
-                            <Tooltip
-                                type="hover"
-                                content={<HelpIcon style={{ color: '#007bff', cursor: 'pointer', marginLeft: 5 }} />}
-                                tooltipContent={<span>Add social information of the auction buyer like discord</span>}
-                            />
-                        </Form.Label>
-                        <Form.Check
-                            onChange={event => {
-                                setIncludeSocialInformation(event.target.checked)
-                            }}
-                            defaultChecked={includeSocialInformation}
-                            id="includeSocialInformation"
-                            style={{ display: 'inline' }}
-                            type="checkbox"
-                        />
-                    </Form.Group>
-                    <Form.Group>
-                        <Form.Label className={styles.label} htmlFor="includeInventoryCheck">
-                            Include inventory check
-                            <Tooltip
-                                type="hover"
-                                content={<HelpIcon style={{ color: '#007bff', cursor: 'pointer', marginLeft: 5 }} />}
-                                tooltipContent={
-                                    <span>
-                                        Add a check to see if the item is in the players inventory and in which inventory (talisman, armor, backpack, ...)
-                                    </span>
-                                }
-                            />
-                        </Form.Label>
-                        <Form.Check
-                            onChange={event => {
-                                setIncludeInventoryCheck(event.target.checked)
-                            }}
-                            defaultChecked={includeInventoryCheck}
-                            id="includeInventoryCheck"
-                            style={{ display: 'inline' }}
-                            type="checkbox"
-                        />
-                    </Form.Group>
                     <Form.Group>
                         <Form.Label className={styles.label} htmlFor="uniqueItems">
                             Only include last sale
                             <Tooltip
                                 type="hover"
                                 content={<HelpIcon style={{ color: '#007bff', cursor: 'pointer', marginLeft: 5 }} />}
-                                tooltipContent={<span>Only return the last sale of each item</span>}
+                                tooltipContent={<span>Only return the last sale of each item (items without a unique id are all included)</span>}
                             />
                         </Form.Label>
                         <Form.Check
@@ -143,6 +115,30 @@ function ExportArchivedData(props: Props) {
                             }}
                             defaultChecked={uniqueItems}
                             id="uniqueItems"
+                            style={{ display: 'inline' }}
+                            type="checkbox"
+                        />
+                    </Form.Group>
+                    <Form.Group>
+                        <Form.Label className={styles.label} htmlFor="fullAuctions">
+                            Full auctions
+                            <Tooltip
+                                type="hover"
+                                content={<HelpIcon style={{ color: '#007bff', cursor: 'pointer', marginLeft: 5 }} />}
+                                tooltipContent={
+                                    <span>
+                                        Every bid, the enchantments, all item attributes and the raw item data instead of the summary columns. The file is many times
+                                        larger and counts as two exports.
+                                    </span>
+                                }
+                            />
+                        </Form.Label>
+                        <Form.Check
+                            onChange={event => {
+                                setFullAuctions(event.target.checked)
+                            }}
+                            defaultChecked={fullAuctions}
+                            id="fullAuctions"
                             style={{ display: 'inline' }}
                             type="checkbox"
                         />
@@ -171,7 +167,7 @@ function ExportArchivedData(props: Props) {
                 <Modal.Body>
                     <div>
                         <p>
-                            Are you sure you want to start the export? It can't be canceled once started.
+                            Start the export? You can stop it on your exports page while it waits or runs.
                         </p>
                         <div style={{ display: 'flex', gap: 5, justifyContent: 'space-between' }}>
                             <Button

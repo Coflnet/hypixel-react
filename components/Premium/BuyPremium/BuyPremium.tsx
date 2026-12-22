@@ -11,6 +11,25 @@ import Number from '../../Number/Number'
 import styles from './BuyPremium.module.css'
 import BuyPremiumConfirmationDialog from '../BuyPremiumConfirmationDialog/BuyPremiumConfirmationDialog'
 import { PremiumTier, Duration, getTierDisplayName } from '../PremiumPurchaseWizard/types'
+import { findMatchingPremiumOption, findUpgradeOption } from '../../../utils/PremiumDurationOptions'
+import { TierUpsellPanel } from '../../Discounts/DiscountBanners'
+import discountStyles from '../../Discounts/Discounts.module.css'
+import { usePremiumVariant } from '../PremiumVariantContext'
+import { trackPremiumFunnelEvent } from '../../../utils/PremiumTracking'
+import stepStyles from '../PremiumPurchaseWizard/Steps/Steps.module.css'
+import checkoutStyles from '../Checkout/Checkout.module.css'
+import { getNextHigherTier, getTierHighlights, getTierIntro } from '../../PremiumLanding/content/tierHighlights'
+import { CheckoutButton, CheckoutError, CheckoutLayout, PaymentActions, Savings, SummaryRow, SummaryTotal } from '../Checkout/CheckoutParts'
+
+const getPremiumOptionKey = (option: PremiumTypeOption): string => `${option.productId}:${option.value}:${option.label}`
+
+const getScalablePremiumPlusWeekOptions = (premiumType: PremiumType): PremiumTypeOption[] => {
+    if (premiumType.productId !== 'premium_plus') {
+        return []
+    }
+
+    return premiumType.options.filter(option => option.productId === 'premium_plus' && option.value >= 1 && option.value <= 3)
+}
 
 interface Props {
     activePremiumProduct: PremiumProduct
@@ -19,40 +38,11 @@ interface Props {
     selectedTier?: PremiumTier
     selectedDuration?: Duration | null
     initialDiscountCode?: string | null
-}
-
-// Helper function to find the best matching premium option based on wizard duration
-const findMatchingPremiumOption = (premiumType: PremiumType, wizardDuration: Duration | null | undefined): PremiumTypeOption => {
-    if (!wizardDuration) return premiumType.options[0]
-
-    const durationOption = premiumType.options.find(option => {
-        const labelStr = typeof option.label === 'string' ? option.label : String(option.label)
-        const lowerLabel = labelStr.toLowerCase()
-
-        switch (wizardDuration) {
-            case Duration.HOUR:
-                return lowerLabel.includes('hour')
-            case Duration.DAY:
-                return lowerLabel.includes('day') && !lowerLabel.includes('week')
-            case Duration.WEEK:
-                return lowerLabel.includes('week') && !lowerLabel.includes('month')
-            case Duration.MONTHLY:
-                return lowerLabel.includes('month') || lowerLabel.includes('4 weeks')
-            case Duration.QUARTER:
-                // Prefer an option explicitly representing 3 months (value === 3) or matching common quarterly labels
-                if ((option as any).value === 3) return true
-                return lowerLabel.includes('3 month') || lowerLabel.includes('3 months') || lowerLabel.includes('11 weeks') || lowerLabel.includes('6 months')
-            case Duration.YEARLY:
-                return lowerLabel.includes('year') || lowerLabel.includes('12 months')
-            default:
-                return false
-        }
-    })
-
-    return durationOption || premiumType.options[0]
+    onUpgradeTier?: (tier: PremiumTier) => void
 }
 
 function BuyPremium(props: Props) {
+    const variant = usePremiumVariant()
     // Get initial premium type based on selected tier
     const getInitialPremiumType = () => {
         if (!props.selectedTier) return PREMIUM_TYPES[0]
@@ -70,12 +60,12 @@ function BuyPremium(props: Props) {
     }
 
     const initialPremiumType = getInitialPremiumType()
-    let [purchasePremiumType, setPurchasePremiumType] = useState<PremiumType>(initialPremiumType)
-    let [purchaseSuccessfulOption, setPurchaseSuccessfulDuration] = useState<PremiumTypeOption>()
-    let [isPurchasing, setIsPurchasing] = useState(false)
-    let [purchasePremiumOption, setPurchasePremiumOption] = useState<PremiumTypeOption>(findMatchingPremiumOption(initialPremiumType, props.selectedDuration))
-    let [showPrepaidConfirmationDialog, setShowPrepaidConfirmationDialog] = useState(false)
-    let coflCoins = useCoflCoins()
+    const [purchasePremiumType, setPurchasePremiumType] = useState<PremiumType>(initialPremiumType)
+    const [purchaseSuccessfulOption, setPurchaseSuccessfulDuration] = useState<PremiumTypeOption>()
+    const [isPurchasing, setIsPurchasing] = useState(false)
+    const [purchasePremiumOption, setPurchasePremiumOption] = useState<PremiumTypeOption>(findMatchingPremiumOption(initialPremiumType, props.selectedDuration))
+    const [showPrepaidConfirmationDialog, setShowPrepaidConfirmationDialog] = useState(false)
+    const coflCoins = useCoflCoins()
 
     function scrollToCoflCoinsPurchase() {
         if (typeof window === 'undefined') return
@@ -107,24 +97,27 @@ function BuyPremium(props: Props) {
         setPurchasePremiumOption(initialOption)
     }, [props.selectedTier, props.selectedDuration])
 
-    function onDurationChange(event: ChangeEvent<HTMLSelectElement>) {
-        let option = JSON.parse(event.target.value)
-        setPurchasePremiumOption(option)
+    function onDurationChange(event: ChangeEvent<HTMLSelectElement>, availableOptions: PremiumTypeOption[] = purchasePremiumType.options) {
+        const option = availableOptions.find(option => getPremiumOptionKey(option) === event.target.value)
+        if (option) {
+            setPurchasePremiumOption(option)
+        }
     }
 
     function onPremiumTypeChange(productId) {
-        let selectedType = PREMIUM_TYPES.find(type => type.productId === productId)
+        const selectedType = PREMIUM_TYPES.find(type => type.productId === productId)
         if (selectedType) {
             setPurchasePremiumType(selectedType)
             setPurchasePremiumOption(selectedType.options[0])
         }
     }
 
-    function onPremiumBuy(googleToken: string) {
+    function onPremiumBuy(googleToken: string, declaration?: ServicePurchaseDeclaration) {
         setShowPrepaidConfirmationDialog(false)
         setIsPurchasing(true)
+        trackPremiumFunnelEvent('checkout started', variant, { product: purchasePremiumOption.productId, provider: 'coflcoins' })
 
-        api.purchaseWithCoflcoins(purchasePremiumOption.productId, googleToken, purchasePremiumOption.value).then(() => {
+        api.purchaseWithCoflcoins(purchasePremiumOption.productId, googleToken, purchasePremiumOption.value, declaration).then(() => {
             document.dispatchEvent(
                 new CustomEvent(CUSTOM_EVENTS.COFLCOIN_UPDATE, {
                     detail: { coflCoins: coflCoins - getPurchasePrice() }
@@ -134,6 +127,10 @@ function BuyPremium(props: Props) {
             setIsPurchasing(false)
             toast.success('Purchase successful')
             props.onNewActivePremiumProduct()
+        }).catch(err => {
+            console.error('Error purchasing premium:', err)
+            setIsPurchasing(false)
+            toast.error('Purchase failed. Please try again later.')
         })
     }
 
@@ -145,130 +142,130 @@ function BuyPremium(props: Props) {
         return purchasePremiumOption.value * purchasePremiumOption.price
     }
 
+    /** what the next tier costs for the same duration in CoflCoins, e.g. "21,600 CoflCoins for 11 weeks, paid once"; null when it has no such option */
+    function getUpgradePrice(): string | null {
+        const next = props.selectedTier ? getNextHigherTier(props.selectedTier) : null
+        const type = PREMIUM_TYPES.find(premiumType => premiumType.productId === next)
+        const option = props.selectedTier ? findUpgradeOption(props.selectedTier, type, props.selectedDuration) : undefined
+        if (!option) return null
+        const length = String(option.label).replace(/\s*\(.*\)/, '')
+        return `${(option.value * option.price).toLocaleString()} CoflCoins for ${length}, paid once`
+    }
+
     function getDurationString(): string {
         let durationString = purchasePremiumType.durationString
-        let duration = +purchasePremiumOption.value
+        const duration = +purchasePremiumOption.value
         if (durationString && duration > 1) {
             durationString += 's'
         }
         return durationString
     }
 
-    function getPremiumToggleButtonStyle(premiumType: PremiumType) {
-        switch (premiumType.productId) {
-            case 'premium':
-                return { color: 'var(--bs-success)' }
-            case 'premium_plus':
-                return { color: 'var(--bs-body-color)' }
-            default:
-                return {}
-        }
-    }
-
     const getDisplayTierName = () => {
         return props.selectedTier ? getTierDisplayName(props.selectedTier) : purchasePremiumType.label
     }
 
-    const getDurationDisplayName = () => {
-        if (!props.selectedDuration) return getDurationString()
-        switch (props.selectedDuration) {
-            case Duration.HOUR:
-                return '1 Hour'
-            case Duration.WEEK:
-                return '1 Week'
-            case Duration.MONTHLY:
-                return '1 Month'
-            case Duration.QUARTER:
-                return '3 Months'
-            case Duration.QUARTER:
-                return 'Quarterly'
-            case Duration.YEARLY:
-                return 'Yearly'
-            default:
-                return getDurationString()
+    const scalablePremiumPlusWeekOptions = getScalablePremiumPlusWeekOptions(purchasePremiumType)
+    const showScalableWeekSelector =
+        props.selectedTier === PremiumTier.PREMIUM_PLUS && props.selectedDuration === Duration.WEEK && scalablePremiumPlusWeekOptions.length > 0
+
+    function renderDurationRow() {
+        if (!showScalableWeekSelector) return <SummaryRow label="Duration">{purchasePremiumOption.label}</SummaryRow>
+        return (
+            <SummaryRow label="Duration">
+                <select
+                    aria-label="Select Premium Plus duration in weeks"
+                    className={`form-select ${checkoutStyles.select}`}
+                    value={getPremiumOptionKey(purchasePremiumOption)}
+                    onChange={event => onDurationChange(event, scalablePremiumPlusWeekOptions)}
+                >
+                    {scalablePremiumPlusWeekOptions.map(option => (
+                        <option key={getPremiumOptionKey(option)} value={getPremiumOptionKey(option)}>
+                            {option.label}
+                        </option>
+                    ))}
+                </select>
+            </SummaryRow>
+        )
+    }
+
+    function renderBalance() {
+        if (coflCoins < 0) return <SummaryRow label="Your balance">Loading…</SummaryRow>
+        return (
+            <SummaryRow label="Your balance">
+                <Number number={coflCoins} /> CoflCoins
+            </SummaryRow>
+        )
+    }
+
+    function renderRemaining() {
+        if (coflCoins < 0) return null
+        if (coflCoins >= getPurchasePrice()) {
+            return (
+                <Savings>
+                    Remaining after purchase: <Number number={coflCoins - getPurchasePrice()} /> CoflCoins
+                </Savings>
+            )
         }
+        return <CheckoutError>You don't have enough CoflCoins for this purchase, scroll down to buy more!</CheckoutError>
+    }
+
+    function renderSummary() {
+        const tierClass = props.selectedTier === PremiumTier.PREMIUM_PLUS ? stepStyles.tierPremiumPlus : props.selectedTier === PremiumTier.PREMIUM ? stepStyles.tierPremium : ''
+        return (
+            <>
+                <SummaryRow label="Plan">
+                    <span className={tierClass}>{getDisplayTierName()}</span>
+                </SummaryRow>
+                <SummaryRow label="Payment">CoflCoins</SummaryRow>
+                {renderDurationRow()}
+                {renderBalance()}
+                <SummaryTotal label="Price" amount={<Number number={getPurchasePrice()} />} unit="CoflCoins, paid once">
+                    {renderRemaining()}
+                </SummaryTotal>
+            </>
+        )
+    }
+
+    function renderFeatures() {
+        return (
+            <div className={discountStyles.featuresRow}>
+                <div className={checkoutStyles.features}>
+                    <h6>What you'll get:</h6>
+                    {props.selectedTier && getTierIntro(props.selectedTier) ? <p>{getTierIntro(props.selectedTier)}:</p> : null}
+                    <ul>
+                        {(props.selectedTier ? getTierHighlights(props.selectedTier) : []).map(feature => (
+                            <li key={feature}>{feature}</li>
+                        ))}
+                    </ul>
+                </div>
+                {props.selectedTier && (
+                    <TierUpsellPanel
+                        currentTier={props.selectedTier}
+                        price={getUpgradePrice()}
+                        onUpgrade={tier => props.onUpgradeTier?.(tier)}
+                    />
+                )}
+            </div>
+        )
     }
 
     // If coming from wizard, show only the selected option with summary
     if (props.selectedTier && props.selectedDuration !== undefined) {
         return (
             <>
-                <div className={styles.summarySection}>
-                    <h6>Your Selection:</h6>
-                    <p>
-                        <strong>Tier:</strong>{' '}
-                        <span
-                            className={`${styles.summaryValue} ${props.selectedTier === PremiumTier.PREMIUM ? styles.tierPremium : ''} ${props.selectedTier === PremiumTier.PREMIUM_PLUS ? styles.tierPremiumPlus : ''
-                                }`}
-                        >
-                            {getDisplayTierName()}
-                        </span>
-                    </p>
-                    <p>
-                        <strong>Payment Method:</strong> CoflCoins
-                    </p>
-                    <p>
-                        <strong>Duration:</strong> {purchasePremiumOption.label}
-                    </p>
-                    <p>
-                        <strong>Price:</strong> <Number number={getPurchasePrice()} /> CoflCoins
-                    </p>
-                </div>
-
-                <div className={styles.balanceSection}>
-                    <div className={styles.coinBalance}>
-                        <CoflCoinsDisplay />
-                    </div>
-                    {coflCoins >= getPurchasePrice() ? (
-                        <p className={styles.remainingBalance}>
-                            <strong>Remaining after purchase:</strong> <Number number={coflCoins - getPurchasePrice()} /> CoflCoins
-                        </p>
-                    ) : (
-                        <p className={styles.insufficientFunds}>You don't have enough CoflCoins for this purchase, scroll down to buy more!</p>
-                    )}
-                </div>
-
-                <div className={styles.featuresSection}>
-                    <h6>What you'll get:</h6>
-                    <ul>
-                        {props.selectedTier === PremiumTier.PREMIUM_PLUS ? (
-                            <>
-                                <li>Top flip receive time</li>
-                                <li>All tools for analysis</li>
-                                <li>Full auction archive</li>
-                                <li>Data export & API access</li>
-                            </>
-                        ) : props.selectedTier === PremiumTier.PREMIUM ? (
-                            <>
-                                <li>Up to 1s slower than Premium+</li>
-                                <li>A lot of tools</li>
-                                <li>Extended history & filter access</li>
-                            </>
-                        ) : (
-                            <>
-                                <li>Premium flip notifications</li>
-                                <li>Basic tools and analysis</li>
-                                <li>Limited history access</li>
-                            </>
-                        )}
-                    </ul>
-                </div>
-
-                <div className={styles.purchaseInfo}>
-                    <p>This is a prepaid service. We won't automatically charge you after your premium time runs out!</p>
-                </div>
-
-                <div className={styles.purchaseButtonContainer}>
-                    <Button
-                        variant="success"
-                        size="lg"
-                        className={styles.purchaseButton}
-                        onClick={handleAttemptPurchaseClick}
-                        disabled={isPurchasing}
-                    >
-                        Purchase for <Number number={getPurchasePrice()} /> CoflCoins
-                    </Button>
-                </div>
+                <CheckoutLayout
+                    summary={renderSummary()}
+                    actions={
+                        <PaymentActions note="This is a prepaid service. We won't automatically charge you after your premium time runs out!">
+                            <CheckoutButton tier={props.selectedTier} busy={isPurchasing} busyLabel="Purchasing…" onClick={handleAttemptPurchaseClick}>
+                                Purchase for <Number number={getPurchasePrice()} /> CoflCoins
+                            </CheckoutButton>
+                        </PaymentActions>
+                    }
+                >
+                    {renderFeatures()}
+                </CheckoutLayout>
                 <BuyPremiumConfirmationDialog
                     type="prepaid"
                     show={showPrepaidConfirmationDialog}
@@ -329,11 +326,11 @@ function BuyPremium(props: Props) {
                                     onChange={onDurationChange}
                                     className={styles.dropdown}
                                     key={purchasePremiumType.productId}
-                                    defaultValue={purchasePremiumOption.value}
+                                    value={getPremiumOptionKey(purchasePremiumOption)}
                                 >
                                     {purchasePremiumType.options.map(option => {
                                         return (
-                                            <option key={option.label} value={JSON.stringify(option)}>
+                                            <option key={getPremiumOptionKey(option)} value={getPremiumOptionKey(option)}>
                                                 {option.label}
                                             </option>
                                         )

@@ -2,7 +2,7 @@
 import BuySubscription from '../../BuySubscription/BuySubscription'
 import BuyPremium from '../../BuyPremium/BuyPremium'
 import styles from './Steps.module.css'
-import { Duration, PurchaseType, PremiumTier } from '../types'
+import { CheckoutCodes, Duration, PurchaseType, PremiumTier } from '../types'
 
 interface Props {
     selectedTier: PremiumTier
@@ -12,7 +12,12 @@ interface Props {
     premiumSubscriptions: PremiumSubscription[]
     onNewActivePremiumProduct: () => void
     initialDiscountCode?: string | null
+    /** the creator code of the checkout this one was upgraded from */
+    initialCreatorCode?: string | null
     countryCode?: string
+    onSelectTier?: (tier: PremiumTier, codes?: CheckoutCodes) => void
+    /** switches the billing period from the checkout, e.g. to the yearly billing a code needs */
+    onSelectDuration?: (duration: Duration) => void
 }
 
 export default function PurchaseCompletionStep({
@@ -23,17 +28,23 @@ export default function PurchaseCompletionStep({
     premiumSubscriptions,
     onNewActivePremiumProduct,
     initialDiscountCode
+    , initialCreatorCode
     , countryCode
+    , onSelectTier
+    , onSelectDuration
 }: Props) {
     return (
         <div className={styles.stepContent}>
             {selectedType === PurchaseType.SUBSCRIPTION && (
                 <BuySubscription
-                    activePremiumProduct={activePremiumProduct}
+                    key={selectedTier}
                     selectedTier={selectedTier}
                     selectedDuration={selectedDuration}
                     initialDiscountCode={initialDiscountCode}
+                    initialCreatorCode={initialCreatorCode}
                     countryCode={countryCode}
+                    onUpgradeTier={onSelectTier}
+                    onSelectDuration={onSelectDuration}
                 />
             )}
             {selectedType === PurchaseType.COFLCOINS && (
@@ -44,8 +55,7 @@ export default function PurchaseCompletionStep({
                     selectedTier={selectedTier}
                     selectedDuration={selectedDuration}
                     initialDiscountCode={initialDiscountCode}
-                    // pass countryCode if BuyPremium ever needs VAT-aware logic
-                    // countryCode={countryCode}
+                    onUpgradeTier={onSelectTier}
                 />
             )}
         </div>

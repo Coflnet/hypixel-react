@@ -1,0 +1,23 @@
+.footer {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px 32px;
+    margin-top: 40px;
+    padding: 16px;
+    /* room for the fixed cookie banner and anchor ad (set by SiteFooter while they are shown) */
+    padding-bottom: calc(16px + var(--bottom-overlay-height, 0px));
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.link {
+    color: #fff;
+    text-decoration: none;
+}
+
+.link:hover,
+.link:focus-visible {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}

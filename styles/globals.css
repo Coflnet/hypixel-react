@@ -1,4 +1,11 @@
+@font-face {
+    font-family: 'SkyBlock Symbols';
+    src: url('./fonts/skyblock-symbols.woff2') format('woff2');
+    font-display: swap;
+}
+
 :root {
+    --site-text-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
     /* Map custom site variables to Bootstrap theme variables where possible. */
     --unselected-text-primary: var(--bs-body-color);
     --unselected-text-secondary: var(--bs-secondary);
@@ -28,8 +35,7 @@
 
 body {
     margin: 0;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-        sans-serif;
+    font-family: var(--site-text-font);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     position: relative;
@@ -39,6 +45,9 @@ body {
     display: inline-block;
     width: 100%;
     overflow-x: hidden;
+}
+.skyblock-text {
+    font-family: 'SkyBlock Symbols', var(--site-text-font);
 }
 ::-webkit-scrollbar {
     background-color: #272b30;
@@ -128,7 +137,11 @@ option {
 }
 
 .page {
-    margin: 20px 0 20px 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding-top: 20px;
 }
 
 .ellipse {
@@ -140,4 +153,14 @@ option {
 /* Google shows a white box if the color-scheme is black for some reason */
 #credential_picker_container{
     color-scheme: light;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
 }

@@ -48,17 +48,3 @@
 .purchaseCard {
     margin-left: 50px;
 }
-
-.sendCoflCoinsButton {
-    float: right;
-}
-
-.cancellationRightCheckbox {
-    position: relative !important;
-}
-
-@media all and (max-width: 480px) {
-    .sendCoflCoinsButton {
-        float: none;
-    }
-}

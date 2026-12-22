@@ -9,7 +9,7 @@ export default async function Page() {
             <Container>
                 <h2>
                     <NavBar />
-                    Linkvertise
+                    Free Starter Premium
                 </h2>
                 <Linkvertise />
             </Container>
@@ -18,7 +18,7 @@ export default async function Page() {
 }
 
 export const metadata = getHeadMetadata(
-    'Linkvertise',
+    'Linkvertise & LootLabs',
     'Get Starter Premium for free',
     undefined,
     undefined,

@@ -1,26 +1,27 @@
 import { Suspense } from 'react'
-import moment from 'moment'
 import Image from 'next/image'
 import Link from 'next/link'
-import { initAPI } from '../../../../../api/ApiHelper'
 import { parseFlipTrackingFlip, parseFlipTrackingResponse, parsePlayer } from '../../../../../utils/Parser/APIResponseParser'
-import { numberWithThousandsSeparators, removeMinecraftColorCoding } from '../../../../../utils/Formatter'
+import { removeMinecraftColorCoding } from '../../../../../utils/Formatter'
 import { FlipTracking } from '../../../../../components/FlipTracking/FlipTracking'
 import Search from '../../../../../components/Search/Search'
-import { getHeadMetadata, getCanonicalUrl } from '../../../../../utils/SSRUtils'
-import { getEmbedDescription } from '../page'
+import { getHeadMetadata, getCanonicalUrl, applyPlayerRobots } from '../../../../../utils/SSRUtils'
+import { getFlipEmbedDescription, getFlipListEmbedDescription, getPlayerEmbedOptions, getPlayerHeadRenderUrl } from '../../../../../utils/EmbedUtils'
 import { Container } from 'react-bootstrap'
+import { DiscordEmbedLink } from '../../../../../components/DiscordEmbed/DiscordEmbedLink'
+import { getTargetFlipData as getFlipData } from '../flipData'
 
 export default async function Page(props) {
     const params = await props.params
-    let flipData = await getFlipData(params.uuid, params.flipUid)
+    const flipData = await getFlipData(params.uuid, params.flipUid)
 
-    let flipTrackingResponse = parseFlipTrackingResponse(flipData.flipTrackingResponse)
-    let player = parsePlayer(flipData.player)
-    let targetFlip = flipData.targetFlip ? parseFlipTrackingFlip(flipData.targetFlip) : null
+    const flipTrackingResponse = parseFlipTrackingResponse(flipData.flipTrackingResponse)
+    const player = parsePlayer(flipData.player)
+    const targetFlip = flipData.targetFlip ? parseFlipTrackingFlip(flipData.targetFlip) : null
 
     return (
         <>
+            <DiscordEmbedLink segments={['player', params.uuid, 'flips', params.flipUid]} />
             <Container>
                 <Search
                     type="player"
@@ -46,10 +47,10 @@ export default async function Page(props) {
                 />
                 <Suspense>
                     <FlipTracking
-                        totalProfit={flipTrackingResponse.totalProfit}
-                        trackedFlips={flipTrackingResponse.flips}
+                        initialData={flipTrackingResponse}
                         highlightedFlipUid={targetFlip?.uId.toString(16)}
                         playerUUID={params.uuid}
+                        renderedAt={Date.now()}
                     />
                 </Suspense>
             </Container>
@@ -57,52 +58,36 @@ export default async function Page(props) {
     )
 }
 
-async function getFlipData(uuid: string, flipUid: string) {
-    let api = initAPI(true)
-    let apiResponses = await Promise.all([api.getPlayerName(uuid), api.getTrackedFlipsForPlayer(uuid)].map(p => p.catch(e => null)))
-
-    return {
-        player: {
-            uuid: uuid,
-            name: apiResponses[0]
-        },
-        flipTrackingResponse: apiResponses[1],
-        targetFlip: (apiResponses[1] as FlipTrackingResponse)?.flips?.find(f => f.uId.toString(16) === flipUid) || null
-    }
-}
-
 export async function generateMetadata(props) {
     const params = await props.params
-    function getTargetFlipEmbedDescription(targetFlip: FlipTrackingFlip) {
-        return `${targetFlip.profit > 0 ? '📈 Profit' : '📉 Loss'}:  ${numberWithThousandsSeparators(targetFlip.profit)} Coins ${
-            targetFlip.profit > 0 ? `(${numberWithThousandsSeparators(Math.round((targetFlip.profit / targetFlip.pricePaid) * 98))}%)` : ''
-        }
-        💸 Purchase: ${numberWithThousandsSeparators(targetFlip.pricePaid)} Coins
-        💰 Sold: ${numberWithThousandsSeparators(targetFlip.soldFor)} Coins
-        🕑 Sold at ${moment(targetFlip.sellTime).format('MMMM Do YYYY, h:mm:ss a')}
-        ${targetFlip.profit > 0 ? '😀' : '😭'} IGN: ${player.name}`
-    }
-
-    let flipData = await getFlipData(params.uuid, params.flipUid)
-    let player = parsePlayer(flipData.player)
-    let targetFlip = flipData.targetFlip ? parseFlipTrackingFlip(flipData.targetFlip) : null
-    return flipData.targetFlip
-        ? getHeadMetadata(
-              `Tracked flips of ${player.name}`,
-              getTargetFlipEmbedDescription(targetFlip!),
-              targetFlip?.item.iconUrl?.split('?')[0],
-              ['tracker'],
-              `Flip: ${removeMinecraftColorCoding(targetFlip?.item.name)}`,
-              getCanonicalUrl(`/player/${params.uuid}/flips/${params.flipUid}`)
-          )
+    const flipData = await getFlipData(params.uuid, params.flipUid)
+    const player = parsePlayer(flipData.player)
+    const canonicalUrl = getCanonicalUrl(`/player/${params.uuid}/flips/${params.flipUid}`)
+    const metadata = flipData.targetFlip
+        ? getTargetFlipMetadata(parseFlipTrackingFlip(flipData.targetFlip), player, canonicalUrl)
         : getHeadMetadata(
               `Tracked flips of ${player.name}`,
-              getEmbedDescription(parseFlipTrackingResponse(flipData.flipTrackingResponse), player),
-              player.iconUrl?.split('?')[0],
+              getFlipListEmbedDescription(parseFlipTrackingResponse(flipData.flipTrackingResponse), player.name),
+              getPlayerHeadRenderUrl(params.uuid),
               ['tracker'],
-              `Tracked flips of ${player.name}`,
-              getCanonicalUrl(`/player/${params.uuid}/flips/${params.flipUid}`)
+              `${player.name} | Tracked Flips`,
+              canonicalUrl,
+              getPlayerEmbedOptions(player.name)
           )
+    return applyPlayerRobots(metadata, params.uuid)
+}
+
+function getTargetFlipMetadata(targetFlip: FlipTrackingFlip, player: Player, canonicalUrl: string) {
+    const itemName = removeMinecraftColorCoding(targetFlip.item.name)
+    return getHeadMetadata(
+        `Tracked flips of ${player.name}`,
+        getFlipEmbedDescription(targetFlip, player.name),
+        targetFlip.item.iconUrl?.split('?')[0],
+        ['tracker'],
+        `${itemName} flip by ${player.name}`,
+        canonicalUrl,
+        { imageAlt: `${itemName} icon`, type: 'article' }
+    )
 }
 
 export const revalidate = 0

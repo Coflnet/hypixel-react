@@ -1,15 +1,16 @@
 'use client'
 import Image from 'next/image'
 import React, { useCallback, useMemo } from 'react'
+import { Alert } from 'react-bootstrap'
 import api from '../../api/ApiHelper'
 import { convertTagToName, getMinecraftColorCodedElement } from '../../utils/Formatter'
 import NumberElement from '../Number/Number'
-import { useSuspenseQuery } from '@tanstack/react-query'
-import { getApiFlipNpc, getGetApiFlipNpcQueryKey } from '../../api/_generated/skyApi'
+import { useGetApiFlipNpc } from '../../api/_generated/skyApi'
 import { GenericFlipList, SortOption } from '../GenericFlipList'
 import { ReverseNpcFlip } from '../../api/_generated/skyApi.schemas'
 import Tooltip from '../Tooltip/Tooltip'
 import { NpcFlipDetails } from './NpcFlipDetails/NpcFlipDetails'
+import { getGeneratedApiErrorMessage, hasSuccessfulArrayResponse } from '../../utils/GeneratedApiResponseUtils'
 
 const SORT_OPTIONS: SortOption<ReverseNpcFlip>[] = [
     {
@@ -49,12 +50,10 @@ function formatMargin(margin?: number | null): string {
 }
 
 export function NpcFlips() {
-    const { data: { data: flips } = { data: [] } } = useSuspenseQuery({
-        queryKey: [getGetApiFlipNpcQueryKey()],
-        queryFn: () => getApiFlipNpc()
-    })
-
-    const normalizedFlips = useMemo(() => (flips ? flips : []), [flips])
+    const query = useGetApiFlipNpc()
+    const response = query.data
+    const normalizedFlips = useMemo(() => (hasSuccessfulArrayResponse<ReverseNpcFlip>(response) ? response.data : []), [response])
+    const errorMessage = getGeneratedApiErrorMessage(response, query.error, 'Unable to load NPC flips right now')
 
     const getTotalCost = useCallback((flip: ReverseNpcFlip): number => {
         if (!flip.costs || flip.costs.length === 0) {
@@ -125,29 +124,6 @@ export function NpcFlips() {
         return nameMatch && profitMatch
     }
 
-    function censoredItemGenerator(flip: ReverseNpcFlip): ReverseNpcFlip {
-        return {
-            ...flip,
-            itemId: 'BARRIER',
-            itemName: '§6You cheated the blur ☺',
-            npcName: 'Hidden NPC',
-            npcBuyPrice: 42,
-            sellPrice: 69,
-            profit: 27,
-            profitMargin: 64.3,
-            costs: [
-                {
-                    itemName: 'Coins',
-                    itemTag: 'SKYBLOCK_COIN',
-                    price: 42,
-                    amount: 1
-                }
-            ],
-            volume: 123123,
-            lastUpdated: new Date().toISOString()
-        }
-    }
-
     // Wrapper function for rendering with tooltip/modal
     function customItemWrapper(flip: ReverseNpcFlip, blur: boolean, key: string, content: React.ReactNode, flipCardClass: string) {
         if (blur) {
@@ -205,7 +181,7 @@ export function NpcFlips() {
                     The displayed purchase cost is the sum of coins + item purchase cost required to get an item from the NPC.
                     <br />
                     For example <b>Wither Goggles</b> purchase cost is <b>5m</b> Skyblock Coins combined with the cost of <b>Shadow Goggles</b> both of which
-                    you hand to the <a href="https://wiki.hypixel.net/Ophelia">Ophelia NPC</a>
+                    you hand to the <a href="https://hypixelskyblock.minecraft.wiki/w/Ophelia">Ophelia NPC</a>
                 </p>
             </details>
             <details>
@@ -226,18 +202,23 @@ export function NpcFlips() {
                 </p>
             </details>
             <br />
-            <GenericFlipList
-                items={normalizedFlips}
-                sortOptions={SORT_OPTIONS}
-                renderFlipContentAction={renderFlipContent}
-                filterFunction={filterFunction}
-                getItemKeyAction={flip => flip.itemId || ''}
-                censoredItemGenerator={censoredItemGenerator}
-                premiumMessage="The top 3 flips can only be seen with starter premium or better"
-                clickMessage="Click on a flip for further details"
-                showColumns={true}
-                customItemWrapper={customItemWrapper}
-            />
+            {query.isLoading && !response ? (
+                <p>Loading NPC flips…</p>
+            ) : errorMessage ? (
+                <Alert variant="danger">{errorMessage}</Alert>
+            ) : (
+                <GenericFlipList
+                    items={normalizedFlips}
+                    sortOptions={SORT_OPTIONS}
+                    renderFlipContentAction={renderFlipContent}
+                    filterFunction={filterFunction}
+                    getItemKeyAction={flip => flip.itemId || ''}
+                    premiumMessage="The top 3 flips can only be seen with starter premium or better"
+                    clickMessage="Click on a flip for further details"
+                    showColumns={true}
+                    customItemWrapper={customItemWrapper}
+                />
+            )}
         </>
     )
 }

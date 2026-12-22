@@ -9,20 +9,41 @@ import { CancelOutlined, RestartAlt } from '@mui/icons-material'
 import CancelSubscriptionFeedbackDialog from '../CancelSubscriptionFeedbackDialog/CancelSubscriptionFeedbackDialog'
 import { usePutApiPremiumSubscriptionExternalIdReactivate } from '../../../api/_generated/skyApi'
 import { toast } from 'react-toastify'
+import UpgradeSubscription from '../UpgradeSubscription/UpgradeSubscription'
+import ExtendSubscription from '../ExtendSubscription/ExtendSubscription'
+import SwitchSubscriptionTerm from '../SwitchSubscriptionTerm/SwitchSubscriptionTerm'
+import { usePlayApp } from '../../../hooks/usePlayApp'
+import { PLAY_SUBSCRIPTION_MANAGEMENT } from '../../../utils/PlaySubscriptions'
 
 interface Props {
     products: PremiumProduct[]
     subscriptions: PremiumSubscription[]
     labelStyle?: React.CSSProperties
-    onSubscriptionCancel(subscription: PremiumSubscription): void
-    hasLoadingError?: boolean
+    onSubscriptionCancel(subscription: PremiumSubscription): void | Promise<void>
+    hasProductLoadingError?: boolean
+    hasSubscriptionLoadingError?: boolean
+    /** the subscription a reminder mail links to (/account?extend=id): it is scrolled into view */
+    linkedSubscriptionId?: string
+    /** the subscription whose switch to a longer term was left without paying (/account?switch=id): its dialog opens again */
+    linkedSwitchSubscriptionId?: string
+    /** refreshes the subscriptions after one was renewed or switched */
+    onSubscriptionsChanged?(): void | Promise<unknown>
+}
+
+function scrollIntoView(element: HTMLElement | null) {
+    element?.scrollIntoView({ block: 'center' })
+}
+
+/** whether a mail or payment link points at this subscription: it is scrolled into view */
+function isLinked(subscription: PremiumSubscription, props: Props): boolean {
+    return subscription.externalId === props.linkedSubscriptionId || subscription.externalId === props.linkedSwitchSubscriptionId
 }
 
 function PremiumStatus(props: Props) {
-    let [highestPriorityProduct, setHighestPriorityProduct] = useState<PremiumProduct>()
-    let [productsToShow, setProductsToShow] = useState<PremiumProductWithtimeDifference[]>()
-    let [showCancelSubscriptionDialogSubscription, setShowCancelSubscriptionDialogSubscription] = useState<PremiumSubscription>()
-    let [reactivatingExternalId, setReactivatingExternalId] = useState<string | null>(null)
+    const showWebCheckout = !usePlayApp()
+    const [highestPriorityProduct, setHighestPriorityProduct] = useState<PremiumProduct>()
+    const [productsToShow, setProductsToShow] = useState<PremiumProductWithtimeDifference[]>()
+    const [showCancelSubscriptionDialogSubscription, setShowCancelSubscriptionDialogSubscription] = useState<PremiumSubscription>()
 
     // Get Google token for authentication
     const googleToken = typeof window !== 'undefined' 
@@ -41,8 +62,8 @@ function PremiumStatus(props: Props) {
                     if (!response) {
                         toast.error('Resuming failed. Please try again later.')
                     } else {
-                        const status = (response as any).status
-                        const data = (response as any).data
+                        const status: number = response.status
+                        const data: unknown = response.data
 
                         const paypalMessage = 'Updating PayPal subscriptions via API is not currently supporte'
 
@@ -53,7 +74,7 @@ function PremiumStatus(props: Props) {
                             try {
                                 const serialized = JSON.stringify(data)
                                 containsPaypal = serialized.includes(paypalMessage)
-                            } catch (e) {
+                            } catch {
                                 containsPaypal = false
                             }
                         }
@@ -70,16 +91,14 @@ function PremiumStatus(props: Props) {
                             window.location.reload()
                         }
                     }
-                } catch (e) {
+                } catch {
                     toast.error('Failed to reactivate subscription. Please try again.')
                 }
 
-                setReactivatingExternalId(null)
             },
-            onError: (err) => {
+            onError: () => {
                 // Fallback for network/throw errors
                 toast.error('Failed to reactivate subscription. Please try again.')
-                setReactivatingExternalId(null)
             }
         }
     })
@@ -111,13 +130,16 @@ function PremiumStatus(props: Props) {
 
         products = products.filter(product => product.expires > new Date())
         setProductsToShow(products)
-        setHighestPriorityProduct(getHighestPriorityPremiumProduct(props.products))
+        setHighestPriorityProduct(props.products.length > 0 ? getHighestPriorityPremiumProduct(props.products) : undefined)
     }, [props.products])
 
     function getProductListEntry(product: PremiumProductWithtimeDifference) {
         return (
             <>
                 <span>{getPremiumType(product)?.label}</span>
+                {product.canManage === false && (
+                    <span> — Provided by another account. Only the purchaser can change or cancel this slot.</span>
+                )}
                 <Tooltip
                     type="hover"
                     content={
@@ -138,22 +160,23 @@ function PremiumStatus(props: Props) {
         )
     }
 
-    let numberOfEntriesToShow = (productsToShow?.length || 0) + (props.subscriptions?.length || 0)
+    const numberOfEntriesToShow = (productsToShow?.length || 0) + props.subscriptions.length
 
     return (
         <>
             <div>
-                {numberOfEntriesToShow > 1 ? (
+                {props.subscriptions.length > 0 || numberOfEntriesToShow > 1 ? (
                     <div style={{ overflow: 'hidden' }}>
                         <span className={styles.premiumStatusLabel} style={props.labelStyle}>
                             Premium Status:
                         </span>
-                        {props.hasLoadingError === true ? (
-                            'Premium Status could not be loaded'
-                        ) : (
-                            <ul style={{ float: 'left' }}>
-                                {props.subscriptions.map(subscription => (
-                                    <li key={subscription.externalId}>
+                        <ul style={{ float: 'left' }}>
+                            {props.subscriptions.map(subscription => (
+                                <li
+                                    key={subscription.externalId}
+                                    id={`subscription-${subscription.externalId}`}
+                                    ref={isLinked(subscription, props) ? scrollIntoView : undefined}
+                                >
                                         {' '}
                                         <Tooltip
                                             type="hover"
@@ -173,46 +196,66 @@ function PremiumStatus(props: Props) {
                                                 </span>
                                             }
                                         />
-                                        {subscription.endsAt && (
-                                            <Tooltip
-                                                type="hover"
-                                                content={
-                                                    <span style={{ color: 'green' }}>
-                                                        <RestartAlt
-                                                            style={{ cursor: 'pointer', color: 'green', marginLeft: 5 }}
-                                                            onClick={() => {
-                                                                setReactivatingExternalId(subscription.externalId)
-                                                                reactivateMutation.mutate({ externalId: subscription.externalId })
-                                                            }}
-                                                        />
-                                                    </span>
-                                                }
-                                                tooltipContent={<span>Reactivate subscription</span>}
-                                            />
+                                        {subscription.providerSlug === 'googleplay' ? (
+                                            <a href={subscription.manageUrl ?? PLAY_SUBSCRIPTION_MANAGEMENT} target="_blank" rel="noreferrer" className="btn btn-sm btn-outline-primary ms-2">
+                                                Manage in Google Play
+                                            </a>
+                                        ) : (
+                                            <>
+                                                {showWebCheckout && subscription.endsAt && subscription.canResume !== false && (
+                                                    <Tooltip
+                                                        type="hover"
+                                                        content={
+                                                            <span style={{ color: 'green' }}>
+                                                                <RestartAlt
+                                                                    data-testid="reactivate-subscription"
+                                                                    style={{ cursor: 'pointer', color: 'green', marginLeft: 5 }}
+                                                                    onClick={() => {
+                                                                        reactivateMutation.mutate({ externalId: subscription.externalId })
+                                                                    }}
+                                                                />
+                                                            </span>
+                                                        }
+                                                        tooltipContent={<span>Reactivate subscription</span>}
+                                                    />
+                                                )}
+                                                {showWebCheckout && !subscription.endsAt && subscription.canChangePlan !== false && (
+                                                    <UpgradeSubscription subscription={subscription} />
+                                                )}
+                                                {!subscription.endsAt && (
+                                                    <button
+                                                        type="button"
+                                                        className="btn btn-sm btn-outline-danger"
+                                                        style={{ marginLeft: 5 }}
+                                                        onClick={() => setShowCancelSubscriptionDialogSubscription(subscription)}
+                                                    >
+                                                        <CancelOutlined fontSize="small" /> Cancel subscription
+                                                    </button>
+                                                )}
+                                                {showWebCheckout && !subscription.endsAt && (
+                                                    <ExtendSubscription
+                                                        subscription={subscription}
+                                                        linked={subscription.externalId === props.linkedSubscriptionId}
+                                                        onExtended={props.onSubscriptionsChanged ?? (() => undefined)}
+                                                    />
+                                                )}
+                                                {showWebCheckout && (
+                                                    <SwitchSubscriptionTerm
+                                                        subscription={subscription}
+                                                        linked={subscription.externalId === props.linkedSwitchSubscriptionId}
+                                                        onSubscriptionsChanged={props.onSubscriptionsChanged ?? (() => undefined)}
+                                                    />
+                                                )}
+                                            </>
                                         )}
-                                        {!subscription.endsAt && (
-                                            <Tooltip
-                                                type="hover"
-                                                content={
-                                                    <span style={{ color: 'red' }}>
-                                                        <CancelOutlined
-                                                            style={{ cursor: 'pointer', color: 'red', marginLeft: 5 }}
-                                                            onClick={() => {
-                                                                setShowCancelSubscriptionDialogSubscription(subscription)
-                                                            }}
-                                                        />
-                                                    </span>
-                                                }
-                                                tooltipContent={<span>Cancel subscription</span>}
-                                            />
-                                        )}
-                                    </li>
-                                ))}
-                                {productsToShow?.map(product => (
-                                    <li key={product.productSlug}>{getProductListEntry(product)}</li>
-                                ))}
-                            </ul>
-                        )}
+                                </li>
+                            ))}
+                            {productsToShow?.map(product => (
+                                <li key={product.productSlug}>{getProductListEntry(product)}</li>
+                            ))}
+                            {props.hasProductLoadingError ? <li>Premium products could not be loaded</li> : null}
+                            {props.hasSubscriptionLoadingError ? <li>Premium subscriptions could not be loaded</li> : null}
+                        </ul>
                     </div>
                 ) : (
                     <p>
@@ -220,8 +263,10 @@ function PremiumStatus(props: Props) {
                         <span className={styles.premiumStatusLabel} style={props.labelStyle}>
                             Premium Status:
                         </span>
-                        {props.hasLoadingError === true ? (
-                            'Premium Status could not be loaded'
+                        {props.hasSubscriptionLoadingError ? (
+                            'Premium subscriptions could not be loaded'
+                        ) : props.hasProductLoadingError ? (
+                            'Premium products could not be loaded'
                         ) : (
                             <>
                                 {highestPriorityProduct ? getProductListEntry({ ...highestPriorityProduct } as PremiumProductWithtimeDifference) : 'No Premium'}
@@ -232,12 +277,8 @@ function PremiumStatus(props: Props) {
             </div>
             <CancelSubscriptionFeedbackDialog
                 show={!!showCancelSubscriptionDialogSubscription}
-                onCancel={() => {
-                    if (showCancelSubscriptionDialogSubscription) {
-                        props.onSubscriptionCancel(showCancelSubscriptionDialogSubscription)
-                        setShowCancelSubscriptionDialogSubscription(undefined)
-                    }
-                }}
+                subscription={showCancelSubscriptionDialogSubscription}
+                onCancel={() => showCancelSubscriptionDialogSubscription ? props.onSubscriptionCancel(showCancelSubscriptionDialogSubscription) : undefined}
                 onClose={() => {
                     setShowCancelSubscriptionDialogSubscription(undefined)
                 }}

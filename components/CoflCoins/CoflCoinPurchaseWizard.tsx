@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
 import CoflCoinAmountSelection from './CoflCoinAmountSelection'
-import CoflCoinPaymentSelection from './CoflCoinPaymentSelection'
+import CoflCoinPaymentSelection, { PurchaseCodes } from './CoflCoinPaymentSelection'
 
 interface CoflCoinOption {
     amount: number
@@ -18,22 +18,19 @@ interface CoflCoinOption {
 interface Props {
     coflCoins: number
     countryCode?: string
-    onPayPalPay: (productId: string, coflCoins?: number) => void
-    onStripePay: (productId: string, coflCoins?: number) => void
-    onLemonSqueezyPay: (productId: string, coflCoins?: number) => void
+    onPayPalPay: (productId: string, coflCoins?: number, codes?: PurchaseCodes) => void
+    onStripePay: (productId: string, coflCoins?: number, codes?: PurchaseCodes) => void
+    onLemonSqueezyPay: (productId: string, coflCoins?: number, codes?: PurchaseCodes) => void
     onGooglePlayPay: (productId: string, coflCoins?: number) => void
     loadingProductId: string
     isGooglePlayAvailable?: boolean
+    isAndroidApp: boolean
+    playApp: boolean
 }
 
-function CoflCoinPurchaseWizard({ coflCoins, countryCode, onPayPalPay, onStripePay, onLemonSqueezyPay, onGooglePlayPay, loadingProductId, isGooglePlayAvailable }: Props) {
+function CoflCoinPurchaseWizard({ coflCoins, countryCode, onPayPalPay, onStripePay, onLemonSqueezyPay, onGooglePlayPay, loadingProductId, isGooglePlayAvailable, isAndroidApp, playApp }: Props) {
     const [step, setStep] = useState<'amount' | 'payment'>('amount')
     const [selectedOption, setSelectedOption] = useState<CoflCoinOption | null>(null)
-
-    const isAndroidApp = typeof window !== 'undefined' &&
-        (/android/i.test(navigator.userAgent) &&
-            (document.referrer.includes('android-app://com.coflnet.sky') ||
-                window.matchMedia('(display-mode: standalone)').matches))
 
     const handleAmountSelected = (option: CoflCoinOption) => {
         setSelectedOption(option)
@@ -47,7 +44,15 @@ function CoflCoinPurchaseWizard({ coflCoins, countryCode, onPayPalPay, onStripeP
 
     return (
         <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '20px' }}>
-            {step === 'amount' && <CoflCoinAmountSelection coflCoins={coflCoins} onAmountSelected={handleAmountSelected} userCountryCode={countryCode} />}
+            {step === 'amount' && (
+                <CoflCoinAmountSelection
+                    coflCoins={coflCoins}
+                    onAmountSelected={handleAmountSelected}
+                    userCountryCode={countryCode}
+                    isAndroidApp={isAndroidApp}
+                    playApp={playApp}
+                />
+            )}
 
             {step === 'payment' && selectedOption && (
                 <CoflCoinPaymentSelection
@@ -62,6 +67,7 @@ function CoflCoinPurchaseWizard({ coflCoins, countryCode, onPayPalPay, onStripeP
                     loadingProductId={loadingProductId}
                     isGooglePlayAvailable={isGooglePlayAvailable}
                     isAndroidApp={isAndroidApp}
+                    playApp={playApp}
                 />
             )}
         </div>

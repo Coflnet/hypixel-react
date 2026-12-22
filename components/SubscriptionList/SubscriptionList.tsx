@@ -1,4 +1,5 @@
 'use client'
+import { usePlayApp } from '../../hooks/usePlayApp'
 import DeleteIcon from '@mui/icons-material/Delete'
 import UndoIcon from '@mui/icons-material/Undo'
 import Link from 'next/link'
@@ -10,27 +11,34 @@ import { NotificationListener, SubscriptionType } from '../../api/ApiTypes.d'
 import { convertTagToName } from '../../utils/Formatter'
 import { useWasAlreadyLoggedIn } from '../../utils/Hooks'
 import { getLoadingElement } from '../../utils/LoadingUtils'
+import { hasHighEnoughPremium, PREMIUM_RANK } from '../../utils/PremiumTypeUtils'
 import GoogleSignIn from '../GoogleSignIn/GoogleSignIn'
 import ItemFilterPropertiesDisplay from '../ItemFilter/ItemFilterPropertiesDisplay'
 import Number from '../Number/Number'
 import SubscribeButton from '../SubscribeButton/SubscribeButton'
 import styles from './SubscriptionList.module.css'
 import NotificationTargets from '../NotificationTargets/NotificationTargets'
-import { Typeahead } from 'react-bootstrap-typeahead'
-
-import NotificationIcon from '@mui/icons-material/NotificationsOutlined'
+import ChannelChips from './ChannelChips'
+import NewNotifierButton from './NewNotifierButton'
 import WhitelistSubscribeButton from '../SubscribeButton/WhitelistSubscribeButton/WhitelistSubscribeButton'
 
 let mounted = true
 
 function SubscriptionList() {
-    let [listener, setListener] = useState<NotificationListener[]>([])
-    let [subscriptions, setSubscriptions] = useState<NotificationSubscription[]>([])
-    let [isLoggedIn, setIsLoggedIn] = useState(false)
-    let [showDeleteAllSubscriptionDialog, setShowDeleteAllSubscriptionDialog] = useState(false)
-    let [showNotificationTargets, setShowNotificationTargets] = useState(false)
-    let [isLoading, setIsLoading] = useState(false)
-    let wasAlreadyLoggedIn = useWasAlreadyLoggedIn()
+    const [listenerState, setListener] = useState<NotificationListener[]>([])
+    let listener = listenerState
+    const [subscriptionsState, setSubscriptions] = useState<NotificationSubscription[]>([])
+    let subscriptions = subscriptionsState
+    const [allTargets, setAllTargets] = useState<NotificationTarget[]>([])
+    const [isLoggedIn, setIsLoggedIn] = useState(false)
+    const [hasStarterPremium, setHasStarterPremium] = useState(false)
+    const [showDeleteAllSubscriptionDialog, setShowDeleteAllSubscriptionDialog] = useState(false)
+    const [showNotificationTargets, setShowNotificationTargets] = useState(false)
+    /** set when a channel couldn't be deleted, to point the user at the notifiers still using it */
+    const [highlightedTargetId, setHighlightedTargetId] = useState<number | undefined>()
+    const [isLoading, setIsLoading] = useState(false)
+    const wasAlreadyLoggedIn = useWasAlreadyLoggedIn()
+    const playApp = usePlayApp()
 
     useEffect(() => {
         mounted = true
@@ -42,13 +50,13 @@ function SubscriptionList() {
         }
     }, [])
 
-    let subscriptionsToListenerMap = getListenerToTargetsMap()
+    const subscriptionsToListenerMap = getListenerToTargetsMap()
 
     function getListenerToTargetsMap() {
         if (!listener) {
             return {}
         }
-        let map: {
+        const map: {
             [key: number]: NotificationListener | undefined
         } = {}
 
@@ -68,11 +76,11 @@ function SubscriptionList() {
                     return
                 }
 
-                let newListeners = [...listeners]
+                const newListeners = [...listeners]
 
-                let promises: Promise<void>[] = []
+                const promises: Promise<void>[] = []
                 newListeners.forEach((listener, i) => {
-                    let p = getSubscriptionTitle(listener).then(title => {
+                    const p = getSubscriptionTitle(listener).then(title => {
                         newListeners[i].title = title
                     })
                     promises.push(p)
@@ -98,12 +106,29 @@ function SubscriptionList() {
         })
     }
 
+    function loadTargets() {
+        return api.getNotificationTargets().then(targets => {
+            if (!mounted) {
+                return
+            }
+            setAllTargets(targets)
+        })
+    }
+
     function onLogin() {
-        let googleId = sessionStorage.getItem('googleId')
+        const googleId = sessionStorage.getItem('googleId')
         if (googleId) {
             setIsLoggedIn(true)
             setIsLoading(true)
-            Promise.all([loadListener(), loadSubscriptions()]).then(() => {
+            api.refreshLoadPremiumProducts(
+                products => {
+                    setHasStarterPremium(hasHighEnoughPremium(products, PREMIUM_RANK.STARTER))
+                },
+                () => {
+                    setHasStarterPremium(false)
+                }
+            )
+            Promise.all([loadListener(), loadSubscriptions(), loadTargets()]).then(() => {
                 setIsLoading(false)
             })
         }
@@ -175,18 +200,18 @@ function SubscriptionList() {
             return
         }
 
-        let subscriptionToDelete = subscriptions.find(s => s.sourceSubIdRegex === notificationListener.id!.toString())
+        const subscriptionToDelete = subscriptions.find(s => s.sourceSubIdRegex === notificationListener.id!.toString())
 
         Promise.all([
             subscriptionToDelete ? api.deleteNotificationSubscription(subscriptionToDelete) : Promise.resolve(),
             api.unsubscribe(notificationListener)
         ]).then(() => {
-            let newListeners = listener.filter(s => s !== notificationListener)
+            const newListeners = listener.filter(s => s !== notificationListener)
             listener = newListeners
             setListener(newListeners)
 
             if (subscriptionToDelete) {
-                let newSubscriptions = subscriptions.filter(s => s.id !== subscriptionToDelete?.id)
+                const newSubscriptions = subscriptions.filter(s => s.id !== subscriptionToDelete?.id)
                 subscriptions = newSubscriptions
                 setSubscriptions(newSubscriptions)
             }
@@ -209,33 +234,67 @@ function SubscriptionList() {
         })
     }
 
+    /**
+     * The backend keeps a channel alive as long as a notifier delivers to it. Instead of only saying so,
+     * close the channel list and mark the notifiers in the way, so the user can edit them right away.
+     */
+    function onTargetInUse(target: NotificationTarget) {
+        const dependingSubscriptions = subscriptions.filter(s => s.targets.some(t => t.id === target.id))
+        setShowNotificationTargets(false)
+        setHighlightedTargetId(target.id)
+
+        const channelName = target.name || 'This channel'
+        if (dependingSubscriptions.length === 0) {
+            toast.error(`"${channelName}" is still used by a notifier and can't be deleted.`)
+            return
+        }
+        const isSingle = dependingSubscriptions.length === 1
+        toast.error(
+            `"${channelName}" is still used by ${dependingSubscriptions.length} notifier${isSingle ? '' : 's'} (highlighted below). Move ${
+                isSingle ? 'it' : 'them'
+            } to another channel or delete ${isSingle ? 'it' : 'them'}, then delete the channel.`,
+            { autoClose: 15000 }
+        )
+
+        const firstId = dependingSubscriptions[0].id
+        // the list is already rendered, the modal only needs a tick to close before scrolling
+        setTimeout(() => {
+            document.getElementById(`notifier-${firstId}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        }, 100)
+    }
+
     function deleteAll() {
-        api.unsubscribeAll()
+        setShowDeleteAllSubscriptionDialog(false)
+        setIsLoading(true)
+
+        Promise.all([
+            ...subscriptions.map(subscription => api.deleteNotificationSubscription({ ...subscription })),
+            ...listener.map(notificationListener => api.unsubscribe(notificationListener))
+        ])
             .then(() => {
                 setListener([])
                 setSubscriptions([])
                 toast.success('All notifiers were sucessfully removed')
             })
             .catch(() => {
-                toast.error('Could not unsubscribe, please try again in a few minutes')
+                // some might have been deleted, so reload instead of guessing what is left
+                Promise.all([loadListener(), loadSubscriptions()])
             })
-
-        subscriptions.forEach(subscription => {
-            api.deleteNotificationSubscription({ ...subscription })
-        })
-        setShowDeleteAllSubscriptionDialog(false)
+            .finally(() => {
+                setIsLoading(false)
+            })
     }
 
     async function resubscribe(listener: NotificationListener, subscription: NotificationSubscription) {
         setIsLoading(true)
-        await api.subscribe(listener.topicId, listener.types, subscription.targets as any, listener.price, listener.filter)
+        await api.subscribe(listener.topicId, listener.types, subscription.targets, listener.price, listener.filter)
 
         await Promise.all([loadListener(), loadSubscriptions()])
         setIsLoading(false)
     }
 
     function onAfterSubscribeEdit(oldSubscription: NotificationListener) {
-        let subscriptionToDelete = subscriptions.find(s => s.sourceSubIdRegex === oldSubscription.id!.toString())
+        const subscriptionToDelete = subscriptions.find(s => s.sourceSubIdRegex === oldSubscription.id!.toString())
 
         Promise.all([
             subscriptionToDelete ? api.deleteNotificationSubscription(subscriptionToDelete) : Promise.resolve(),
@@ -245,14 +304,14 @@ function SubscriptionList() {
             setSubscriptions([])
 
             setIsLoading(true)
-            Promise.all([loadListener(), loadSubscriptions()]).then(() => {
+            Promise.all([loadListener(), loadSubscriptions(), loadTargets()]).then(() => {
                 setIsLoading(false)
             })
         })
     }
 
     function getSubscriptionTitle(subscription: NotificationListener): Promise<string> {
-        return new Promise((resolve, reject) => {
+        return new Promise(resolve => {
             switch (subscription.type) {
                 case 'whitelist':
                     resolve('Whitelist Notification')
@@ -273,7 +332,7 @@ function SubscriptionList() {
                 case 'auction':
                     api.getAuctionDetails(subscription.topicId)
                         .then(result => {
-                            let auctionDetails = result.parsed
+                            const auctionDetails = result.parsed
                             resolve(auctionDetails.auction.item.name || auctionDetails.auction.item.tag)
                         })
                         .catch(() => {
@@ -313,35 +372,25 @@ function SubscriptionList() {
         }
     }
 
-    let subscriptionsTableBody = subscriptions.map((subscription, i) => {
+    const subscriptionsTableBody = subscriptions.map((subscription, i) => {
         let listener
         if (subscription.id) {
             listener = subscriptionsToListenerMap[subscription.id?.toString()]
         }
+        const usesHighlightedTarget = highlightedTargetId !== undefined && subscription.targets.some(t => t.id === highlightedTargetId)
+        const highlightClass = usesHighlightedTarget ? styles.highlightedNotifier : undefined
+
         // Show a generic entry for subscription without a listener
         if (!listener) {
             return (
-                <ListGroup.Item key={i}>
+                <ListGroup.Item key={i} id={`notifier-${subscription.id}`} className={highlightClass}>
                     <h5>
                         <Badge style={{ marginRight: '5px' }} bg="primary">
                             {i + 1}
                         </Badge>
-                        {subscription.sourceType}
+                        Legacy notifier
                     </h5>
-                    <p>SourceSubIdRegex: {subscription.sourceSubIdRegex}</p>
-                    <div style={{ float: 'right' }}>
-                        <p>Notification Targets: {subscription.targets.length > 0 ? null : 'None'}</p>
-                        {subscriptions.length > 0 ? (
-                            <Typeahead
-                                disabled
-                                id={`notificationTargetsTypeahead-${subscription.id}`}
-                                multiple
-                                labelKey={'name'}
-                                defaultSelected={subscription.targets}
-                                options={subscription.targets ? subscription.targets : []}
-                            />
-                        ) : null}
-                    </div>
+                    <ChannelChips subscription={subscription} allTargets={allTargets} highlightedTargetId={highlightedTargetId} />
                     <div style={{ position: 'absolute', top: '0.75rem', right: '1.25rem', cursor: 'pointer', display: 'flex', alignItems: 'end' }}>
                         <DeleteIcon
                             color="error"
@@ -349,7 +398,7 @@ function SubscriptionList() {
                                 await api.deleteNotificationSubscription(subscription)
                                 toast.success('Subscription deleted')
                                 setIsLoading(true)
-                                await Promise.all([loadListener(), loadSubscriptions()])
+                                await Promise.all([loadListener(), loadSubscriptions(), loadTargets()])
                                 setIsLoading(false)
                             }}
                         />
@@ -361,7 +410,7 @@ function SubscriptionList() {
         // Show normal entry for subscriptions with a listener
         if (listener) {
             return (
-                <ListGroup.Item key={i}>
+                <ListGroup.Item key={i} id={`notifier-${subscription.id}`} className={highlightClass}>
                     <h5>
                         <Badge style={{ marginRight: '5px' }} bg="primary">
                             {i + 1}
@@ -371,19 +420,7 @@ function SubscriptionList() {
                     {getSubTypesAsList(listener.types, listener.price)}
                     {listener.filter ? <hr /> : null}
                     <ItemFilterPropertiesDisplay filter={listener.filter} />
-                    <div style={{ float: 'right' }}>
-                        <p>Notification Targets: {subscription.targets.length > 0 ? null : 'None'}</p>
-                        {subscriptions.length > 0 ? (
-                            <Typeahead
-                                disabled
-                                id={`notificationTargetsTypeahead-${subscription.id}`}
-                                multiple
-                                labelKey={'name'}
-                                defaultSelected={subscription.targets}
-                                options={subscription.targets ? subscription.targets : []}
-                            />
-                        ) : null}
-                    </div>
+                    <ChannelChips subscription={subscription} allTargets={allTargets} highlightedTargetId={highlightedTargetId} />
                     <div style={{ position: 'absolute', top: '0.75rem', right: '1.25rem', cursor: 'pointer', display: 'flex', alignItems: 'end' }}>
                         {listener.type === 'whitelist' ? null : (
                             <SubscribeButton
@@ -395,7 +432,7 @@ function SubscriptionList() {
                                 }}
                                 prefill={{
                                     listener: listener,
-                                    targetNames: subscription.id && subscription.targets.length > 0 ? subscription.targets.map(t => t.name) : []
+                                    targetIds: subscription.id && subscription.targets.length > 0 ? subscription.targets.map(t => t.id) : []
                                 }}
                                 popupTitle="Update Notifier"
                                 popupButtonText="Update"
@@ -413,15 +450,7 @@ function SubscriptionList() {
         }
     })
 
-    function openDialog() {
-        toast.warn('Not on this page, use the search bar to go to what you want to be notified about')
-        const searchBar = document.getElementById('search-bar') as HTMLInputElement | null
-        if (searchBar) {
-            searchBar.focus()
-        }
-    }
-
-    let resetSettingsElement = (
+    const resetSettingsElement = (
         <Modal
             show={showDeleteAllSubscriptionDialog}
             onHide={() => {
@@ -453,7 +482,7 @@ function SubscriptionList() {
         </Modal>
     )
 
-    let notificationTargetsElement = (
+    const notificationTargetsElement = (
         <Modal
             show={showNotificationTargets}
             size="lg"
@@ -462,10 +491,10 @@ function SubscriptionList() {
             }}
         >
             <Modal.Header closeButton>
-                <Modal.Title>Notification Targets</Modal.Title>
+                <Modal.Title>Channels</Modal.Title>
             </Modal.Header>
             <Modal.Body>
-                <NotificationTargets />
+                <NotificationTargets onTargetInUse={onTargetInUse} />
             </Modal.Body>
         </Modal>
     )
@@ -477,20 +506,29 @@ function SubscriptionList() {
                     getLoadingElement()
                 ) : (
                     <>
-                        <div style={{ height: 'auto', display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+                        <div style={{ height: 'auto', display: 'flex', justifyContent: 'flex-end', gap: 10, flexWrap: 'wrap' }}>
+                            <NewNotifierButton
+                                onAfterSubscribe={() => {
+                                    setIsLoading(true)
+                                    Promise.all([loadListener(), loadSubscriptions(), loadTargets()]).then(() => {
+                                        setIsLoading(false)
+                                    })
+                                }}
+                            />
                             <WhitelistSubscribeButton onAfterSubscribe={() => {
                                 setIsLoading(true);
-                                Promise.all([loadListener(), loadSubscriptions()]).then(() => {
+                                Promise.all([loadListener(), loadSubscriptions(), loadTargets()]).then(() => {
                                     setIsLoading(false);
                                 });
                             }} />
                             <Button
-                                variant="primary"
+                                variant="secondary"
                                 onClick={() => {
+                                    setHighlightedTargetId(undefined)
                                     setShowNotificationTargets(true)
                                 }}
                             >
-                                Notification Targets
+                                Channels
                             </Button>
                             <Button
                                 variant="danger"
@@ -515,22 +553,40 @@ function SubscriptionList() {
             {wasAlreadyLoggedIn && !isLoggedIn ? getLoadingElement() : ''}
             {!wasAlreadyLoggedIn && !isLoggedIn ? <p>To use subscriptions, please login with Google:</p> : ''}
             <GoogleSignIn onAfterLogin={onLogin} onLoginFail={onLoginFail} />
+            {!playApp && subscriptions.length >= 3 && !hasStarterPremium ? (
+                <div className="alert alert-info d-flex align-items-center justify-content-between flex-wrap gap-3" style={{ marginTop: '20px' }}>
+                    <span>
+                        <strong>Want more notifiers?</strong> You have reached the free limit of 3. Unlock more notifiers with{' '}
+                        <strong>Starter Premium</strong>, from <strong>€16.69 for the first 52 weeks</strong> (plus VAT).
+                    </span>
+                    <Link href="/premium" className="btn btn-primary" style={{ flexShrink: 0 }}>
+                        Upgrade Now
+                    </Link>
+                </div>
+            ) : null}
+
             {resetSettingsElement}
             {notificationTargetsElement}
 
             <div>
                 <h3>What are Notifiers?</h3>
                 <p>
-                    Notifiers allow you to subscribe to events happening on skyblock. Most common used are price drops or jumps, auctions expiring or being sold
-                    and new rare items being listed on ah
+                    Notifiers alert you about events on Skyblock — the most common are price drops or jumps, auctions expiring or being sold, and new rare items
+                    being listed on the auction house.
                 </p>
                 <p>
-                    To subscribe to something click the{' '}
-                    <Button style={{ width: 'max-content' }} onClick={openDialog}>
-                        <NotificationIcon />
-                        Notify
-                    </Button>{' '}
-                    Button on a page you want to be notified about
+                    Use <b>New notifier</b> above to search for an item or player, or press the <b>Notify</b> button on any item, player or auction page. Choose{' '}
+                    <b>where</b> you want to be notified — in-game, on this device, or a Discord server — under <b>Channels</b>.
+                </p>
+                <p>
+                    A <b>whitelist notifier</b> is not tied to a single item: it watches every new auction against the whitelist of your{' '}
+                    <Link href="/flipper">auction flipper</Link>. If you put a filter for exotic colored armor on your whitelist, for example, you get a
+                    notification as soon as any exotic piece is listed — no matter which item it is. Set the filters up on the flipper page, then create the
+                    notifier here with <b>Create Whitelist Notifier</b>.
+                </p>
+                <p>
+                    A channel can be shared by several notifiers, so it can only be deleted once no notifier uses it anymore. If a deletion is refused, the
+                    notifiers still using that channel are highlighted in the list above — edit them to another channel (or delete them) and try again.
                 </p>
             </div>
         </div>

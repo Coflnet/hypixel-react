@@ -1,6 +1,8 @@
 import { MetadataRoute } from 'next'
 import { SITEMAP_CONFIG, getFullUrl } from '../utils/sitemap-config'
 import { generateGuideSitemapEntries, generateWikiSitemapEntries } from '../utils/sitemap-discovery'
+import { getPublicTasks } from '../api/publicTaskApi'
+import { getMayorElectionHistory } from '../api/MayorElectionApi'
 
 interface Item {
     tag: string;
@@ -22,6 +24,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     
     sitemapEntries.push(...staticPages)
 
+    // Add the root updates archive page
+    sitemapEntries.push({
+        url: getFullUrl('/updates'),
+        lastModified: today,
+        changeFrequency: 'weekly' as const,
+        priority: 0.6,
+    })
+
     // Add dynamically discovered guide pages
     try {
         const guideEntries = await generateGuideSitemapEntries('monthly', 0.7)
@@ -30,7 +40,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
             lastModified: entry.lastModified,
             changeFrequency: entry.changeFrequency,
             priority: entry.priority
-        }))
+        })).filter(guide => !staticPages.some(page => page.url === guide.url))
         sitemapEntries.push(...guidePages)
         console.log(`Added ${guidePages.length} dynamically discovered guide pages to sitemap`)
     } catch (error) {
@@ -60,6 +70,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     } catch (error) {
         console.error('Error adding updates archive pages to sitemap:', error)
     }
+    // Add money-making task detail pages; getPublicTasks never throws and yields null when the API is down
+    try {
+        const taskEntries = await generateTaskSitemapEntries()
+        sitemapEntries.push(...taskEntries)
+        console.log(`Added ${taskEntries.length} task pages to sitemap`)
+    } catch (error) {
+        console.error('Error adding task pages to sitemap:', error)
+    }
+
+    const elections = await getMayorElectionHistory()
+    for (const election of elections ?? []) {
+        sitemapEntries.push({
+            url: getFullUrl(`/mayor/${election.electionYear}`),
+            changeFrequency: 'monthly',
+            priority: 0.5
+        })
+    }
+
     // Add auction items (limited for sitemap size)
     try {
         const auctionItems = await generateItemSitemap('auction')
@@ -114,6 +142,21 @@ async function generateItemSitemap(type: 'auction' | 'bazaar'): Promise<Metadata
         console.error(`Error generating ${type} sitemap:`, error)
         return []
     }
+}
+
+async function generateTaskSitemapEntries(): Promise<MetadataRoute.Sitemap> {
+    // seasonal tasks are left out of the list while their event isn't running, their pages stay indexable
+    const tasks = await getPublicTasks({ includeUnavailable: true })
+    if (!tasks) {
+        return []
+    }
+    const today = new Date()
+    return tasks.map(task => ({
+        url: getFullUrl(`/tasks/${encodeURIComponent(task.slug)}`),
+        lastModified: today,
+        changeFrequency: 'daily' as const,
+        priority: 0.6
+    }))
 }
 
 // Helper function to check if item is bazaar item

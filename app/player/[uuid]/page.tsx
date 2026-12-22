@@ -1,72 +1,61 @@
-import { initAPI } from '../../../api/ApiHelper'
-import { getHeadMetadata, getCanonicalUrl } from '../../../utils/SSRUtils'
-import { notFound } from 'next/navigation'
+import { getHeadMetadata, getCanonicalUrl, applyPlayerRobots } from '../../../utils/SSRUtils'
+import { unstable_rethrow } from 'next/navigation'
 import PlayerDetails from '../../../components/PlayerDetails/PlayerDetails'
 import { parseAuction, parsePlayer } from '../../../utils/Parser/APIResponseParser'
 import { Container } from 'react-bootstrap'
 import { BottomBanner } from '../../../components/BottomBanner/BottomBanner'
+import { Metadata } from 'next'
+import { getPlayerEmbedDescription, getPlayerEmbedOptions, getPlayerHeadRenderUrl } from '../../../utils/EmbedUtils'
+import { DiscordEmbedLink } from '../../../components/DiscordEmbed/DiscordEmbedLink'
+import { getPlayerInfo } from './playerData'
 
 export default async function Page(props) {
     const params = await props.params
-    let playerInfo = await getPlayerInfo(params.uuid)
+    const playerInfo = await getPlayerInfo(params.uuid)
+    const auctions = playerInfo.auctions.map(parseAuction)
+    const renderedAt = Date.now()
     return (
         <>
+            <DiscordEmbedLink segments={['player', params.uuid]} />
             <Container>
-                <PlayerDetails player={parsePlayer(playerInfo.player)} auctions={playerInfo.auctions.map(parseAuction)} />
+                {/* without server data the list loads the auctions itself instead of claiming there are none */}
+                <PlayerDetails
+                    player={parsePlayer(playerInfo.player)}
+                    auctions={playerInfo.auctionsLoadError ? undefined : auctions}
+                    renderedAt={renderedAt}
+                />
             </Container>
             <BottomBanner />
         </>
     )
 }
 
-async function getPlayerInfo(uuid) {
-    let api = initAPI(true)
-    let playerName = ''
-    try {
-        playerName = await api.getPlayerName(uuid)
-    } catch {
-        notFound()
-    }
-    let auctions: any[] = []
-    try {
-        auctions = await api.getAuctions(uuid, 0)
-    } catch (e) {
-        console.error(`Error loading player auctions for player ${uuid}. ${JSON.stringify(e)}`)
-    }
+export async function generateMetadata(props): Promise<Metadata> {
+    const params = await props.params
+    const playerInfo = await getPlayerInfoForMetadata(params.uuid)
+    const name = playerInfo?.player.name || params.uuid
+    const metadata = getHeadMetadata(
+        `${name} Auctions and Bids | Hypixel SkyBlock AH history tracker`,
+        getPlayerEmbedDescription(name, playerInfo?.auctions.map(parseAuction), Date.now()),
+        getPlayerHeadRenderUrl(params.uuid),
+        [name],
+        `${name} | SkyBlock Auctions`,
+        getCanonicalUrl(`/player/${params.uuid}`),
+        getPlayerEmbedOptions(name)
+    )
 
-    return {
-        auctions: (auctions as any[]) || [],
-        player: {
-            uuid: uuid,
-            name: playerName
-        }
-    }
+    return applyPlayerRobots(metadata, params.uuid)
 }
 
-export async function generateMetadata(props) {
-    const params = await props.params
-    let api = initAPI(true)
-    let player = {
-        name: '',
-        iconUrl: ''
-    } as any
+async function getPlayerInfoForMetadata(uuid: string) {
     try {
-        let name = await api.getPlayerName(params.uuid)
-        player = parsePlayer({
-            uuid: params.uuid,
-            name
-        })
+        return await getPlayerInfo(uuid)
     } catch (e) {
-        console.error(`Error fetching player name ${params.uuid}. ${JSON.stringify(e)}`)
+        // a 404 must still reach Next, any other failure falls back to the generic embed
+        unstable_rethrow(e)
+        console.error(`Error loading player info for metadata ${uuid}. ${JSON.stringify(e)}`)
+        return null
     }
-    return getHeadMetadata(
-        `${player?.name} Auctions and Bids | Hypixel SkyBlock AH history tracker`,
-        `Auctions and bids for ${player?.name} in Hypixel Skyblock.`,
-        player?.iconUrl?.split('?')[0],
-        [player?.name || ''],
-        `${player?.name} Auctions and Bids | Hypixel SkyBlock AH history tracker`,
-        getCanonicalUrl(`/player/${params.uuid}`)
-    )
 }
 
 export const revalidate = 0

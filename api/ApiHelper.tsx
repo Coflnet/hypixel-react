@@ -1,12 +1,18 @@
 import { toast } from 'react-toastify'
+import { postFallbackModAuth } from './modAuthFallback'
+import * as notificationApi from './NotificationApi'
+import { getGoogleToken } from './NotificationApi'
 import { v4 as generateUUID } from 'uuid'
 import { atobUnicode } from '../utils/Base64Utils'
 import cacheUtils from '../utils/CacheUtils'
+import { getClientErrorLog, recordClientError } from '../utils/ClientErrorUtils'
+import { errorJsonReplacer, serializeError } from '../utils/ErrorDiagnostics'
 import { getFlipCustomizeSettings } from '../utils/FlipUtils'
-import { enchantmentAndReforgeCompare } from '../utils/Formatter'
+import { enchantmentAndReforgeCompare, toVariantItemTag } from '../utils/Formatter'
+import { filterBazaarPriceOutliers } from '../utils/BazaarPriceFilter'
+import { parseHttpDate } from '../utils/BazaarSnapshotPolling'
 import {
     parseAccountInfo,
-    parseArchivedAuctions,
     parseAuction,
     parseAuctionDetails,
     parseBazaarPrice,
@@ -27,7 +33,6 @@ import {
     parseMayorData,
     parseMinecraftConnectionInfo,
     parseOwnerHistory,
-    parsePaymentResponse,
     parsePlayer,
     parsePopularSearch,
     parsePremiumProducts,
@@ -35,10 +40,13 @@ import {
     parsePrivacySettings,
     parseProfitableCrafts,
     parseRecentAuction,
+    parseActiveAuctionPreview,
+    parseDate,
+    parseActiveAuctionQueryResult,
+    parseResolvedActiveQuery,
     parseRefInfo,
     parseSearchResultItem,
     parseSkyblockProfile,
-    parseSubscription,
     parseTradeObject,
     parseTransaction
 } from '../utils/Parser/APIResponseParser'
@@ -58,14 +66,175 @@ import {
 import { isClientSideRendering } from '../utils/SSRUtils'
 import { HttpApi, RequestType, SubscriptionType, CUSTOM_EVENTS, NotificationListener } from './ApiTypes.d'
 import { initHttpHelper } from './HttpHelper'
-import { websocketHelper } from './WebsocketHelper'
+import { USER_CHANGED_SLUG, websocketHelper } from './WebsocketHelper'
 import { canUseClipBoard, writeToClipboard } from '../utils/ClipboardUtils'
 import properties from '../properties'
 import { getCurrentCoflCoins } from '../utils/CoflCoinsUtils'
+import { parseFlipUpdateTime } from '../utils/FlipUpdateTimeUtils'
+import { createDeferredAction } from '../utils/DeferredAction'
+import { getGeneratedApiMessage, isRateLimitError, unwrapGeneratedApiArrayResponse, unwrapGeneratedApiPlayerNameResponse } from '../utils/GeneratedApiResponseUtils'
+import {
+    getApiSearchSearchVal,
+    getApiItemItemTagDetails,
+    getApiItemPriceItemTagHistoryDay,
+    getApiItemPriceItemTagHistoryWeek,
+    getApiItemPriceItemTagHistoryMonth,
+    getApiItemPriceItemTagHistoryYear,
+    getApiBazaarItemTagHistoryHour,
+    getApiBazaarItemTagHistoryDay,
+    getApiBazaarItemTagHistoryWeek,
+    getApiBazaarItemTagHistory,
+    getApiPlayerPlayerUuidAuctions,
+    getApiPlayerPlayerUuidBids,
+    getApiAuctionAuctionUuid,
+    getApiPlayerPlayerUuidName,
+    postApiPlayerNames,
+    getApiAuctionsTagItemTagRecentOverview,
+    getApiFilterOptions,
+    postApiServicePurchase,
+    getApiReferralInfo,
+    postApiReferralReferredBy,
+    getApiAuctionsTagItemTagActiveOverview,
+    getApiItemSearchSearchVal,
+    postApiModAuth,
+    getApiSearchPlayerPlayerName,
+    getApiAuctionsSupplyLow,
+    getApiFlipUpdateWhen,
+    getApiCraftProfit,
+    postApiPlayerPlayerUuidName,
+    getApiCraftRecipeItemTag,
+    getApiItemPriceItemTagBin,
+    getApiItemsBazaarTags,
+    getApiItemPriceItemTag,
+    getApiKatProfit,
+    getApiFlipStatsPlayerPlayerUuid,
+    getApiBazaarItemTagSnapshot,
+    getApiUserPrivacy,
+    getApiUserTerms,
+    postApiUserPrivacy,
+    postApiUserTerms,
+    postApiPremiumUserOwns,
+    postApiItemsNames,
+    postApiFilter,
+    getApiMinionsBest,
+    getApiItemItemTagSimilar,
+    getApiAuctionsUidUidSold,
+    getApiMayor,
+    getApiPremiumTransactions,
+    getApiInventory,
+    postApiTrades,
+    deleteApiTradesId,
+    getApiLinkvertise,
+    getApiPremiumSubscription,
+    deleteApiPremiumSubscriptionExternalId,
+    getApiCraftItemTagInstructions
+} from './_generated/skyApi'
+
+/*
+ * ApiHelper.tsx is being migrated off hand-rolled HTTP requests onto the generated
+ * (orval) sky.coflnet.com client in api/_generated/skyApi.ts. Three groups of calls
+ * intentionally remain hand-rolled here and are NOT candidates for that migration:
+ *
+ * 1. Websocket command-channel calls (via `websocketHelper.sendRequest`/`.subscribe`) -
+ *    live subscriptions, push updates and request/response pairs that only exist on the
+ *    persistent websocket connection (e.g. subscribeFlips, getAccountInfo, setFlipSetting,
+ *    loadConfig/updateConfig). There is no REST equivalent.
+ * 2. The deprecated HTTP fallback for that same command channel (`httpApi.sendRequest` /
+ *    `httpApi.sendLimitedCacheRequest`, see HttpHelper.tsx). It POSTs a base64-encoded
+ *    command payload to `${commandEndpoint}/command/...` so server-side rendering (which
+ *    can't hold a websocket open) can still ask for the same data the websocket protocol
+ *    provides (e.g. getEnchantments, getVersion, getPreloadFlips, getFlipBasedAuctions,
+ *    getNewPlayers, getNewItems, getPopularSearches, getEndedAuctions, getNewAuctions,
+ *    flipFilters). These routes aren't documented in SkyApi's OpenAPI/swagger spec, so the
+ *    generated client has no matching function - only the real REST endpoints under
+ *    `${apiEndpoint}` (via `httpApi.sendApiRequest`) show up there.
+ * 3. sendFeedback (feedback.coflnet.com) - a real call to a different service.
+ *    checkRat goes through SkyApi's own `/mod/ratcheck/{hash}` (same-origin, via
+ *    `httpApi.sendApiRequest` + `customRequestURL`, like getItemPrices'/getBazaarPrices' fallback
+ *    branches below) because isthisarat.com can't be called cross-origin from the browser. Not yet
+ *    in the generated client - move it over once `npm run generate_api` picks up the route.
+ *
+ * A couple of `sendApiRequest`-based methods also stay hand-rolled for now because SkyApi's
+ * generated client doesn't (yet) cover them: deleteAccount (`DELETE /user/me` isn't in the
+ * current swagger/generated client) and getPlayerProfiles (`GET /profile/{uuid}` isn't
+ * generated either). getTradeOffers also stays: the generated `getApiTrades` sends the
+ * filter as a request body on a GET, which browsers reject outright.
+ *
+ * Auth: everything migrated below reads the Google token via `getGoogleToken()` (also used
+ * by NotificationApi.tsx, which is fully migrated already) and attaches it through the
+ * shared `googleTokenHeaders`/`requireGoogleToken` helpers just below, instead of each
+ * method rebuilding `{ GoogleToken: ... }` by hand.
+ */
 
 function getApiEndpoint() {
     return isClientSideRendering() ? getProperty('apiEndpoint') : process.env.API_ENDPOINT || getProperty('apiEndpoint')
 }
+
+/**
+ * Central place that builds the `RequestInit` used to authenticate calls made through the
+ * generated SkyApi client. Keeps token-header construction in one spot instead of every
+ * migrated method re-building `{ headers: { GoogleToken: ... } }` by hand.
+ */
+function googleTokenHeaders(token: string, extraHeaders?: Record<string, string>): RequestInit {
+    return {
+        headers: {
+            GoogleToken: token,
+            ...extraHeaders
+        }
+    }
+}
+
+/**
+ * Reads the Google token and shows the same "you need to be logged in" toast the
+ * hand-rolled methods used to show inline, returning null if there is none so callers can
+ * reject their promise. Centralizes the sessionStorage/localStorage lookup (via
+ * NotificationApi's `getGoogleToken`) for every auth-requiring generated-client call.
+ */
+function requireGoogleToken(actionDescription: string): string | null {
+    let token = getGoogleToken()
+    if (!token) {
+        toast.error(`You need to be logged in to ${actionDescription}.`)
+        return null
+    }
+    return token
+}
+
+const AUTH_RESPONSE_CACHE_TTL_MS = 5 * 60 * 1000
+
+function authenticatedCacheKey(type: string, token: string) {
+    try {
+        const encodedClaims = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+        const claims = JSON.parse(atobUnicode(encodedClaims.padEnd(Math.ceil(encodedClaims.length / 4) * 4, '=')))
+        const user = String(claims.sub ?? claims.email ?? '').toLowerCase()
+        return user ? `skycoflApiCache:${type}:${encodeURIComponent(user)}` : undefined
+    } catch {
+        return undefined
+    }
+}
+
+function getAuthenticatedCache<T>(key?: string, persistent = false): T | undefined {
+    if (!key || !isClientSideRendering()) return undefined
+    try {
+        const storage = persistent ? localStorage : sessionStorage
+        const entry = JSON.parse(storage.getItem(key) ?? '') as { expiresAt: number; value: T }
+        if (entry.expiresAt > Date.now()) return entry.value
+        storage.removeItem(key)
+    } catch {}
+    return undefined
+}
+
+function setAuthenticatedCache<T>(key: string | undefined, value: T, persistent = false) {
+    if (!key || !isClientSideRendering()) return
+    try {
+        const storage = persistent ? localStorage : sessionStorage
+        const ttl = persistent ? 60 * 60 * 1000 : AUTH_RESPONSE_CACHE_TTL_MS
+        storage.setItem(key, JSON.stringify({ expiresAt: Date.now() + ttl, value }))
+    } catch {}
+}
+
+// the backend unsubscribe of live updates is only sent when no new live subscription follows in the same task (see
+// createDeferredAction); module level so every API instance shares it
+const backendUnsubscribeUpdates = createDeferredAction(() => websocketHelper.sendWithoutReply(RequestType.UNSUBSCRIBE_UPDATES, ''))
 
 export function initAPI(returnSSRResponse: boolean = false): API {
     let httpApi: HttpApi
@@ -83,55 +252,68 @@ export function initAPI(returnSSRResponse: boolean = false): API {
         }
     }, 20000)
 
+    const termsStatusRequests = new Map<string, Promise<TermsStatus>>()
+    const premiumProductsRequests = new Map<string, Promise<any>>()
+
+    // RatChecker already shows a per-file "scanner unavailable"/"rate limited" message inline with a link to
+    // isthisarat.com, and the player auction/bid lists show a rate limit inline with its cooldown - the generic
+    // toast would just duplicate that on top of it. The flipper shows "..." for an unknown update countdown, a
+    // failure there leaves the flips working and is no reason for an error toast.
+    let showsErrorInline = (requestType: RequestType, error: any): boolean => {
+        if (requestType === RequestType.CHECK_FOR_RAT || requestType === RequestType.ARCHIVED_AUCTIONS || requestType === RequestType.FLIP_UPDATE_TIME) {
+            return true
+        }
+        const isPlayerList = requestType === RequestType.PLAYER_AUCTION || requestType === RequestType.PLAYER_BIDS
+        return isPlayerList && isRateLimitError(error)
+    }
+
     let apiErrorHandler = (requestType: RequestType, error: any, requestData: any = null) => {
         if (!error || !error.message) {
             return
         }
         if (isClientSideRendering()) {
-            toast.error(error.message, {
-                onClick: () => {
-                    if (error.traceId && canUseClipBoard()) {
-                        writeToClipboard(error.traceId)
-                        toast.success(
-                            <span>
-                                Copied the error trace to the clipboard. Please use this to ask for help on our{' '}
-                                <a target="_blank" rel="noreferrer" href="https://discord.gg/wvKXfTgCfb">
-                                    Discord
-                                </a>
-                                .
-                            </span>
-                        )
+            recordClientError(error, 'api', { requestType })
+            // The error-log entry above (used for feedback diagnostics) is still recorded either way.
+            if (!showsErrorInline(requestType, error)) {
+                toast.error(
+                    <span>
+                        <div>{error.message}</div>
+                        <div style={{ fontSize: '0.85em', marginTop: '4px', opacity: 0.9 }}>
+                            Request-Type: {requestType}
+                        </div>
+                    </span>,
+                    {
+                        onClick: () => {
+                            if (error.traceId && canUseClipBoard()) {
+                                writeToClipboard(error.traceId)
+                                toast.success(
+                                    <span>
+                                        Copied the error trace to the clipboard. Please use this to ask for help on our{' '}
+                                        <a target="_blank" rel="noreferrer" href="https://discord.gg/wvKXfTgCfb">
+                                            Discord
+                                        </a>
+                                        .
+                                    </span>
+                                )
+                            }
+                        }
                     }
-                }
-            })
+                )
+            }
         }
-        console.log('RequestType: ' + requestType)
-        console.log('ErrorMessage: ' + error.message)
-        console.log('RequestData: ')
-        console.log(requestData)
-        console.log('------------------------------\n')
+        console.error(JSON.stringify({ event: 'web.api.error', requestType, error: serializeError(error) }))
     }
 
     let search = (searchText: string): Promise<SearchResultItem[]> => {
-        return new Promise((resolve, reject) => {
-            httpApi.sendApiRequest({
-                type: RequestType.SEARCH,
-                data: searchText,
-                resolve: (items: any) => {
-                    resolve(
-                        !items
-                            ? []
-                            : items.map((item: any) => {
-                                  return parseSearchResultItem(item)
-                              })
-                    )
-                },
-                reject: (error: any) => {
-                    apiErrorHandler(RequestType.SEARCH, error, searchText)
-                    reject(error)
-                }
+        return getApiSearchSearchVal(searchText)
+            .then(response => {
+                let items = response.data as any
+                return !items ? [] : items.map((item: any) => parseSearchResultItem(item))
             })
-        })
+            .catch(error => {
+                apiErrorHandler(RequestType.SEARCH, error, searchText)
+                throw error
+            })
     }
 
     let getItemImageUrl = (item: Item): string => {
@@ -146,187 +328,177 @@ export function initAPI(returnSSRResponse: boolean = false): API {
             }
             return iconURL
         }
-        let r = `https://sky.coflnet.com/static/icon/${item.tag}${type === 'vanilla' ? '/vanilla' : ''}`
+        let r = `https://sky.coflnet.com/static/icon/${toVariantItemTag(item.tag)}${type === 'vanilla' ? '/vanilla' : ''}`
         return r
     }
 
     let getItemDetails = (itemTag: string): Promise<Item> => {
-        return new Promise((resolve, reject) => {
-            httpApi.sendApiRequest({
-                type: RequestType.ITEM_DETAILS,
-                customRequestURL: `${getApiEndpoint()}/item/${itemTag}/details`,
-                data: '',
-                resolve: (item: any) => {
-                    returnSSRResponse ? resolve(item) : resolve(parseItem(item))
-                },
-                reject: (error: any) => {
-                    apiErrorHandler(RequestType.ITEM_DETAILS, error, itemTag)
-                    reject(error)
-                }
+        return getApiItemItemTagDetails(itemTag)
+            .then(response => {
+                let item = response.data as any
+                return returnSSRResponse ? item : parseItem(item)
             })
-        })
+            .catch(error => {
+                apiErrorHandler(RequestType.ITEM_DETAILS, error, itemTag)
+                throw error
+            })
     }
 
     let getItemPrices = (itemTag: string, fetchSpan: DateRange, itemFilter?: ItemFilter): Promise<ItemPrice[]> => {
-        return new Promise((resolve, reject) => {
-            let params = new URLSearchParams()
-            if (itemFilter && Object.keys(itemFilter).length > 0) {
-                params = new URLSearchParams(itemFilter)
+        let handleData = (data: any[]) => {
+            if (returnSSRResponse) {
+                return data
             }
-
-            httpApi.sendApiRequest({
-                type: RequestType.ITEM_PRICES,
-                data: '',
-                customRequestURL: getApiEndpoint() + `/item/price/${itemTag}/history/${fetchSpan}?${params.toString()}`,
-                requestMethod: 'GET',
-                requestHeader: {
-                    'Content-Type': 'application/json'
-                },
-                resolve: (data: any) => {
-                    if (returnSSRResponse) {
-                        resolve(data)
-                        return
-                    }
-                    resolve(data ? data.map(parseItemPrice).sort((a: ItemPrice, b: ItemPrice) => a.time.getTime() - b.time.getTime()) : [])
-                },
-                reject: (error: any) => {
-                    apiErrorHandler(RequestType.ITEM_PRICES, error, {
-                        itemTag,
-                        fetchSpan,
-                        itemFilter
-                    })
-                    reject(error)
-                }
+            return data ? data.map(parseItemPrice).sort((a: ItemPrice, b: ItemPrice) => a.time.getTime() - b.time.getTime()) : []
+        }
+        let handleResponse = (response: { data?: unknown; status?: number }) =>
+            handleData(unwrapGeneratedApiArrayResponse(response, 'The item price service returned an invalid response.'))
+        let handleError = (error: any) => {
+            apiErrorHandler(RequestType.ITEM_PRICES, error, {
+                itemTag,
+                fetchSpan,
+                itemFilter
             })
-        })
+            throw error
+        }
+
+        // The generated params type nests these under `filters`, but its URL builder does not
+        // serialize nested objects. Keep the filter keys at the top level like the old request.
+        let params = itemFilter && Object.keys(itemFilter).length > 0 ? ({ ...itemFilter } as any) : undefined
+
+        switch (String(fetchSpan)) {
+            case 'day':
+                return getApiItemPriceItemTagHistoryDay(itemTag, params).then(handleResponse).catch(handleError)
+            case 'week':
+                return getApiItemPriceItemTagHistoryWeek(itemTag, params).then(handleResponse).catch(handleError)
+            case 'month':
+                return getApiItemPriceItemTagHistoryMonth(itemTag, params).then(handleResponse).catch(handleError)
+            case 'year':
+                return getApiItemPriceItemTagHistoryYear(itemTag, params).then(handleResponse).catch(handleError)
+            default:
+                // The generated full-history route cannot accept filters, while active/hour
+                // have no generated route. Keep the legacy direct request for these ranges.
+                return new Promise((resolve, reject) => {
+                    let urlParams = new URLSearchParams()
+                    if (itemFilter && Object.keys(itemFilter).length > 0) {
+                        urlParams = new URLSearchParams(itemFilter)
+                    }
+
+                    httpApi.sendApiRequest({
+                        type: RequestType.ITEM_PRICES,
+                        data: '',
+                        customRequestURL: getApiEndpoint() + `/item/price/${itemTag}/history/${fetchSpan}?${urlParams.toString()}`,
+                        requestMethod: 'GET',
+                        requestHeader: {
+                            'Content-Type': 'application/json'
+                        },
+                        resolve: (data: any) => {
+                            resolve(handleData(data))
+                        },
+                        reject: (error: any) => {
+                            try {
+                                handleError(error)
+                            } catch (e) {
+                                reject(e)
+                            }
+                        }
+                    })
+                })
+        }
     }
 
     let getBazaarPrices = (itemTag: string, fetchSpan: DateRange): Promise<BazaarPrice[]> => {
-        return new Promise((resolve, reject) => {
-            httpApi.sendApiRequest({
-                type: RequestType.BAZAAR_PRICES,
-                data: '',
-                customRequestURL: getProperty('apiEndpoint') + `/bazaar/${itemTag}/history/${fetchSpan}`,
-                requestMethod: 'GET',
-                resolve: (data: any) => {
-                    resolve(data ? data.map(parseBazaarPrice).sort((a: BazaarPrice, b: BazaarPrice) => a.timestamp.getTime() - b.timestamp.getTime()) : [])
-                },
-                reject: (error: any) => {
-                    apiErrorHandler(RequestType.BAZAAR_PRICES, error, {
-                        itemTag,
-                        fetchSpan
-                    })
-                    reject(error)
-                }
+        let handleData = (data: any) =>
+            data ? data.map(parseBazaarPrice).sort((a: BazaarPrice, b: BazaarPrice) => a.timestamp.getTime() - b.timestamp.getTime()) : []
+        let handleError = (error: any) => {
+            apiErrorHandler(RequestType.BAZAAR_PRICES, error, {
+                itemTag,
+                fetchSpan
             })
-        })
+            throw error
+        }
+
+        switch (String(fetchSpan)) {
+            case 'hour':
+                return getApiBazaarItemTagHistoryHour(itemTag).then(r => handleData(r.data)).catch(handleError)
+            case 'day':
+                return getApiBazaarItemTagHistoryDay(itemTag).then(r => handleData(r.data)).catch(handleError)
+            case 'week':
+                return getApiBazaarItemTagHistoryWeek(itemTag).then(r => handleData(r.data)).catch(handleError)
+            default:
+                // 'active'/month/year/full aren't served by these fixed-range routes - keep the
+                // direct-fetch path (callers use getBazaarPricesByRange for month/full instead).
+                return new Promise((resolve, reject) => {
+                    httpApi.sendApiRequest({
+                        type: RequestType.BAZAAR_PRICES,
+                        data: '',
+                        customRequestURL: getProperty('apiEndpoint') + `/bazaar/${itemTag}/history/${fetchSpan}`,
+                        requestMethod: 'GET',
+                        resolve: (data: any) => {
+                            resolve(handleData(data))
+                        },
+                        reject: (error: any) => {
+                            try {
+                                handleError(error)
+                            } catch (e) {
+                                reject(e)
+                            }
+                        }
+                    })
+                })
+        }
     }
 
     let getBazaarPricesByRange = (itemTag: string, startDate: Date | string | number, endDate: Date | string | number): Promise<BazaarPrice[]> => {
-        return new Promise((resolve, reject) => {
-            let startDateIso = new Date(startDate).toISOString()
-            let endDateIso = new Date(endDate).toISOString()
+        let startDateIso = new Date(startDate).toISOString()
+        let endDateIso = new Date(endDate).toISOString()
 
-            httpApi.sendApiRequest({
-                type: RequestType.BAZAAR_PRICES,
-                data: '',
-                customRequestURL: getProperty('apiEndpoint') + `/bazaar/${itemTag}/history/?start=${startDateIso}&end=${endDateIso}`,
-                requestMethod: 'GET',
-                resolve: (data: any) => {
-                    data = data.filter(d => d.sell !== undefined && d.buy !== undefined)
-
-                    let buySort = [...data].sort((a, b) => a.buy - b.buy)
-                    let sellSort = [...data].sort((a, b) => a.sell - b.sell)
-
-                    let medianBuy = buySort.length > 0 ? buySort[Math.floor(buySort.length / 2)].buy : 0
-                    let medianSell = sellSort.length > 0 ? sellSort[Math.floor(sellSort.length / 2)].sell : 0
-
-                    let bazaarData: BazaarPrice[] = data
-                        .map(parseBazaarPrice)
-                        .sort((a: BazaarPrice, b: BazaarPrice) => a.timestamp.getTime() - b.timestamp.getTime())
-                    let normalizer = 8
-                    resolve(
-                        bazaarData.filter(
-                            b =>
-                                b.buyData.max < medianBuy * normalizer &&
-                                b.sellData.max < medianSell * normalizer &&
-                                b.buyData.min > medianBuy / normalizer &&
-                                b.sellData.min > medianSell / normalizer
-                        )
-                    )
-                },
-                reject: (error: any) => {
-                    apiErrorHandler(RequestType.BAZAAR_PRICES, error, {
-                        itemTag,
-                        startDateIso,
-                        endDateIso
-                    })
-                    reject(error)
-                }
+        return getApiBazaarItemTagHistory(itemTag, { start: startDateIso, end: endDateIso })
+            .then(response => {
+                let bazaarData: BazaarPrice[] = (response.data as any[])
+                    .map(parseBazaarPrice)
+                    .sort((a: BazaarPrice, b: BazaarPrice) => a.timestamp.getTime() - b.timestamp.getTime())
+                return filterBazaarPriceOutliers(bazaarData)
             })
-        })
+            .catch(error => {
+                apiErrorHandler(RequestType.BAZAAR_PRICES, error, {
+                    itemTag,
+                    startDateIso,
+                    endDateIso
+                })
+                throw error
+            })
     }
 
     let getAuctions = (uuid: string, page: number = 0, itemFilter?: ItemFilter): Promise<Auction[]> => {
-        return new Promise((resolve, reject) => {
-            let params = new URLSearchParams()
-            params.append('page', page.toString())
+        // the generated params type models the filter as a nested `filters` object, but its
+        // (shared) URL builder just flattens every own key of whatever object it's given - so
+        // itemFilter's keys need to live next to `page`, not nested, to match prior behaviour.
+        let params = { page, ...(itemFilter || {}) } as any
 
-            if (itemFilter && Object.keys(itemFilter).length > 0) {
-                Object.keys(itemFilter).forEach(key => {
-                    params.append(key, itemFilter[key])
-                })
-            }
-
-            httpApi.sendApiRequest({
-                type: RequestType.PLAYER_AUCTION,
-                customRequestURL: `${getApiEndpoint()}/player/${uuid}/auctions?${params.toString()}`,
-                data: '',
-                resolve: (auctions: any) => {
-                    returnSSRResponse
-                        ? resolve(auctions)
-                        : resolve(
-                              auctions.map((auction: any) => {
-                                  return parseAuction(auction)
-                              })
-                          )
-                },
-                reject: (error: any) => {
-                    apiErrorHandler(RequestType.PLAYER_AUCTION, error, { uuid, page })
-                    reject(error)
-                }
+        return getApiPlayerPlayerUuidAuctions(uuid, params)
+            .then(response => {
+                let auctions = unwrapGeneratedApiArrayResponse<any>(response, 'The player auctions service returned an invalid response.')
+                return returnSSRResponse ? auctions : auctions.map((auction: any) => parseAuction(auction))
             })
-        })
+            .catch(error => {
+                apiErrorHandler(RequestType.PLAYER_AUCTION, error, { uuid, page })
+                throw error
+            })
     }
 
     let getBids = (uuid: string, page: number = 0, itemFilter?: ItemFilter): Promise<BidForList[]> => {
-        return new Promise((resolve, reject) => {
-            let params = new URLSearchParams()
-            params.append('page', page.toString())
+        let params = { page, ...(itemFilter || {}) } as any
 
-            if (itemFilter && Object.keys(itemFilter).length > 0) {
-                Object.keys(itemFilter).forEach(key => {
-                    params.append(key, itemFilter[key])
-                })
-            }
-
-            httpApi.sendApiRequest({
-                type: RequestType.PLAYER_BIDS,
-                customRequestURL: `${getApiEndpoint()}/player/${uuid}/bids?${params.toString()}`,
-                data: '',
-                resolve: (bids: any) => {
-                    resolve(
-                        bids.map((bid: any) => {
-                            return parseItemBidForList(bid)
-                        })
-                    )
-                },
-                reject: (error: any) => {
-                    apiErrorHandler(RequestType.PLAYER_BIDS, error, { uuid, page })
-                    reject(error)
-                }
+        return getApiPlayerPlayerUuidBids(uuid, params)
+            .then(response => {
+                let bids = unwrapGeneratedApiArrayResponse<any>(response, 'The player bids service returned an invalid response.')
+                return bids.map((bid: any) => parseItemBidForList(bid))
             })
-        })
+            .catch(error => {
+                apiErrorHandler(RequestType.PLAYER_BIDS, error, { uuid, page })
+                throw error
+            })
     }
 
     let getEnchantments = (): Promise<Enchantment[]> => {
@@ -364,50 +536,32 @@ export function initAPI(returnSSRResponse: boolean = false): API {
         websocketHelper.sendRequest({
             type: RequestType.TRACK_SEARCH,
             data: requestData,
-            resolve: () => {},
+            resolve: () => { },
             reject: (error: any) => {
                 apiErrorHandler(RequestType.TRACK_SEARCH, error, requestData)
             }
         })
     }
 
-    let getAuctionDetails = (auctionUUID: string): Promise<{ parsed: AuctionDetails; original: any }> => {
-        return new Promise((resolve, reject) => {
-            httpApi.sendApiRequest({
-                type: RequestType.AUCTION_DETAILS,
-                data: auctionUUID,
-                resolve: auctionDetails => {
-                    if (!auctionDetails) {
-                        reject()
-                        return
-                    }
-                    if (!auctionDetails.auctioneer) {
-                        api.getPlayerName(auctionDetails.auctioneerId)
-                            .then(name => {
-                                auctionDetails.auctioneer = {
-                                    name,
-                                    uuid: auctionDetails.auctioneerId
-                                }
-                            })
-                            .catch(e => {
-                                console.error(`Error fetching playername for ${auctionDetails.auctioneerId}. ${JSON.stringify(e)}`)
-                                auctionDetails.auctioneer = {
-                                    name: '',
-                                    uuid: auctionDetails.auctioneerId
-                                }
-                            })
-                            .finally(() => {
-                                resolve({ parsed: parseAuctionDetails(auctionDetails), original: auctionDetails })
-                            })
-                    } else {
-                        resolve({ parsed: parseAuctionDetails(auctionDetails), original: auctionDetails })
-                    }
-                },
-                reject: (error: any) => {
-                    reject(error)
-                }
-            })
-        })
+    let getAuctionDetails = async (auctionUUID: string): Promise<{ parsed: AuctionDetails; original: any }> => {
+        const response = await getApiAuctionAuctionUuid(auctionUUID)
+        if (response.status < 200 || response.status >= 300) {
+            throw new Error(`Auction lookup failed: HTTP ${response.status}`)
+        }
+        const auctionDetails = response.data as any
+        if (!auctionDetails) {
+            throw new Error('Auction details not found')
+        }
+        if (!auctionDetails.auctioneer) {
+            let name = ''
+            try {
+                name = await api.getPlayerName(auctionDetails.auctioneerId)
+            } catch (e) {
+                console.error(`Error fetching playername for ${auctionDetails.auctioneerId}. ${JSON.stringify(e)}`)
+            }
+            auctionDetails.auctioneer = { name, uuid: auctionDetails.auctioneerId }
+        }
+        return { parsed: parseAuctionDetails(auctionDetails), original: auctionDetails }
     }
 
     let getPlayerName = (uuid: string): Promise<string> => {
@@ -415,24 +569,15 @@ export function initAPI(returnSSRResponse: boolean = false): API {
         if (properties.isTestRunner) {
             return Promise.resolve('TestRunnerUser')
         }
-        return new Promise((resolve, reject) => {
-            if (!uuid) {
-                resolve('')
-                return
-            }
-            httpApi.sendApiRequest({
-                type: RequestType.PLAYER_NAME,
-                customRequestURL: `${getApiEndpoint()}/player/${uuid}/name`,
-                data: '',
-                resolve: name => {
-                    resolve(name)
-                },
-                reject: (error: any) => {
-                    apiErrorHandler(RequestType.PLAYER_NAME, error, uuid)
-                    reject(error)
-                }
+        if (!uuid) {
+            return Promise.resolve('')
+        }
+        return getApiPlayerPlayerUuidName(uuid)
+            .then(response => unwrapGeneratedApiPlayerNameResponse(response, 'Player name lookup failed'))
+            .catch(error => {
+                apiErrorHandler(RequestType.PLAYER_NAME, error, uuid)
+                throw error
             })
-        })
     }
 
     let getPlayerNames = (uuids: string[]): Promise<{ [key: string]: string }> => {
@@ -444,30 +589,15 @@ export function initAPI(returnSSRResponse: boolean = false): API {
             })
             return Promise.resolve(result)
         }
-        return new Promise((resolve, reject) => {
-            httpApi.sendApiRequest(
-                {
-                    type: RequestType.PLAYER_NAMES,
-                    customRequestURL: `${getApiEndpoint()}/player/names`,
-                    requestMethod: 'POST',
-                    requestHeader: {
-                        'Content-Type': 'application/json'
-                    },
-                    data: '',
-                    resolve: names => {
-                        resolve(names)
-                    },
-                    reject: (error: any) => {
-                        apiErrorHandler(RequestType.PLAYER_NAMES, error, '')
-                        reject(error)
-                    }
-                },
-                JSON.stringify(uuids)
-            )
-        })
+        return postApiPlayerNames(uuids)
+            .then(response => response.data as any)
+            .catch(error => {
+                apiErrorHandler(RequestType.PLAYER_NAMES, error, '')
+                throw error
+            })
     }
 
-    let connectionId = null
+    let connectionId: string | null = null
 
     let setConnectionId = (): Promise<void> => {
         return new Promise((resolve, reject) => {
@@ -503,156 +633,16 @@ export function initAPI(returnSSRResponse: boolean = false): API {
         })
     }
 
-    let subscribe = (topic: string, types: SubscriptionType[], targets: NotificationTarget[], price?: number, filter?: ItemFilter): Promise<void> => {
-        return new Promise((resolve, reject) => {
-            let googleId = sessionStorage.getItem('googleId')
-            if (!googleId) {
-                toast.error('You need to be logged in to create a notification listeners')
-                reject()
-                return
-            }
-
-            let typesToSend: SubscriptionType[] = [...types]
-            typesToSend.push(SubscriptionType.NONE)
-
-            if (filter) {
-                filter._hide = undefined
-                filter._sellerName = undefined
-            }
-
-            let requestData = {
-                topicId: topic,
-                price: price || undefined,
-                type: typesToSend.reduce((a, b) => {
-                    let aNum: number = typeof a === 'number' ? (a as number) : parseInt(SubscriptionType[a])
-                    let bNum: number = typeof b === 'number' ? (b as number) : parseInt(SubscriptionType[b])
-                    return aNum + bNum
-                }),
-                filter: filter ? JSON.stringify(filter) : undefined
-            }
-
-            httpApi.sendApiRequest(
-                {
-                    type: RequestType.SUBSCRIBE,
-                    customRequestURL: `${getApiEndpoint()}/notifications/listeners`,
-                    data: '',
-                    requestMethod: 'POST',
-                    requestHeader: {
-                        GoogleToken: googleId,
-                        'Content-Type': 'application/json'
-                    },
-                    resolve: (listener: NotificationListener) => {
-                        createNotificationSubscription({
-                            id: undefined,
-                            sourceSubIdRegex: listener.id?.toString() || '',
-                            sourceType: 'Subscription',
-                            targets: targets.map(t => {
-                                return {
-                                    id: t.id || 0,
-                                    name: t.name || '',
-                                    isDisabled: false,
-                                    priority: 0
-                                }
-                            })
-                        })
-                            .then(() => {
-                                resolve()
-                            })
-                            .catch(e => {
-                                apiErrorHandler(RequestType.SUBSCRIBE, e)
-                                reject(e)
-                            })
-                    },
-                    reject: (error: any) => {
-                        apiErrorHandler(RequestType.SUBSCRIBE, error)
-                        reject(error)
-                    }
-                },
-                JSON.stringify(requestData)
-            )
-        })
+    let subscribe = (topic: string, types: SubscriptionType[], targets: Pick<NotificationTarget, 'id' | 'name' | 'isDisabled'>[], price?: number, filter?: ItemFilter): Promise<void> => {
+        return notificationApi.createNotifier(topic, types, targets, price, filter)
     }
 
     let unsubscribe = (subscription: NotificationListener): Promise<void> => {
-        return new Promise((resolve, reject) => {
-            let googleId = sessionStorage.getItem('googleId')
-            if (!googleId) {
-                toast.error('You need to be logged in to delete notification listeners')
-                reject()
-                return
-            }
-
-            let typesToSend: SubscriptionType[] = [...subscription.types]
-            typesToSend.push(SubscriptionType.NONE)
-
-            let filterToSend = { ...subscription.filter }
-
-            if (subscription.filter) {
-                filterToSend._hide = undefined
-                filterToSend._sellerName = undefined
-            }
-
-            let requestData = {
-                id: subscription.id,
-                topicId: subscription.topicId,
-                price: subscription.price || undefined,
-                type: typesToSend.reduce((a, b) => {
-                    let aNum: number = typeof a === 'number' ? (a as number) : parseInt(SubscriptionType[a])
-                    let bNum: number = typeof b === 'number' ? (b as number) : parseInt(SubscriptionType[b])
-                    return aNum + bNum
-                }),
-                filter: filterToSend ? JSON.stringify(filterToSend) : undefined
-            }
-
-            httpApi.sendApiRequest(
-                {
-                    type: RequestType.UNSUBSCRIBE,
-                    customRequestURL: `${getApiEndpoint()}/notifications/listeners`,
-                    data: '',
-                    requestMethod: 'DELETE',
-                    requestHeader: {
-                        GoogleToken: googleId,
-                        'Content-Type': 'application/json'
-                    },
-                    resolve: () => {
-                        resolve()
-                    },
-                    reject: (error: any) => {
-                        apiErrorHandler(RequestType.UNSUBSCRIBE, error)
-                        reject(error)
-                    }
-                },
-                JSON.stringify(requestData)
-            )
-        })
+        return notificationApi.deleteNotifier(subscription)
     }
 
     let getNotificationListener = (): Promise<NotificationListener[]> => {
-        return new Promise((resolve, reject) => {
-            let googleId = sessionStorage.getItem('googleId')
-            if (!googleId) {
-                toast.error('You need to be logged in to get notification listeners')
-                reject()
-                return
-            }
-
-            httpApi.sendApiRequest({
-                type: RequestType.GET_SUBSCRIPTIONS,
-                customRequestURL: `${getApiEndpoint()}/notifications/listeners`,
-                data: '',
-                requestHeader: {
-                    GoogleToken: googleId,
-                    'Content-Type': 'application/json'
-                },
-                resolve: data => {
-                    resolve(data ? data.map(parseSubscription) : [])
-                },
-                reject: (error: any) => {
-                    apiErrorHandler(RequestType.GET_SUBSCRIPTIONS, error)
-                    reject(error)
-                }
-            })
-        })
+        return notificationApi.getNotificationListeners()
     }
 
     let loginWithToken = (id: string): Promise<string> => {
@@ -664,52 +654,27 @@ export function initAPI(returnSSRResponse: boolean = false): API {
                     resolve(token)
                 },
                 reject: (error: any) => {
-                    apiErrorHandler(RequestType.LOGIN_WITH_TOKEN, error)
+                    // a server error reply for user_changed carries a message; the sign-in flow handles it, so no toast
+                    if (error?.slug !== USER_CHANGED_SLUG) apiErrorHandler(RequestType.LOGIN_WITH_TOKEN, error)
                     reject(error)
                 }
             })
         })
     }
 
-    let setToken = (token: string): Promise<void> => {
-        return new Promise((resolve, reject) => {
-            websocketHelper.sendRequest({
-                type: RequestType.FCM_TOKEN,
-                data: {
-                    name: '',
-                    token: token
-                },
-                resolve: () => {
-                    resolve()
-                },
-                reject: (error: any) => {
-                    apiErrorHandler(RequestType.FCM_TOKEN, error, token)
-                    reject(error)
-                }
-            })
-        })
-    }
 
     let getRecentAuctions = (itemTag: string, itemFilter: ItemFilter): Promise<RecentAuction[]> => {
-        return new Promise((resolve, reject) => {
-            let params = new URLSearchParams()
-            if (itemFilter && Object.keys(itemFilter).length > 0) {
-                params = new URLSearchParams(itemFilter)
-            }
+        let params = (itemFilter && Object.keys(itemFilter).length > 0 ? { ...itemFilter } : undefined) as any
 
-            httpApi.sendApiRequest({
-                type: RequestType.RECENT_AUCTIONS,
-                customRequestURL: getApiEndpoint() + `/auctions/tag/${itemTag}/recent/overview?${params.toString()}`,
-                data: '',
-                resolve: (data: any) => {
-                    resolve(data ? data.map(a => parseRecentAuction(a)) : [])
-                },
-                reject: (error: any) => {
-                    apiErrorHandler(RequestType.RECENT_AUCTIONS, error, itemTag)
-                    reject(error)
-                }
+        return getApiAuctionsTagItemTagRecentOverview(itemTag, params)
+            .then(response => {
+                let data = unwrapGeneratedApiArrayResponse<any>(response, 'The recent auctions service returned an invalid response.')
+                return data.map(a => parseRecentAuction(a))
             })
-        })
+            .catch(error => {
+                apiErrorHandler(RequestType.RECENT_AUCTIONS, error, itemTag)
+                throw error
+            })
     }
 
     let getFlips = (): Promise<FlipAuction[]> => {
@@ -738,6 +703,7 @@ export function initAPI(returnSSRResponse: boolean = false): API {
                 },
                 reject: (error: any) => {
                     apiErrorHandler(RequestType.GET_FLIPS, error, '')
+                    reject(error)
                 }
             })
         })
@@ -755,6 +721,7 @@ export function initAPI(returnSSRResponse: boolean = false): API {
         forceSettingsUpdate: boolean = false
     ) => {
         websocketHelper.removeOldSubscriptionByType(RequestType.SUBSCRIBE_FLIPS)
+        websocketHelper.removeOldSubscriptionByType(RequestType.SUBSCRIBE_FLIPS_ANONYM)
 
         storeUsedTagsInLocalStorage(restrictionList)
 
@@ -837,74 +804,6 @@ export function initAPI(returnSSRResponse: boolean = false): API {
         })
     }
 
-    const debounceSubFlipAnonymFunction = (function () {
-        let timerId
-
-        return (
-            restrictionList: FlipRestriction[],
-            filter: FlipperFilter,
-            flipSettings: FlipCustomizeSettings,
-            flipCallback?: Function,
-            soldCallback?: Function,
-            nextUpdateNotificationCallback?: Function,
-            onSubscribeSuccessCallback?: Function
-        ) => {
-            clearTimeout(timerId)
-            timerId = setTimeout(() => {
-                websocketHelper.removeOldSubscriptionByType(RequestType.SUBSCRIBE_FLIPS)
-
-                let requestData = mapSettingsToApiFormat(filter, flipSettings, restrictionList)
-
-                websocketHelper.subscribe({
-                    type: RequestType.SUBSCRIBE_FLIPS_ANONYM,
-                    data: requestData,
-                    callback: function (response) {
-                        switch (response.type) {
-                            case 'flip':
-                                if (flipCallback) {
-                                    flipCallback(parseFlipAuction(response.data))
-                                }
-                                break
-                            case 'nextUpdate':
-                                if (nextUpdateNotificationCallback) {
-                                    nextUpdateNotificationCallback()
-                                }
-                                break
-                            case 'sold':
-                                if (soldCallback) {
-                                    soldCallback(response.data)
-                                }
-                                break
-                            case 'ok':
-                                if (onSubscribeSuccessCallback) {
-                                    onSubscribeSuccessCallback()
-                                }
-                                break
-                            default:
-                                break
-                        }
-                    },
-                    resubscribe: function (subscription) {
-                        let filter = getSettingsObject<FlipperFilter>(FLIPPER_FILTER_KEY, {})
-                        let restrictions = getSettingsObject<FlipRestriction[]>(RESTRICTIONS_SETTINGS_KEY, [])
-                        subscribeFlipsAnonym(
-                            restrictions,
-                            filter,
-                            getFlipCustomizeSettings(),
-                            flipCallback,
-                            soldCallback,
-                            nextUpdateNotificationCallback,
-                            undefined
-                        )
-                    },
-                    onError: function (message) {
-                        toast.error(message)
-                    }
-                })
-            }, 2000)
-        }
-    })()
-
     let subscribeFlipsAnonym = (
         restrictionList: FlipRestriction[],
         filter: FlipperFilter,
@@ -914,18 +813,62 @@ export function initAPI(returnSSRResponse: boolean = false): API {
         nextUpdateNotificationCallback?: Function,
         onSubscribeSuccessCallback?: Function
     ) => {
-        debounceSubFlipAnonymFunction(
-            restrictionList,
-            filter,
-            flipSettings,
-            flipCallback,
-            soldCallback,
-            nextUpdateNotificationCallback,
-            onSubscribeSuccessCallback
-        )
+        websocketHelper.removeOldSubscriptionByType(RequestType.SUBSCRIBE_FLIPS)
+        websocketHelper.removeOldSubscriptionByType(RequestType.SUBSCRIBE_FLIPS_ANONYM)
+
+        let requestData = mapSettingsToApiFormat(filter, flipSettings, restrictionList)
+
+        websocketHelper.subscribe({
+            type: RequestType.SUBSCRIBE_FLIPS_ANONYM,
+            data: requestData,
+            callback: function (response) {
+                switch (response.type) {
+                    case 'flip':
+                        if (flipCallback) {
+                            flipCallback(parseFlipAuction(response.data))
+                        }
+                        break
+                    case 'nextUpdate':
+                        if (nextUpdateNotificationCallback) {
+                            nextUpdateNotificationCallback()
+                        }
+                        break
+                    case 'sold':
+                        if (soldCallback) {
+                            soldCallback(response.data)
+                        }
+                        break
+                    case 'ok':
+                        if (onSubscribeSuccessCallback) {
+                            onSubscribeSuccessCallback()
+                        }
+                        break
+                    default:
+                        break
+                }
+            },
+            resubscribe: function (subscription) {
+                let filter = getSettingsObject<FlipperFilter>(FLIPPER_FILTER_KEY, {})
+                let restrictions = getSettingsObject<FlipRestriction[]>(RESTRICTIONS_SETTINGS_KEY, [])
+                subscribeFlipsAnonym(
+                    restrictions,
+                    filter,
+                    getFlipCustomizeSettings(),
+                    flipCallback,
+                    soldCallback,
+                    nextUpdateNotificationCallback,
+                    undefined
+                )
+            },
+            onError: function (message) {
+                toast.error(message)
+            }
+        })
     }
 
     let unsubscribeFlips = (): Promise<void> => {
+        websocketHelper.removeOldSubscriptionByType(RequestType.SUBSCRIBE_FLIPS)
+        websocketHelper.removeOldSubscriptionByType(RequestType.SUBSCRIBE_FLIPS_ANONYM)
         return new Promise((resolve, reject) => {
             websocketHelper.sendRequest({
                 type: RequestType.UNSUBSCRIBE_FLIPS,
@@ -941,20 +884,94 @@ export function initAPI(returnSSRResponse: boolean = false): API {
         })
     }
 
-    let getFilters = (tag: string): Promise<FilterOptions[]> => {
-        return new Promise((resolve, reject) => {
-            httpApi.sendApiRequest({
-                type: RequestType.GET_FILTER,
-                customRequestURL: `${getApiEndpoint()}/filter/options?itemTag=${tag}`,
-                data: '',
-                resolve: (data: any) => {
-                    resolve(data.map(a => parseFilterOption(a)))
-                },
-                reject: (error: any) => {
-                    apiErrorHandler(RequestType.GET_FILTER, error, tag)
+    /** drops the current live subscription locally; the new subscribe replaces the backend's slot, so no unsubscribe is sent */
+    let replaceLiveSubscription = (): void => {
+        backendUnsubscribeUpdates.cancel()
+        websocketHelper.removeOldSubscriptionByType(RequestType.SUBSCRIBE_UPDATES)
+    }
+
+    /**
+     * Subscribes to live updates for a single auction. Whenever a new bid is placed on it, the backend
+     * resends the full auction state and `onUpdate` is called with the freshly parsed details.
+     * Only one live-update subscription (auction or sold) can be active per connection; this replaces any previous one.
+     */
+    let subscribeAuctionUpdates = (auctionUUID: string, onUpdate: (auctionDetails: AuctionDetails) => void, onErrorCallback?: Function): void => {
+        replaceLiveSubscription()
+        websocketHelper.subscribe({
+            type: RequestType.SUBSCRIBE_UPDATES,
+            data: { topic: `auction/${auctionUUID}` },
+            callback: function (response) {
+                // a malformed update must not throw out of the websocket message handler
+                if (response.type !== 'auctionUpdate' || !response.data || typeof response.data !== 'object') {
+                    return
                 }
-            })
+                onUpdate(parseAuctionDetails(response.data))
+            },
+            resubscribe: function () {
+                subscribeAuctionUpdates(auctionUUID, onUpdate, onErrorCallback)
+            },
+            onError: function (message) {
+                if (onErrorCallback) {
+                    onErrorCallback(message)
+                }
+            }
         })
+    }
+
+    /**
+     * Subscribes to sold auctions of a given item tag. Whenever an auction of that tag is sold and matches the
+     * given filter, `onSold` is called with the parsed recent auction.
+     * Only one live-update subscription (auction or sold) can be active per connection; this replaces any previous one.
+     */
+    let subscribeSoldAuctions = (
+        itemTag: string,
+        itemFilter: ItemFilter,
+        onSold: (auction: RecentAuction) => void,
+        onErrorCallback?: Function
+    ): void => {
+        replaceLiveSubscription()
+        // strip UI-only keys before sending (mirrors the notification subscribe)
+        let filter = { ...(itemFilter || {}) } as { [key: string]: any }
+        delete filter._hide
+        delete filter._sellerName
+        websocketHelper.subscribe({
+            type: RequestType.SUBSCRIBE_UPDATES,
+            data: { topic: `sold/${itemTag}`, filter },
+            callback: function (response) {
+                if (response.type === 'soldAuction') {
+                    onSold(parseRecentAuction(response.data))
+                }
+            },
+            resubscribe: function () {
+                subscribeSoldAuctions(itemTag, itemFilter, onSold, onErrorCallback)
+            },
+            onError: function (message) {
+                if (onErrorCallback) {
+                    onErrorCallback(message)
+                }
+            }
+        })
+    }
+
+    // Stops receiving live updates: drops the subscription locally (its callback no longer fires and it isn't restored on
+    // reconnect) and, unless a new live subscription follows right away, tells the backend to stop pushing. The backend
+    // compares message ids, so a reordered unsubscribe never cancels a newer subscribe; an older backend without the
+    // command just answers with an ignored error and frees the slot on the next subscribe or when the socket closes.
+    let unsubscribeUpdates = (): void => {
+        websocketHelper.removeOldSubscriptionByType(RequestType.SUBSCRIBE_UPDATES)
+        backendUnsubscribeUpdates.request()
+    }
+
+    let getFilters = (tag: string): Promise<FilterOptions[]> => {
+        return getApiFilterOptions({ itemTag: tag })
+            .then(response => {
+                let data = response.data as any
+                return data.map(a => parseFilterOption(a))
+            })
+            .catch(error => {
+                apiErrorHandler(RequestType.GET_FILTER, error, tag)
+                throw error
+            })
     }
 
     let getNewPlayers = (): Promise<Player[]> => {
@@ -1068,150 +1085,71 @@ export function initAPI(returnSSRResponse: boolean = false): API {
         })
     }
 
-    let stripePurchase = (productId: string, coinAmount?: number): Promise<PaymentResponse> => {
-        return new Promise((resolve, reject) => {
-            let googleId = sessionStorage.getItem('googleId')
-            if (!googleId) {
-                toast.error('You need to be logged in to purchase something.')
-                reject()
-                return
-            }
+    let termsRequest = async (
+        locale: 'en' | 'de',
+        request?: { version: string; hash: string; source: string },
+        tokenOverride?: string,
+        forceRefresh = false
+    ): Promise<TermsStatus> => {
+        const token = tokenOverride ?? requireGoogleToken('manage agreement acceptance')
+        if (!token) throw new Error('Not logged in')
+        const cacheKey = authenticatedCacheKey(`terms:${locale}`, token)
+        const requestKey = cacheKey ?? `${locale}:${token}`
+        const cached = request || forceRefresh ? undefined : getAuthenticatedCache<TermsStatus>(cacheKey, true)
+        if (cached) return cached
 
-            let data = {
-                userId: googleId,
-                productId: productId
-            }
+        const send = async () => {
+            const response = request
+                ? await postApiUserTerms(request, { locale }, googleTokenHeaders(token))
+                : await getApiUserTerms({ locale }, googleTokenHeaders(token))
+            if (response.status !== 200)
+                throw new Error(typeof response.data === 'string' ? response.data : JSON.stringify(response.data) || 'Agreement request failed')
+            setAuthenticatedCache(cacheKey, response.data, true)
+            return response.data
+        }
+        if (request) return send()
 
-            httpApi.sendApiRequest(
-                {
-                    type: RequestType.STRIPE_PAYMENT_SESSION,
-                    requestMethod: 'POST',
-                    requestHeader: {
-                        GoogleToken: data.userId,
-                        'Content-Type': 'application/json'
-                    },
-                    data: data.productId,
-                    resolve: (data: any) => {
-                        resolve(parsePaymentResponse(data))
-                    },
-                    reject: (error: any) => {
-                        apiErrorHandler(RequestType.STRIPE_PAYMENT_SESSION, error, data)
-                        reject(error)
-                    }
-                },
-                JSON.stringify({
-                    coinAmount
-                })
-            )
-        })
+        const pending = termsStatusRequests.get(requestKey)
+        if (pending) return pending
+        const promise = send().finally(() => termsStatusRequests.delete(requestKey))
+        termsStatusRequests.set(requestKey, promise)
+        return promise
     }
 
-    let paypalPurchase = (productId: string, coinAmount?: number): Promise<PaymentResponse> => {
-        return new Promise((resolve, reject) => {
-            let googleId = sessionStorage.getItem('googleId')
-            if (!googleId) {
-                toast.error('You need to be logged in to purchase something.')
-                reject()
-                return
-            }
+    let getTermsStatus = (locale: 'en' | 'de', token?: string, forceRefresh = false) => termsRequest(locale, undefined, token, forceRefresh)
+    let acceptTerms = (version: string, hash: string, source: string, locale: 'en' | 'de', token?: string) =>
+        termsRequest(locale, { version, hash, source }, token)
 
-            let data = {
-                userId: googleId,
-                productId: productId
-            }
+    let purchaseWithCoflcoins = (
+        productId: string,
+        googleToken: string,
+        count?: number,
+        declaration?: ServicePurchaseDeclaration
+    ): Promise<void> => {
+        let data = { userId: googleToken, productId: productId }
+        const requestId = generateUUID()
 
-            httpApi.sendApiRequest(
-                {
-                    type: RequestType.PAYPAL_PAYMENT,
-                    requestMethod: 'POST',
-                    data: data.productId,
-                    requestHeader: {
-                        GoogleToken: data.userId,
-                        'Content-Type': 'application/json'
-                    },
-                    resolve: (response: any) => {
-                        resolve(parsePaymentResponse(response))
-                    },
-                    reject: (error: any) => {
-                        apiErrorHandler(RequestType.PAYPAL_PAYMENT, error, data)
-                        reject(error)
-                    }
-                },
-                JSON.stringify({
-                    coinAmount
-                })
-            )
-        })
-    }
-
-    let lemonsqueezyPurchase = (productId: string, coinAmount?: number): Promise<PaymentResponse> => {
-        return new Promise((resolve, reject) => {
-            let googleId = sessionStorage.getItem('googleId')
-            if (!googleId) {
-                toast.error('You need to be logged in to purchase something.')
-                reject()
-                return
-            }
-
-            let data = {
-                userId: googleId,
-                productId: productId
-            }
-
-            httpApi.sendApiRequest(
-                {
-                    type: RequestType.LEMONSQUEEZY_PAYMENT,
-                    requestMethod: 'POST',
-                    data: data.productId,
-                    requestHeader: {
-                        GoogleToken: data.userId,
-                        'Content-Type': 'application/json'
-                    },
-                    resolve: (response: any) => {
-                        resolve(parsePaymentResponse(response))
-                    },
-                    reject: (error: any) => {
-                        apiErrorHandler(RequestType.LEMONSQUEEZY_PAYMENT, error, data)
-                        reject(error)
-                    }
-                },
-                JSON.stringify({
-                    coinAmount
-                })
-            )
-        })
-    }
-
-    let purchaseWithCoflcoins = (productId: string, googleToken: string, count?: number): Promise<void> => {
-        return new Promise((resolve, reject) => {
-            let data = {
-                userId: googleToken,
-                productId: productId
-            }
-
-            httpApi.sendApiRequest(
-                {
-                    type: RequestType.PURCHASE_WITH_COFLCOiNS,
-                    data: '',
-                    requestMethod: 'POST',
-                    requestHeader: {
-                        GoogleToken: data.userId,
-                        'Content-Type': 'application/json'
-                    },
-                    resolve: function () {
-                        resolve()
-                    },
-                    reject: function (error) {
-                        apiErrorHandler(RequestType.PURCHASE_WITH_COFLCOiNS, error, data)
-                        reject(error)
-                    }
-                },
-                JSON.stringify({
-                    count: count,
-                    slug: productId
-                })
-            )
-        })
+        return postApiServicePurchase(
+            {
+                count: count ?? 1,
+                slug: productId,
+                reference: `premium-${requestId}`,
+                immediatePerformanceRequested: declaration !== undefined,
+                withdrawalConsequenceAcknowledged: declaration !== undefined,
+                declarationVersion: declaration?.version ?? null,
+                legalLocale: declaration?.locale ?? null,
+                declarationRequestId: declaration ? requestId : null
+            },
+            googleTokenHeaders(googleToken)
+        )
+            .then(response => {
+                if (response.status < 200 || response.status >= 300)
+                    throw new Error(typeof response.data === 'string' ? response.data : JSON.stringify(response.data) || 'Purchase failed')
+            })
+            .catch(error => {
+                apiErrorHandler(RequestType.PURCHASE_WITH_COFLCOiNS, error, data)
+                throw error
+            })
     }
 
     let subscribeCoflCoinChange = () => {
@@ -1266,24 +1204,18 @@ export function initAPI(returnSSRResponse: boolean = false): API {
                 return
             }
 
-            httpApi.sendApiRequest({
-                type: RequestType.GET_REF_INFO,
-                data: '',
-                requestHeader: {
-                    GoogleToken: googleId
-                },
-                resolve: (response: any) => {
-                    resolve(parseRefInfo(response))
-                },
-                reject: (error: any) => {
+            getApiReferralInfo(googleTokenHeaders(googleId))
+                .then(response => {
+                    resolve(parseRefInfo(response.data))
+                })
+                .catch(error => {
                     apiErrorHandler(RequestType.GET_REF_INFO, error, '')
                     reject(error)
-                }
-            })
+                })
         })
     }
 
-    let setRef = (refId: string): Promise<void> => {
+    let setRef = (refId: string, programVersion: string, locale: string): Promise<void> => {
         return new Promise((resolve, reject) => {
             let googleId = sessionStorage.getItem('googleId')
             if (!googleId) {
@@ -1292,55 +1224,113 @@ export function initAPI(returnSSRResponse: boolean = false): API {
                 return
             }
 
-            httpApi.sendApiRequest(
-                {
-                    type: RequestType.SET_REF,
-                    data: '',
-                    requestMethod: 'POST',
-                    requestHeader: {
-                        GoogleToken: googleId,
-                        'Content-Type': 'application/json'
-                    },
-                    resolve: () => {
-                        resolve()
-                    },
-                    reject: (error: any) => {
-                        apiErrorHandler(RequestType.SET_REF, error, '')
-                        reject(error)
-                    }
-                },
-                JSON.stringify({
-                    refCode: refId
+            postApiReferralReferredBy({ refCode: refId, programVersion, locale }, googleTokenHeaders(googleId))
+                .then(() => {
+                    resolve()
                 })
-            )
+                .catch(error => {
+                    apiErrorHandler(RequestType.SET_REF, error, '')
+                    reject(error)
+                })
         })
     }
 
     let getActiveAuctions = (item: Item, order: string, filter: ItemFilter = {}): Promise<RecentAuction[]> => {
-        return new Promise((resolve, reject) => {
-            let params = {
-                orderBy: order
-            }
-            Object.keys(filter).forEach(key => {
-                params[key] = filter[key].toString()
-            })
+        let params = { orderBy: order, ...filter } as any
 
-            httpApi.sendApiRequest({
-                type: RequestType.ACTIVE_AUCTIONS,
-                customRequestURL: `${getApiEndpoint()}/auctions/tag/${item.tag}/active/overview?${new URLSearchParams(params).toString()}`,
-                data: '',
-                resolve: function (data) {
-                    resolve(data.map(a => parseRecentAuction(a)))
-                },
-                reject: function (error) {
-                    apiErrorHandler(RequestType.ACTIVE_AUCTIONS, error, {
-                        tag: item.tag,
-                        filter,
-                        order
-                    })
-                    reject(error)
-                }
+        return getApiAuctionsTagItemTagActiveOverview(item.tag, params)
+            .then(response => {
+                let data = unwrapGeneratedApiArrayResponse<any>(response, 'The active auctions service returned an invalid response.')
+                return data.map(a => parseRecentAuction(a))
             })
+            .catch(error => {
+                apiErrorHandler(RequestType.ACTIVE_AUCTIONS, error, {
+                    tag: item.tag,
+                    filter,
+                    order
+                })
+                throw error
+            })
+    }
+
+    /** GET against the sky-api with flat query params; errors carry the http `status` so pages can show "not ready" states */
+    let fetchActiveAuctionEndpoint = async (path: string, params: { [key: string]: string | number | undefined } = {}, noStore: boolean = false): Promise<any> => {
+        const query = new URLSearchParams()
+        Object.entries(params).forEach(([key, value]) => {
+            if (value !== undefined && value !== null && value !== '') {
+                query.append(key, String(value))
+            }
+        })
+        const queryString = query.toString()
+        const response = await fetch(`${getApiEndpoint()}${path}${queryString ? '?' + queryString : ''}`, noStore ? { method: 'GET', cache: 'no-store' } : { method: 'GET' })
+        if (!response.ok) {
+            let message = ''
+            try {
+                message = (await response.text()).slice(0, 300)
+            } catch {}
+            const error = new Error(message || `HTTP ${response.status}`) as Error & { status?: number }
+            error.status = response.status
+            throw error
+        }
+        return response.json()
+    }
+
+    let searchActiveAuctions = (params: { [key: string]: string | number | undefined }): Promise<ActiveAuctionQueryResult> => {
+        return fetchActiveAuctionEndpoint('/auctions/active/filter', params, true).then(parseActiveAuctionQueryResult)
+    }
+
+    let getActiveAuctionCount = (): Promise<ActiveAuctionCount> => {
+        return fetchActiveAuctionEndpoint('/auctions/active/count', {}, true).then(data => ({
+            count: Number(data?.count) || 0,
+            ready: !!data?.ready,
+            snapshotAt: data?.snapshotAt ? parseDate(data.snapshotAt) : undefined
+        }))
+    }
+
+    let resolveActiveQuery = (q: string): Promise<ResolvedActiveQuery> => {
+        return fetchActiveAuctionEndpoint('/auctions/active/resolve', { q }).then(parseResolvedActiveQuery)
+    }
+
+    /**
+     * Subscribes to live pushes of active auctions matching the given tags/filter. `onAuction` receives new matching auctions
+     * and price updates of already known ones, `onGone` auctions that were sold, ended or cancelled.
+     * Only one live-update subscription can be active per connection; this replaces any previous one.
+     */
+    let subscribeActiveAuctions = (
+        tags: string[],
+        filter: { [key: string]: string },
+        getKnownUuids: () => string[],
+        onAuction: (auction: ActiveAuctionPreview) => void,
+        onGone: (gone: { uuid: string; reason: string }) => void,
+        onErrorCallback?: Function
+    ): void => {
+        replaceLiveSubscription()
+        const cleanFilter = { ...(filter || {}) } as { [key: string]: any }
+        delete cleanFilter._hide
+        delete cleanFilter._sellerName
+        websocketHelper.subscribe({
+            type: RequestType.SUBSCRIBE_UPDATES,
+            data: {
+                topic: tags.length > 0 ? `active/${tags.join(',')}` : 'active/*',
+                filter: cleanFilter,
+                // read now, so a resubscribe after a reconnect sends the uuids shown at that time
+                knownUuids: getKnownUuids().slice(0, 200)
+            },
+            callback: function (response) {
+                if (response.type === 'activeAuction') {
+                    onAuction(parseActiveAuctionPreview(response.data))
+                } else if (response.type === 'auctionGone') {
+                    onGone(response.data)
+                }
+            },
+            resubscribe: function () {
+                subscribeActiveAuctions(tags, filter, getKnownUuids, onAuction, onGone, onErrorCallback)
+            },
+            onError: function (message) {
+                if (onErrorCallback) {
+                    onErrorCallback(message)
+                }
+            }
         })
     }
 
@@ -1384,22 +1374,18 @@ export function initAPI(returnSSRResponse: boolean = false): API {
     }
 
     let itemSearch = (searchText: string): Promise<SearchResultItem[]> => {
-        return new Promise((resolve, reject) => {
-            httpApi.sendApiRequest({
-                type: RequestType.ITEM_SEARCH,
-                data: searchText,
-                resolve: function (data) {
-                    resolve(data.map(a => parseSearchResultItem(a)))
-                },
-                reject: function (error) {
-                    apiErrorHandler(RequestType.ITEM_SEARCH, error, searchText)
-                    reject(error)
-                }
+        return getApiItemSearchSearchVal(searchText)
+            .then(response => {
+                let data = response.data as any
+                return data.map(a => parseSearchResultItem(a))
             })
-        })
+            .catch(error => {
+                apiErrorHandler(RequestType.ITEM_SEARCH, error, searchText)
+                throw error
+            })
     }
 
-    let authenticateModConnection = async (conId: string, googleToken: string): Promise<void> => {
+    let authenticateModConnection = async (conId: string, googleToken: string, loginId?: string | null, confirmed = false): Promise<'authorized' | 'confirmationRequired'> => {
         let timeout = setTimeout(() => {
             toast.warn(
                 <span>
@@ -1408,95 +1394,65 @@ export function initAPI(returnSSRResponse: boolean = false): API {
                 </span>
             )
         }, 10000)
-        return new Promise((resolve, reject) => {
-            httpApi.sendApiRequest({
-                type: RequestType.AUTHENTICATE_MOD_CONNECTION,
-                requestMethod: 'POST',
-                data: '',
-                requestHeader: {
-                    GoogleToken: googleToken,
-                    'Content-Type': 'application/json'
-                },
-                customRequestURL: `${getApiEndpoint()}/mod/auth?newId=${encodeURIComponent(conId)}`,
-                resolve: function () {
-                    clearTimeout(timeout)
-                    resolve()
-                },
-                reject: function (error) {
-                    clearTimeout(timeout)
-                    apiErrorHandler(RequestType.AUTHENTICATE_MOD_CONNECTION, error, conId)
-                    reject(error)
-                }
-            })
+        const options = googleTokenHeaders(googleToken, {
+            ...(loginId ? { 'X-Mod-Login-Id': loginId } : {}),
+            ...(confirmed ? { 'X-Confirm-Mod-Login': 'true' } : {})
         })
+        try {
+            const response = await ((typeof window !== 'undefined' && postFallbackModAuth(window.location.origin, conId, options))
+                || postApiModAuth({ newId: conId }, options))
+            if (response.status === 409) return 'confirmationRequired'
+            if (response.status < 200 || response.status >= 300) throw new Error(`Mod authentication failed (${response.status})`)
+            return 'authorized'
+        } catch (error) {
+            apiErrorHandler(RequestType.AUTHENTICATE_MOD_CONNECTION, error, conId)
+            throw error
+        } finally {
+            clearTimeout(timeout)
+        }
     }
 
     let getFlipUpdateTime = (): Promise<Date> => {
-        return new Promise((resolve, reject) => {
-            httpApi.sendApiRequest({
-                type: RequestType.FLIP_UPDATE_TIME,
-                data: '',
-                resolve: function (data) {
-                    resolve(new Date(data))
-                },
-                reject: function (error) {
-                    apiErrorHandler(RequestType.FLIP_UPDATE_TIME, error, '')
-                }
+        return getApiFlipUpdateWhen()
+            .then(response => parseFlipUpdateTime(response.data))
+            .catch(error => {
+                apiErrorHandler(RequestType.FLIP_UPDATE_TIME, error, '')
+                throw error
             })
-        })
     }
     let playerSearch = (playerName: string): Promise<Player[]> => {
-        return new Promise((resolve, reject) => {
-            httpApi.sendApiRequest({
-                type: RequestType.PLAYER_SEARCH,
-                data: playerName,
-                resolve: function (players) {
-                    resolve(players ? players.map(parsePlayer) : [])
-                },
-                reject: function (error) {
-                    apiErrorHandler(RequestType.PLAYER_SEARCH, error, playerName)
-                    reject(error)
-                }
+        return getApiSearchPlayerPlayerName(playerName)
+            .then(response => {
+                let players = response.data as any
+                return players ? players.map(parsePlayer) : []
             })
-        })
+            .catch(error => {
+                apiErrorHandler(RequestType.PLAYER_SEARCH, error, playerName)
+                throw error
+            })
     }
 
-    let getLowSupplyItems = (): Promise<LowSupplyItem[]> => {
-        return new Promise((resolve, reject) => {
-            httpApi.sendApiRequest({
-                type: RequestType.GET_LOW_SUPPLY_ITEMS,
-                data: '',
-                resolve: function (items) {
-                    returnSSRResponse
-                        ? resolve(items)
-                        : resolve(
-                              items.map(item => {
-                                  let lowSupplyItem = parseLowSupplyItem(item)
-                                  return lowSupplyItem
-                              })
-                          )
-                },
-                reject: function (error) {
-                    apiErrorHandler(RequestType.GET_LOW_SUPPLY_ITEMS, error, '')
-                    reject(error)
-                }
-            })
-        })
+    let getLowSupplyItems = async (token: string, signal?: AbortSignal): Promise<LowSupplyItem[]> => {
+        const response = await getApiAuctionsSupplyLow({ ...googleTokenHeaders(token), cache: 'no-store', signal })
+        const items = unwrapGeneratedApiArrayResponse(response, 'Low-supply items could not be loaded.')
+        return items.map(parseLowSupplyItem)
     }
 
     let sendFeedback = (feedbackKey: string, feedback: any): Promise<void> => {
         return new Promise((resolve, reject) => {
-            let googleId = sessionStorage.getItem('googleId')
             let user
             let email
-            if (googleId) {
-                let parts = googleId.split('.')
-                if (parts.length > 2) {
-                    let obj = JSON.parse(atobUnicode(parts[1]))
-                    user = obj.sub
-                    email = obj.email
+            try {
+                const googleId = sessionStorage.getItem('googleId')
+                if (googleId) {
+                    let parts = googleId.split('.')
+                    if (parts.length > 2) {
+                        let obj = JSON.parse(atobUnicode(parts[1]))
+                        user = obj.sub
+                        email = obj.email
+                    }
                 }
-            }
+            } catch {}
 
             // Mask last 2 characters of email local part if user ID isn't available
             let maskedEmail = ''
@@ -1524,10 +1480,12 @@ export function initAPI(returnSSRResponse: boolean = false): API {
                         premiumTier = activeProducts.join(', ')
                     }
                 }
-            } catch {}
+            } catch { }
 
             let feedbackWithUserInfo = {
                 ...feedback,
+                errorLog: getClientErrorLog(),
+                userAgent: navigator.userAgent,
                 _userEmail: maskedEmail,
                 _userId: user || '',
                 _premiumTier: premiumTier
@@ -1536,7 +1494,7 @@ export function initAPI(returnSSRResponse: boolean = false): API {
             let requestData = {
                 Context: 'Skyblock',
                 User: user || '',
-                Feedback: JSON.stringify(feedbackWithUserInfo),
+                Feedback: JSON.stringify(feedbackWithUserInfo, errorJsonReplacer),
                 FeedbackName: feedbackKey
             }
 
@@ -1563,38 +1521,47 @@ export function initAPI(returnSSRResponse: boolean = false): API {
     }
 
     let getProfitableCrafts = (): Promise<ProfitableCraft[]> => {
+        return getApiCraftProfit()
+            .then(response => {
+                let crafts = response.data as any
+                return returnSSRResponse ? crafts : parseProfitableCrafts(crafts)
+            })
+            .catch(error => {
+                apiErrorHandler(RequestType.GET_PROFITABLE_CRAFTS, error, '')
+                throw error
+            })
+    }
+
+    let getCraftAcquisitionPlan = (itemTag: string, quantity = 1, forceCraft = true): Promise<CraftAcquisitionPlan> => {
         return new Promise((resolve, reject) => {
             httpApi.sendApiRequest({
-                type: RequestType.GET_PROFITABLE_CRAFTS,
-                customRequestURL: getApiEndpoint() + '/' + RequestType.GET_PROFITABLE_CRAFTS,
+                type: RequestType.GET_CRAFT_ACQUISITION,
+                customRequestURL: `${getApiEndpoint()}/${RequestType.GET_CRAFT_ACQUISITION}/${encodeURIComponent(itemTag)}?quantity=${quantity}&forceCraft=${forceCraft}`,
                 data: '',
-                resolve: function (crafts) {
-                    returnSSRResponse ? resolve(crafts) : resolve(parseProfitableCrafts(crafts))
-                },
+                resolve,
                 reject: function (error) {
-                    apiErrorHandler(RequestType.GET_PROFITABLE_CRAFTS, error, '')
+                    apiErrorHandler(RequestType.GET_CRAFT_ACQUISITION, error, itemTag)
                     reject(error)
                 }
             })
         })
     }
 
+    async function getBestMinions(options: MinionRankingOptions): Promise<MinionRankingResponse> {
+        const response = await getApiMinionsBest(options)
+        if (response.status !== 200 || !Array.isArray(response.data?.minions)) {
+            throw new Error('Minion ranking unavailable')
+        }
+        return response.data
+    }
+
     let triggerPlayerNameCheck = (playerUUID: string): Promise<void> => {
-        return new Promise((resolve, reject) => {
-            httpApi.sendApiRequest({
-                type: RequestType.TRIGGER_PLAYER_NAME_CHECK,
-                data: '',
-                customRequestURL: getApiEndpoint() + '/player/' + playerUUID + '/name',
-                requestMethod: 'POST',
-                resolve: function () {
-                    resolve()
-                },
-                reject: function (error) {
-                    apiErrorHandler(RequestType.TRIGGER_PLAYER_NAME_CHECK, error, '')
-                    reject(error)
-                }
+        return postApiPlayerPlayerUuidName(playerUUID)
+            .then(() => {})
+            .catch(error => {
+                apiErrorHandler(RequestType.TRIGGER_PLAYER_NAME_CHECK, error, '')
+                throw error
             })
-        })
     }
 
     let getPlayerProfiles = (playerUUID): Promise<SkyblockProfile[]> => {
@@ -1617,39 +1584,27 @@ export function initAPI(returnSSRResponse: boolean = false): API {
     }
 
     let getCraftingRecipe = (itemTag: string): Promise<CraftingRecipe> => {
-        return new Promise((resolve, reject) => {
-            httpApi.sendApiRequest({
-                type: RequestType.GET_CRAFTING_RECIPE,
-                data: itemTag,
-                resolve: function (data) {
-                    resolve(parseCraftingRecipe(data))
-                },
-                reject: function (error) {
-                    apiErrorHandler(RequestType.GET_CRAFTING_RECIPE, error, itemTag)
-                    reject(error)
-                }
+        return getApiCraftRecipeItemTag(itemTag)
+            .then(response => parseCraftingRecipe(response.data))
+            .catch(error => {
+                apiErrorHandler(RequestType.GET_CRAFTING_RECIPE, error, itemTag)
+                throw error
             })
-        })
     }
 
     let getLowestBin = (itemTag: string): Promise<LowestBin> => {
-        return new Promise((resolve, reject) => {
-            httpApi.sendApiRequest({
-                type: RequestType.GET_LOWEST_BIN,
-                customRequestURL: 'item/price/' + itemTag + '/bin',
-                data: itemTag,
-                resolve: function (data) {
-                    resolve({
-                        lowest: data.lowest,
-                        secondLowest: data.secondLowest
-                    })
-                },
-                reject: function (error) {
-                    apiErrorHandler(RequestType.GET_LOWEST_BIN, error, itemTag)
-                    reject(error)
+        return getApiItemPriceItemTagBin(itemTag)
+            .then(response => {
+                let data = response.data as any
+                return {
+                    lowest: data.lowest,
+                    secondLowest: data.secondLowest
                 }
             })
-        })
+            .catch(error => {
+                apiErrorHandler(RequestType.GET_LOWEST_BIN, error, itemTag)
+                throw error
+            })
     }
 
     let flipFilters = (tag: string): Promise<FilterOptions[]> => {
@@ -1672,38 +1627,26 @@ export function initAPI(returnSSRResponse: boolean = false): API {
     }
 
     let getBazaarTags = (): Promise<string[]> => {
-        return new Promise((resolve, reject) => {
-            httpApi.sendApiRequest({
-                type: RequestType.GET_BAZAAR_TAGS,
-                data: '',
-                resolve: function (data) {
-                    resolve(data)
-                },
-                reject: function (error) {
-                    apiErrorHandler(RequestType.GET_BAZAAR_TAGS, error, '')
-                    reject(error)
-                }
+        return getApiItemsBazaarTags()
+            .then(response => response.data as any)
+            .catch(error => {
+                apiErrorHandler(RequestType.GET_BAZAAR_TAGS, error, '')
+                throw error
             })
-        })
     }
 
     let getItemPriceSummary = (itemTag: string, filter: ItemFilter): Promise<ItemPriceSummary> => {
-        let getParams = new URLSearchParams(filter).toString()
+        let params = (filter && Object.keys(filter).length > 0 ? { ...filter } : undefined) as any
 
-        return new Promise((resolve, reject) => {
-            httpApi.sendApiRequest({
-                type: RequestType.ITEM_PRICE_SUMMARY,
-                customRequestURL: `${getApiEndpoint()}/${RequestType.ITEM_PRICE_SUMMARY}/${itemTag}?${getParams}`,
-                data: '',
-                resolve: function (data) {
-                    returnSSRResponse ? resolve(data) : resolve(parseItemSummary(data))
-                },
-                reject: function (error) {
-                    apiErrorHandler(RequestType.ITEM_PRICE_SUMMARY, error, '')
-                    reject(error)
-                }
+        return getApiItemPriceItemTag(itemTag, params)
+            .then(response => {
+                let data = response.data as any
+                return returnSSRResponse ? data : parseItemSummary(data)
             })
-        })
+            .catch(error => {
+                apiErrorHandler(RequestType.ITEM_PRICE_SUMMARY, error, '')
+                throw error
+            })
     }
 
     let setFlipSetting = (key: string, value: any): Promise<void> => {
@@ -1734,110 +1677,94 @@ export function initAPI(returnSSRResponse: boolean = false): API {
     }
 
     let getKatFlips = (): Promise<KatFlip[]> => {
-        return new Promise((resolve, reject) => {
-            httpApi.sendApiRequest({
-                type: RequestType.GET_KAT_FLIPS,
-                data: '',
-                resolve: function (data) {
-                    returnSSRResponse ? resolve(data) : resolve(data.map(parseKatFlip))
-                },
-                reject: function (error) {
-                    apiErrorHandler(RequestType.GET_KAT_FLIPS, error, '')
-                }
+        return getApiKatProfit()
+            .then(response => {
+                let data = response.data as any
+                return returnSSRResponse ? data : data.map(parseKatFlip)
             })
-        })
+            .catch(error => {
+                apiErrorHandler(RequestType.GET_KAT_FLIPS, error, '')
+                throw error
+            })
     }
 
     let getTrackedFlipsForPlayer = (playerUUID: string, from?: Date, to?: Date): Promise<FlipTrackingResponse> => {
-        return new Promise((resolve, reject) => {
-            let params = new URLSearchParams()
-            if (from && to) {
-                params.set('start', from.toISOString())
-                params.set('end', to.toISOString())
-            }
+        let params: any = {}
+        if (from && to) {
+            params.start = from.toISOString()
+            params.end = to.toISOString()
+        }
 
-            let googleId = isClientSideRendering() ? sessionStorage.getItem('googleId') : null
-            let requestHeader = googleId ? { GoogleToken: googleId } : {}
+        let googleId = isClientSideRendering() ? sessionStorage.getItem('googleId') : null
+        let requestOptions = googleId ? googleTokenHeaders(googleId) : undefined
 
-            httpApi.sendApiRequest({
-                customRequestURL: `${getApiEndpoint()}/flip/stats/player/${playerUUID}?${params.toString()}`,
-                type: RequestType.GET_TRACKED_FLIPS_FOR_PLAYER,
-                requestHeader: requestHeader,
-                data: playerUUID,
-                resolve: function (data) {
-                    returnSSRResponse ? resolve(data) : resolve(parseFlipTrackingResponse(data))
-                },
-                reject: function (error) {
-                    apiErrorHandler(RequestType.GET_TRACKED_FLIPS_FOR_PLAYER, error, playerUUID)
-                    reject(error)
+        return getApiFlipStatsPlayerPlayerUuid(playerUUID, params, requestOptions)
+            .then(response => {
+                let data = response.data as any
+                if (response.status < 200 || response.status >= 300 || !Array.isArray(data?.flips)) {
+                    throw new Error(getGeneratedApiMessage(data) || 'Could not load tracked flips. Please try again.')
                 }
+                return returnSSRResponse ? data : parseFlipTrackingResponse(data)
             })
-        })
+            .catch(error => {
+                apiErrorHandler(RequestType.GET_TRACKED_FLIPS_FOR_PLAYER, error, playerUUID)
+                throw error
+            })
     }
 
-    let transferCoflCoins = (email: string | undefined, mcId: string | undefined, amount: number, reference: string): Promise<void> => {
-        return new Promise((resolve, reject) => {
-            let data = {
-                email: email,
-                mcId: mcId,
-                amount: amount,
-                reference: reference
-            }
+    let getBazaarSnapshot = async (
+        itemTag: string,
+        timestamp?: string | number | Date,
+        shouldReportError: (error: any) => boolean = () => true
+    ): Promise<BazaarSnapshot> => {
+        // No timestamp asks for the current snapshot by the server's clock
+        let isoTimestamp =
+            timestamp === undefined ? undefined : new Date(Math.round(new Date(timestamp).getTime() / 1000) * 1000).toISOString()
 
-            websocketHelper.sendRequest({
-                type: RequestType.TRANSFER_COFLCOINS,
-                data: data,
-                resolve: function () {
-                    resolve()
-                },
-                reject: function (error) {
-                    apiErrorHandler(RequestType.TRANSFER_COFLCOINS, error, data)
-                    reject(error)
+        return getApiBazaarItemTagSnapshot(itemTag, isoTimestamp ? { timestamp: isoTimestamp } : undefined)
+            .then(response => {
+                let data = response.data as any
+                let status = response.status as number
+                // The generated fetch wrapper only ever resolves (it never checks `res.ok`), so a 5xx
+                // from the gateway would otherwise only surface once parseBazaarSnapshot throws on the
+                // malformed body below - with no status attached. Attach it explicitly so callers
+                // (useBazaarSnapshot's quiet retry) can tell a transient 5xx/network failure apart from
+                // a real 4xx, the same way HttpHelper's sendApiRequest already does for other requests.
+                if (status >= 400) {
+                    throw Object.assign(new Error((data && data.message) || `HTTP ${status}`), { status })
                 }
-            })
-        })
-    }
-
-    let getBazaarSnapshot = (itemTag: string, timestamp: string | number | Date): Promise<BazaarSnapshot> => {
-        return new Promise((resolve, reject) => {
-            let isoTimestamp = new Date(Math.round(new Date(timestamp).getTime() / 1000) * 1000).toISOString()
-
-            httpApi.sendApiRequest({
-                type: RequestType.GET_BAZAAR_SNAPSHOT,
-                customRequestURL: getProperty('apiEndpoint') + `/bazaar/${itemTag}/snapshot${isoTimestamp ? `?timestamp=${isoTimestamp}` : ''}`,
-                data: '',
-                resolve: function (data) {
-                    if (!data) {
-                        resolve({
-                            item: {
-                                tag: ''
-                            },
-                            buyData: {
-                                moving: 0,
-                                orderCount: 0,
-                                price: 0,
-                                volume: 0
-                            },
-                            sellData: {
-                                moving: 0,
-                                orderCount: 0,
-                                price: 0,
-                                volume: 0
-                            },
-                            sellOrders: [],
-                            buyOrders: [],
-                            timeStamp: new Date()
-                        })
-                        return
+                let serverTime = parseHttpDate(response.headers?.get('date'))
+                if (!data) {
+                    return {
+                        item: {
+                            tag: ''
+                        },
+                        buyData: {
+                            moving: 0,
+                            orderCount: 0,
+                            price: 0,
+                            volume: 0
+                        },
+                        sellData: {
+                            moving: 0,
+                            orderCount: 0,
+                            price: 0,
+                            volume: 0
+                        },
+                        sellOrders: [],
+                        buyOrders: [],
+                        timeStamp: serverTime ?? new Date(),
+                        serverTime
                     }
-                    resolve(parseBazaarSnapshot(data))
-                },
-                reject: function (error) {
-                    apiErrorHandler(RequestType.GET_BAZAAR_SNAPSHOT, error, { itemTag, timestamp: isoTimestamp })
-                    reject(error)
                 }
+                return { ...parseBazaarSnapshot(data), serverTime }
             })
-        })
+            .catch(error => {
+                if (shouldReportError(error)) {
+                    apiErrorHandler(RequestType.GET_BAZAAR_SNAPSHOT, error, { itemTag, timestamp: isoTimestamp })
+                }
+                throw error
+            })
     }
 
     let getPrivacySettings = (): Promise<PrivacySettings> => {
@@ -1849,21 +1776,14 @@ export function initAPI(returnSSRResponse: boolean = false): API {
                 return
             }
 
-            httpApi.sendApiRequest({
-                type: RequestType.GET_PRIVACY_SETTINGS,
-                data: '',
-                customRequestURL: `${getApiEndpoint()}/user/privacy`,
-                requestHeader: {
-                    GoogleToken: googleId
-                },
-                resolve: (data: any) => {
-                    resolve(parsePrivacySettings(data))
-                },
-                reject: (error: any) => {
+            getApiUserPrivacy(googleTokenHeaders(googleId))
+                .then(response => {
+                    resolve(parsePrivacySettings(response.data))
+                })
+                .catch(error => {
                     apiErrorHandler(RequestType.GET_PRIVACY_SETTINGS, error, '')
                     reject(error)
-                }
-            })
+                })
         })
     }
 
@@ -1876,35 +1796,26 @@ export function initAPI(returnSSRResponse: boolean = false): API {
                 return
             }
 
-            httpApi.sendApiRequest(
-                {
-                    type: RequestType.SET_PRIVACY_SETTINGS,
-                    data: '',
-                    requestMethod: 'POST',
-                    customRequestURL: `${getApiEndpoint()}/user/privacy`,
-                    requestHeader: {
-                        GoogleToken: googleId,
-                        'Content-Type': 'application/json'
-                    },
-                    resolve: () => {
-                        resolve()
-                    },
-                    reject: (error: any) => {
-                        apiErrorHandler(RequestType.SET_PRIVACY_SETTINGS, error, settings)
-                        reject(error)
-                    }
-                },
-                JSON.stringify(settings)
-            )
+            postApiUserPrivacy(settings as any, googleTokenHeaders(googleId))
+                .then(() => {
+                    resolve()
+                })
+                .catch(error => {
+                    apiErrorHandler(RequestType.SET_PRIVACY_SETTINGS, error, settings)
+                    reject(error)
+                })
         })
     }
 
     let checkRat = (hash: string): Promise<RatCheckingResponse> => {
         return new Promise((resolve, reject) => {
+            // Same-origin proxy through SkyApi (see migration note above) - isthisarat.com can't be
+            // called cross-origin from the browser.
             httpApi.sendApiRequest({
                 type: RequestType.CHECK_FOR_RAT,
                 data: '',
-                customRequestURL: `https://isthisarat.com/api/signature/${hash}`,
+                customRequestURL: `${getApiEndpoint()}/mod/ratcheck/${hash}`,
+                requestMethod: 'GET',
                 resolve: (data: RatCheckingResponse) => {
                     resolve(data)
                 },
@@ -1916,57 +1827,44 @@ export function initAPI(returnSSRResponse: boolean = false): API {
         })
     }
 
-    let getPremiumProducts = (): Promise<PremiumProduct[]> => {
-        return new Promise((resolve, reject) => {
-            let googleId = sessionStorage.getItem('googleId')
-            if (!googleId) {
-                toast.error('You need to be logged in to load premium products.')
-                reject()
-                return
-            }
+    let getPremiumProducts = async (forceRefresh = false): Promise<PremiumProduct[]> => {
+        const googleId = sessionStorage.getItem('googleId') ?? localStorage.getItem('googleId')
+        if (!googleId) {
+            toast.error('You need to be logged in to load premium products.')
+            throw new Error('Not logged in')
+        }
 
-            httpApi.sendApiRequest(
-                {
-                    type: RequestType.GET_PREMIUM_PRODUCTS,
-                    data: '',
-                    requestMethod: 'POST',
-                    customRequestURL: `${getApiEndpoint()}/premium/user/owns`,
-                    requestHeader: {
-                        GoogleToken: googleId,
-                        'Content-Type': 'application/json'
-                    },
-                    resolve: products => {
-                        localStorage.setItem(LAST_PREMIUM_PRODUCTS, JSON.stringify(products))
-                        if (typeof window !== 'undefined') {
-                            try {
-                                window.dispatchEvent(new CustomEvent('premium.products.updated'))
-                            } catch (e) {}
-                        }
-                        resolve(parsePremiumProducts(products))
-                    },
-                    reject: (error: any) => {
-                        apiErrorHandler(RequestType.GET_PREMIUM_PRODUCTS, error, '')
-                        reject(error)
-                    }
-                },
-                JSON.stringify(PREMIUM_TYPES.map(type => type.productId))
+        const cacheKey = authenticatedCacheKey('premium-products', googleId)
+        const requestKey = cacheKey ?? googleId
+        const cached = forceRefresh ? undefined : getAuthenticatedCache<any>(cacheKey)
+        if (cached) return parsePremiumProducts(cached)
+
+        let pending = premiumProductsRequests.get(requestKey)
+        if (!pending) {
+            pending = postApiPremiumUserOwns(
+                PREMIUM_TYPES.map(type => type.productId),
+                googleTokenHeaders(googleId)
             )
-        })
+                .then(response => {
+                    const products = response.data as any
+                    setAuthenticatedCache(cacheKey, products)
+                    localStorage.setItem(LAST_PREMIUM_PRODUCTS, JSON.stringify(products))
+                    try {
+                        window.dispatchEvent(new CustomEvent('premium.products.updated'))
+                    } catch {}
+                    return products
+                })
+                .catch(error => {
+                    apiErrorHandler(RequestType.GET_PREMIUM_PRODUCTS, error, '')
+                    throw error
+                })
+                .finally(() => premiumProductsRequests.delete(requestKey))
+            premiumProductsRequests.set(requestKey, pending)
+        }
+        return parsePremiumProducts(await pending)
     }
 
-    /**
-     * Uses the last loaded premium products (if available) to instantly call the callback function
-     * The newest premium products are loaded after that and the callback is executed again
-     */
     let refreshLoadPremiumProducts = (callback: (products: PremiumProduct[]) => void, onError: () => void) => {
-        let lastPremiumProducts = localStorage.getItem(LAST_PREMIUM_PRODUCTS)
-        if (lastPremiumProducts) {
-            try {
-                callback(parsePremiumProducts(JSON.parse(lastPremiumProducts)))
-            } catch {
-                callback([])
-            }
-        }
         getPremiumProducts().then(prodcuts => {
             callback(prodcuts)
         }).catch(() => {
@@ -1974,101 +1872,47 @@ export function initAPI(returnSSRResponse: boolean = false): API {
         })
     }
 
-    let unsubscribeAll = (): Promise<void> => {
-        return new Promise((resolve, reject) => {
-            websocketHelper.sendRequest({
-                type: RequestType.UNSUBSCRIBE_ALL,
-                data: '',
-                resolve: () => {
-                    resolve()
-                },
-                reject: (error: any) => {
-                    apiErrorHandler(RequestType.UNSUBSCRIBE_ALL, error, '')
-                    reject(error)
-                }
-            })
-        })
-    }
 
     let getItemNames = (items: Item[]): Promise<{ [key: string]: string }> => {
-        return new Promise((resolve, reject) => {
-            httpApi.sendApiRequest(
-                {
-                    type: RequestType.GET_ITEM_NAMES,
-                    requestMethod: 'POST',
-                    requestHeader: {
-                        'Content-Type': 'application/json'
-                    },
-                    data: '',
-                    resolve: data => {
-                        resolve(data)
-                    },
-                    reject: (error: any) => {
-                        apiErrorHandler(RequestType.GET_ITEM_NAMES, error, items)
-                        reject(error)
-                    }
-                },
-                JSON.stringify(items.map(item => item.tag))
-            )
-        })
+        return postApiItemsNames(items.map(item => item.tag))
+            .then(response => response.data as any)
+            .catch(error => {
+                apiErrorHandler(RequestType.GET_ITEM_NAMES, error, items)
+                throw error
+            })
     }
 
     let checkFilter = (auction: AuctionDetails, filter: ItemFilter): Promise<boolean> => {
-        return new Promise((resolve, reject) => {
-            httpApi.sendApiRequest(
-                {
-                    type: RequestType.CHECK_FILTER,
-                    requestMethod: 'POST',
-                    customRequestURL: `${getApiEndpoint()}/Filter`,
-                    requestHeader: {
-                        'Content-Type': 'application/json'
-                    },
-                    data: '',
-                    resolve: data => {
-                        resolve(data)
-                    },
-                    reject: (error: any) => {
-                        apiErrorHandler(RequestType.CHECK_FILTER, error, { auction, filter })
-                        reject(error)
-                    }
-                },
-                JSON.stringify({ filters: filter, auction: auction })
-            )
-        })
+        return postApiFilter({ filters: filter, auction: auction } as any)
+            .then(response => response.data as any)
+            .catch(error => {
+                apiErrorHandler(RequestType.CHECK_FILTER, error, { auction, filter })
+                throw error
+            })
     }
 
     let getRelatedItems = (tag: string): Promise<Item[]> => {
-        return new Promise((resolve, reject) => {
-            httpApi.sendApiRequest({
-                type: RequestType.RELATED_ITEMS,
-                customRequestURL: `${getApiEndpoint()}/item/${tag}/similar`,
-                data: '',
-                resolve: data => {
-                    resolve(data.map(item => parseItem(item)))
-                },
-                reject: (error: any) => {
-                    apiErrorHandler(RequestType.RELATED_ITEMS, error, tag)
-                    reject(error)
-                }
+        return getApiItemItemTagSimilar(tag)
+            .then(response => {
+                let data = response.data as any
+                return data.map(item => parseItem(item))
             })
-        })
+            .catch(error => {
+                apiErrorHandler(RequestType.RELATED_ITEMS, error, tag)
+                throw error
+            })
     }
 
     let getOwnerHistory = (uid: string): Promise<OwnerHistory[]> => {
-        return new Promise((resolve, reject) => {
-            httpApi.sendApiRequest({
-                type: RequestType.OWNER_HISOTRY,
-                customRequestURL: `${getApiEndpoint()}/auctions/uid/${uid}/sold`,
-                data: '',
-                resolve: data => {
-                    resolve(data.map(parseOwnerHistory))
-                },
-                reject: (error: any) => {
-                    apiErrorHandler(RequestType.OWNER_HISOTRY, error, uid)
-                    reject(error)
-                }
+        return getApiAuctionsUidUidSold(uid)
+            .then(response => {
+                let data = response.data as any
+                return data.map(parseOwnerHistory)
             })
-        })
+            .catch(error => {
+                apiErrorHandler(RequestType.OWNER_HISOTRY, error, uid)
+                throw error
+            })
     }
 
     const HOUR_IN_MS = 60 * 60 * 1000
@@ -2118,33 +1962,23 @@ export function initAPI(returnSSRResponse: boolean = false): API {
             return Promise.reject(new Error('Mayor data request suppressed after recent failure.'))
         }
 
-        let params = new URLSearchParams()
-        params.set('from', from.toISOString())
-        params.set('to', to.toISOString())
+        let requestPromise = getApiMayor({ from: from.toISOString(), to: to.toISOString() })
+            .then(response => {
+                mayorDataRequestCache.delete(cacheKey)
+                mayorDataFailureCache.delete(cacheKey)
 
-        let requestPromise = new Promise<MayorData[]>((resolve, reject) => {
-            httpApi.sendApiRequest({
-                type: RequestType.MAYOR_DATA,
-                customRequestURL: `${getApiEndpoint()}/mayor?${params.toString()}`,
-                data: '',
-                resolve: data => {
-                    mayorDataRequestCache.delete(cacheKey)
-                    mayorDataFailureCache.delete(cacheKey)
-
-                    let parsed = data.map(parseMayorData)
-                    mayorDataCache.set(cacheKey, parsed)
-                    resolve(parsed)
-                },
-                reject: (error: any) => {
-                    mayorDataRequestCache.delete(cacheKey)
-                    mayorDataFailureCache.set(cacheKey, Date.now())
-
-                    // temporarly don't show mayor errors
-                    //apiErrorHandler(RequestType.MAYOR_DATA, error, { start, end })
-                    reject(error)
-                }
+                let parsed = (response.data as any).map(parseMayorData)
+                mayorDataCache.set(cacheKey, parsed)
+                return parsed
             })
-        })
+            .catch(error => {
+                mayorDataRequestCache.delete(cacheKey)
+                mayorDataFailureCache.set(cacheKey, Date.now())
+
+                // temporarly don't show mayor errors
+                //apiErrorHandler(RequestType.MAYOR_DATA, error, { start, end })
+                throw error
+            })
 
         mayorDataRequestCache.set(cacheKey, requestPromise)
         return requestPromise
@@ -2159,25 +1993,15 @@ export function initAPI(returnSSRResponse: boolean = false): API {
                 return
             }
 
-            httpApi.sendApiRequest({
-                type: RequestType.GET_TRANSACTIONS,
-                requestHeader: {
-                    GoogleToken: googleId,
-                    'Content-Type': 'application/json'
-                },
-                customRequestURL: `${getApiEndpoint()}/premium/transactions`,
-                data: '',
-                resolve: (data: any) => {
-                    if (!data) {
-                        return []
-                    }
-                    resolve(data.map(parseTransaction))
-                },
-                reject: (error: any) => {
+            getApiPremiumTransactions(googleTokenHeaders(googleId))
+                .then(response => {
+                    let data = response.data as any
+                    resolve(data ? data.map(parseTransaction) : [])
+                })
+                .catch(error => {
                     apiErrorHandler(RequestType.STRIPE_PAYMENT_SESSION, error, '')
                     reject(error)
-                }
-            })
+                })
         })
     }
 
@@ -2189,22 +2013,15 @@ export function initAPI(returnSSRResponse: boolean = false): API {
                 reject()
                 return
             }
-            httpApi.sendApiRequest({
-                type: RequestType.INVENTORY_DATA,
-                customRequestURL: `${getApiEndpoint()}/inventory`,
-                requestHeader: {
-                    GoogleToken: googleId,
-                    'Content-Type': 'application/json'
-                },
-                data: '',
-                resolve: data => {
+            getApiInventory(googleTokenHeaders(googleId))
+                .then(response => {
+                    let data = response.data as any
                     resolve(data ? (data as TradeObject[]).slice(Math.max(data.length - 36, 0)).map(parseInventoryData) : [])
-                },
-                reject: (error: any) => {
+                })
+                .catch(error => {
                     apiErrorHandler(RequestType.INVENTORY_DATA, error)
                     reject(error)
-                }
-            })
+                })
         })
     }
 
@@ -2216,33 +2033,24 @@ export function initAPI(returnSSRResponse: boolean = false): API {
                 reject()
                 return
             }
-            httpApi.sendApiRequest(
-                {
-                    type: RequestType.CREATE_TRADE_OFFER,
-                    requestMethod: 'POST',
-                    customRequestURL: `${getApiEndpoint()}/trades`,
-                    requestHeader: {
-                        GoogleToken: googleId,
-                        'Content-Type': 'application/json'
-                    },
-                    data: '',
-                    resolve: () => {
-                        resolve()
-                    },
-                    reject: (error: any) => {
-                        apiErrorHandler(RequestType.CREATE_TRADE_OFFER, error)
-                        reject(error)
-                    }
-                },
-                JSON.stringify([
+            postApiTrades(
+                [
                     {
                         playerUuid: playerUUID,
                         item: offer,
                         coins: offeredCoins,
                         wantedItems: wantedItems
-                    }
-                ])
+                    } as any
+                ],
+                googleTokenHeaders(googleId)
             )
+                .then(() => {
+                    resolve()
+                })
+                .catch(error => {
+                    apiErrorHandler(RequestType.CREATE_TRADE_OFFER, error)
+                    reject(error)
+                })
         })
     }
 
@@ -2254,26 +2062,20 @@ export function initAPI(returnSSRResponse: boolean = false): API {
                 reject()
                 return
             }
-            httpApi.sendApiRequest({
-                type: RequestType.DELETE_TRADE_OFFER,
-                requestMethod: 'DELETE',
-                customRequestURL: `${getApiEndpoint()}/trades/${tradeId}`,
-                requestHeader: {
-                    GoogleToken: googleId,
-                    'Content-Type': 'application/json'
-                },
-                data: '',
-                resolve: () => {
+            deleteApiTradesId(tradeId, googleTokenHeaders(googleId))
+                .then(() => {
                     resolve()
-                },
-                reject: (error: any) => {
+                })
+                .catch(error => {
                     apiErrorHandler(RequestType.DELETE_TRADE_OFFER, error, tradeId)
                     reject(error)
-                }
-            })
+                })
         })
     }
 
+    // NOT migrated: the generated `getApiTrades` sends its filter as a JSON body on a GET
+    // request, which the Fetch API rejects outright in browsers ("Request with GET/HEAD
+    // method cannot have body"), so it can't be used as a drop-in replacement here.
     let getTradeOffers = (onlyOwn: boolean, filter?: ItemFilter): Promise<TradeObject[]> => {
         return new Promise((resolve, reject) => {
             let googleId = sessionStorage.getItem('googleId')
@@ -2309,252 +2111,35 @@ export function initAPI(returnSSRResponse: boolean = false): API {
     }
 
     let getNotificationTargets = (): Promise<NotificationTarget[]> => {
-        return new Promise((resolve, reject) => {
-            let googleId = sessionStorage.getItem('googleId')
-            if (!googleId) {
-                toast.error('You need to be logged in to load notification targets')
-                reject()
-                return
-            }
-
-            httpApi.sendApiRequest({
-                type: RequestType.GET_NOTIFICATION_TARGETS,
-                customRequestURL: `${getApiEndpoint()}/notifications/targets`,
-                data: '',
-                requestHeader: {
-                    GoogleToken: googleId,
-                    'Content-Type': 'application/json'
-                },
-                resolve: data => {
-                    resolve(data ? data : [])
-                },
-                reject: (error: any) => {
-                    apiErrorHandler(RequestType.GET_NOTIFICATION_TARGETS, error)
-                    reject(error)
-                }
-            })
-        })
+        return notificationApi.getNotificationTargets()
     }
 
     let addNotificationTarget = (target: NotificationTarget): Promise<NotificationTarget> => {
-        return new Promise((resolve, reject) => {
-            let googleId = sessionStorage.getItem('googleId')
-            if (!googleId) {
-                toast.error('You need to be logged in to add a notification targets')
-                reject()
-                return
-            }
-
-            httpApi.sendApiRequest(
-                {
-                    type: RequestType.ADD_NOTIFICATION_TARGETS,
-                    customRequestURL: `${getApiEndpoint()}/notifications/targets`,
-                    requestMethod: 'POST',
-                    data: '',
-                    requestHeader: {
-                        GoogleToken: googleId,
-                        'Content-Type': 'application/json'
-                    },
-                    resolve: data => {
-                        resolve(data ? data : [])
-                    },
-                    reject: (error: any) => {
-                        apiErrorHandler(RequestType.ADD_NOTIFICATION_TARGETS, error)
-                        reject(error)
-                    }
-                },
-                JSON.stringify(target)
-            )
-        })
+        return notificationApi.addNotificationTarget(target)
     }
 
     let deleteNotificationTarget = (target: NotificationTarget): Promise<void> => {
-        return new Promise((resolve, reject) => {
-            let googleId = sessionStorage.getItem('googleId')
-            if (!googleId) {
-                toast.error('You need to be logged in to delete a notification targets')
-                reject()
-                return
-            }
-
-            httpApi.sendApiRequest(
-                {
-                    type: RequestType.ADD_NOTIFICATION_TARGETS,
-                    customRequestURL: `${getApiEndpoint()}/notifications/targets`,
-                    requestMethod: 'DELETE',
-                    data: '',
-                    requestHeader: {
-                        GoogleToken: googleId,
-                        'Content-Type': 'application/json'
-                    },
-                    resolve: data => {
-                        resolve(data ? data : [])
-                    },
-                    reject: (error: any) => {
-                        apiErrorHandler(RequestType.ADD_NOTIFICATION_TARGETS, error)
-                        reject(error)
-                    }
-                },
-                JSON.stringify(target)
-            )
-        })
+        return notificationApi.deleteNotificationTarget(target)
     }
 
-    let updateNotificationTarget = (target: NotificationTarget): Promise<void> => {
-        return new Promise((resolve, reject) => {
-            let googleId = sessionStorage.getItem('googleId')
-            if (!googleId) {
-                toast.error('You need to be logged in to update a notification targets')
-                reject()
-                return
-            }
-
-            httpApi.sendApiRequest(
-                {
-                    type: RequestType.UPDATE_NOTIFICATION_TARGET,
-                    customRequestURL: `${getApiEndpoint()}/notifications/targets`,
-                    requestMethod: 'PUT',
-                    data: '',
-                    requestHeader: {
-                        GoogleToken: googleId,
-                        'Content-Type': 'application/json'
-                    },
-                    resolve: data => {
-                        resolve(data ? data : [])
-                    },
-                    reject: (error: any) => {
-                        apiErrorHandler(RequestType.ADD_NOTIFICATION_TARGETS, error)
-                        reject(error)
-                    }
-                },
-                JSON.stringify(target)
-            )
-        })
+    let updateNotificationTarget = (target: NotificationTarget): Promise<NotificationTarget> => {
+        return notificationApi.updateNotificationTarget(target)
     }
 
     let sendTestNotification = (target: NotificationTarget): Promise<void> => {
-        return new Promise((resolve, reject) => {
-            let googleId = sessionStorage.getItem('googleId')
-            if (!googleId) {
-                toast.error('You need to be logged in to send a test notification')
-                reject()
-                return
-            }
-
-            httpApi.sendApiRequest(
-                {
-                    type: RequestType.SEND_TEST_NOTIFICATION,
-                    customRequestURL: `${getApiEndpoint()}/notifications/targets/test`,
-                    data: '',
-                    requestMethod: 'POST',
-                    requestHeader: {
-                        GoogleToken: googleId,
-                        'Content-Type': 'application/json'
-                    },
-                    resolve: () => {
-                        resolve()
-                    },
-                    reject: (error: any) => {
-                        apiErrorHandler(RequestType.SEND_TEST_NOTIFICATION, error)
-                        reject(error)
-                    }
-                },
-                JSON.stringify(target)
-            )
-        })
+        return notificationApi.sendTestNotification(target)
     }
 
     let getNotificationSubscriptions = (): Promise<NotificationSubscription[]> => {
-        return new Promise((resolve, reject) => {
-            let googleId = sessionStorage.getItem('googleId')
-            if (!googleId) {
-                toast.error('You need to be logged in to load notification subscriptions')
-                reject()
-                return
-            }
-
-            httpApi.sendApiRequest({
-                type: RequestType.GET_NOTIFICATION_SUBSCRIPTION,
-                customRequestURL: `${getApiEndpoint()}/notifications/subscriptions`,
-                requestMethod: 'GET',
-                data: '',
-                requestHeader: {
-                    GoogleToken: googleId,
-                    'Content-Type': 'application/json'
-                },
-                resolve: data => {
-                    resolve(data ? data : [])
-                },
-                reject: (error: any) => {
-                    apiErrorHandler(RequestType.GET_NOTIFICATION_SUBSCRIPTION, error)
-                    reject(error)
-                }
-            })
-        })
+        return notificationApi.getNotificationSubscriptions()
     }
 
     let createNotificationSubscription = (subscription: NotificationSubscription): Promise<NotificationSubscription> => {
-        return new Promise((resolve, reject) => {
-            let googleId = sessionStorage.getItem('googleId')
-            if (!googleId) {
-                toast.error('You need to be logged in to create a notification subscription')
-                reject()
-                return
-            }
-
-            httpApi.sendApiRequest(
-                {
-                    type: RequestType.ADD_NOTIFICATION_SUBSCRIPTION,
-                    customRequestURL: `${getApiEndpoint()}/notifications/subscriptions`,
-                    requestMethod: 'POST',
-                    data: '',
-                    requestHeader: {
-                        GoogleToken: googleId,
-                        'Content-Type': 'application/json'
-                    },
-                    resolve: data => {
-                        resolve(data)
-                    },
-                    reject: (error: any) => {
-                        apiErrorHandler(RequestType.ADD_NOTIFICATION_SUBSCRIPTION, error)
-                        reject(error)
-                    }
-                },
-                JSON.stringify(subscription)
-            )
-        })
+        return notificationApi.createNotificationSubscription(subscription)
     }
 
     let deleteNotificationSubscription = (subscription: NotificationSubscription): Promise<void> => {
-        return new Promise((resolve, reject) => {
-            let googleId = sessionStorage.getItem('googleId')
-            if (!googleId) {
-                toast.error('You need to be logged in to delete a notification subscription')
-                reject()
-                return
-            }
-
-            httpApi.sendApiRequest(
-                {
-                    type: RequestType.DELETE_NOTIFICATION_SUBSCRIPTION,
-                    customRequestURL: `${getApiEndpoint()}/notifications/subscriptions`,
-                    requestMethod: 'DELETE',
-                    data: '',
-                    requestHeader: {
-                        GoogleToken: googleId,
-                        'Content-Type': 'application/json'
-                    },
-                    resolve: () => {
-                        resolve()
-                    },
-                    reject: (error: any) => {
-                        apiErrorHandler(RequestType.DELETE_NOTIFICATION_SUBSCRIPTION, error)
-                        reject(error)
-                    }
-                },
-                JSON.stringify(subscription)
-            )
-        })
+        return notificationApi.deleteNotificationSubscription(subscription)
     }
 
     let getPublishedConfigs = (): Promise<string[]> => {
@@ -2605,77 +2190,7 @@ export function initAPI(returnSSRResponse: boolean = false): API {
         })
     }
 
-    let requestArchivedAuctions = (itemTag: string, itemFilter?: ItemFilter): Promise<ArchivedAuctionResponse> => {
-        return new Promise((resolve, reject) => {
-            let googleId = sessionStorage.getItem('googleId')
-            if (!googleId) {
-                toast.error('You need to be logged in to request archived auctions.')
-                reject()
-                return
-            }
-
-            let params = new URLSearchParams()
-            if (itemFilter && Object.keys(itemFilter).length > 0) {
-                params = new URLSearchParams(itemFilter)
-            }
-
-            httpApi.sendApiRequest({
-                type: RequestType.ARCHIVED_AUCTIONS,
-                customRequestURL: `${getApiEndpoint()}/auctions/tag/${itemTag}/archive/overview?${params.toString()}`,
-                requestMethod: 'GET',
-                data: '',
-                requestHeader: {
-                    GoogleToken: googleId,
-                    'Content-Type': 'application/json'
-                },
-                resolve: result => {
-                    resolve(parseArchivedAuctions(result))
-                },
-                reject: (error: any) => {
-                    apiErrorHandler(RequestType.ARCHIVED_AUCTIONS, error, { itemTag, itemFilter })
-                    reject(error)
-                }
-            })
-        })
-    }
-
-    let exportArchivedAuctionsData = (itemTag: string, itemFilter: ItemFilter, discordWebhookUrl: string, flags: string[]): Promise<void> => {
-        return new Promise((resolve, reject) => {
-            let googleId = sessionStorage.getItem('googleId')
-            if (!googleId) {
-                toast.error('You need to be logged in to export archived auctions.')
-                reject()
-                return
-            }
-
-            httpApi.sendApiRequest(
-                {
-                    type: RequestType.EXPORT_ARCHIVED_AUCTIONS,
-                    customRequestURL: `${getApiEndpoint()}/auctions/tag/${itemTag}/archive/export`,
-                    requestMethod: 'POST',
-                    data: '',
-                    requestHeader: {
-                        GoogleToken: googleId,
-                        'Content-Type': 'application/json'
-                    },
-                    resolve: () => {
-                        resolve()
-                    },
-                    reject: (error: any) => {
-                        apiErrorHandler(RequestType.EXPORT_ARCHIVED_AUCTIONS, error, { itemTag, itemFilter })
-                        reject(error)
-                    }
-                },
-                JSON.stringify({
-                    filters: itemFilter,
-                    discordWebhookUrl: discordWebhookUrl,
-                    flags: flags.length > 0 ? flags.toString() : undefined
-                })
-            )
-        })
-    }
-
-    let getLinkvertiseLink = (): Promise<string> => {
+    let getLinkvertiseLink = (provider: string = 'linkvertise'): Promise<string> => {
         return new Promise((resolve, reject) => {
             let googleId = sessionStorage.getItem('googleId')
             if (!googleId) {
@@ -2684,45 +2199,19 @@ export function initAPI(returnSSRResponse: boolean = false): API {
                 return
             }
 
-            httpApi.sendApiRequest({
-                type: RequestType.GET_LINKVERTISE_LINK,
-                customRequestURL: `${getApiEndpoint()}/linkvertise`,
-                requestMethod: 'GET',
-                data: '',
-                requestHeader: {
-                    GoogleToken: googleId,
-                    'Content-Type': 'application/json'
-                },
-                resolve: link => {
-                    resolve(link)
-                },
-                reject: (error: any) => {
-                    apiErrorHandler(RequestType.GET_LINKVERTISE_LINK, error)
+            getApiLinkvertise({ provider }, googleTokenHeaders(googleId))
+                .then(response => {
+                    const status = response.status as number
+                    if (status < 200 || status >= 300) {
+                        const error = response.data as any
+                        reject(error)
+                        return
+                    }
+                    resolve(response.data as any)
+                })
+                .catch(error => {
                     reject(error)
-                }
-            })
-        })
-    }
-
-    let purchasePremiumSubscription = (productSlug: string, googleToken: string): Promise<PaymentResponse> => {
-        return new Promise((resolve, reject) => {
-            httpApi.sendApiRequest({
-                type: RequestType.PURCHASE_PREMIUM_SUBSCRIPTION,
-                customRequestURL: `${getApiEndpoint()}/premium/subscription/${productSlug}`,
-                requestMethod: 'POST',
-                data: '',
-                requestHeader: {
-                    GoogleToken: googleToken,
-                    'Content-Type': 'application/json'
-                },
-                resolve: data => {
-                    resolve(parsePaymentResponse(data))
-                },
-                reject: (error: any) => {
-                    apiErrorHandler(RequestType.PURCHASE_PREMIUM_SUBSCRIPTION, error)
-                    reject(error)
-                }
-            })
+                })
         })
     }
 
@@ -2735,23 +2224,15 @@ export function initAPI(returnSSRResponse: boolean = false): API {
                 return
             }
 
-            httpApi.sendApiRequest({
-                type: RequestType.CREATE_PREMIUM_SUBSCRIPTION,
-                customRequestURL: `${getApiEndpoint()}/premium/subscription`,
-                requestMethod: 'GET',
-                data: '',
-                requestHeader: {
-                    GoogleToken: googleId,
-                    'Content-Type': 'application/json'
-                },
-                resolve: (subscriptions: any = []) => {
+            getApiPremiumSubscription(googleTokenHeaders(googleId))
+                .then(response => {
+                    let subscriptions = (response.data as any) ?? []
                     resolve(subscriptions.map(parsePremiumSubscription))
-                },
-                reject: (error: any) => {
+                })
+                .catch(error => {
                     apiErrorHandler(RequestType.CREATE_PREMIUM_SUBSCRIPTION, error)
                     reject(error)
-                }
-            })
+                })
         })
     }
 
@@ -2764,20 +2245,41 @@ export function initAPI(returnSSRResponse: boolean = false): API {
                 return
             }
 
+            deleteApiPremiumSubscriptionExternalId(id, googleTokenHeaders(googleId))
+                .then(response => {
+                    if (response.status !== 200) throw new Error('Cancellation failed. Your subscription has not been canceled. Please try again.')
+                    resolve()
+                })
+                .catch(error => {
+                    apiErrorHandler(RequestType.DELETE_PREMIUM_SUBSCRIPTION, error)
+                    reject(error)
+                })
+        })
+    }
+
+    let deleteAccount = (): Promise<AccountDeletionResult> => {
+        return new Promise((resolve, reject) => {
+            let googleId = sessionStorage.getItem('googleId')
+            if (!googleId) {
+                toast.error('You need to be logged in to delete your account.')
+                reject()
+                return
+            }
+
             httpApi.sendApiRequest({
-                type: RequestType.DELETE_PREMIUM_SUBSCRIPTION,
-                customRequestURL: `${getApiEndpoint()}/premium/subscription/${id}`,
+                type: RequestType.DELETE_ACCOUNT,
+                customRequestURL: `${getApiEndpoint()}/user/me`,
                 requestMethod: 'DELETE',
                 data: '',
                 requestHeader: {
                     GoogleToken: googleId,
                     'Content-Type': 'application/json'
                 },
-                resolve: () => {
-                    resolve()
+                resolve: (data: AccountDeletionResult) => {
+                    resolve(data)
                 },
                 reject: (error: any) => {
-                    apiErrorHandler(RequestType.DELETE_PREMIUM_SUBSCRIPTION, error)
+                    apiErrorHandler(RequestType.DELETE_ACCOUNT, error)
                     reject(error)
                 }
             })
@@ -2785,20 +2287,12 @@ export function initAPI(returnSSRResponse: boolean = false): API {
     }
 
     let getCraftInstructions = (itemTag: string): Promise<CraftingInstructions> => {
-        return new Promise((resolve, reject) => {
-            httpApi.sendApiRequest({
-                type: RequestType.GET_CRAFTING_INSTRUCTIONS,
-                customRequestURL: `${getApiEndpoint()}/craft/${itemTag}/instructions`,
-                data: '',
-                resolve: data => {
-                    resolve(parseCraftingInstructions(data))
-                },
-                reject: (error: any) => {
-                    apiErrorHandler(RequestType.GET_CRAFTING_INSTRUCTIONS, error, itemTag)
-                    reject(error)
-                }
+        return getApiCraftItemTagInstructions(itemTag)
+            .then(response => parseCraftingInstructions(response.data))
+            .catch(error => {
+                apiErrorHandler(RequestType.GET_CRAFTING_INSTRUCTIONS, error, itemTag)
+                throw error
             })
-        })
     }
 
     return {
@@ -2807,6 +2301,10 @@ export function initAPI(returnSSRResponse: boolean = false): API {
         getItemDetails,
         getItemPrices,
         getAuctions,
+        searchActiveAuctions,
+        getActiveAuctionCount,
+        resolveActiveQuery,
+        subscribeActiveAuctions,
         getBids,
         getEnchantments,
         getAuctionDetails,
@@ -2819,11 +2317,12 @@ export function initAPI(returnSSRResponse: boolean = false): API {
         unsubscribe,
         getNotificationListener,
         loginWithToken,
-        stripePurchase,
-        setToken,
         getRecentAuctions,
         getFlips,
         subscribeFlips,
+        subscribeAuctionUpdates,
+        subscribeSoldAuctions,
+        unsubscribeUpdates,
         getFilters,
         getNewPlayers,
         getNewItems,
@@ -2831,8 +2330,6 @@ export function initAPI(returnSSRResponse: boolean = false): API {
         getEndedAuctions,
         getNewAuctions,
         getFlipBasedAuctions,
-        paypalPurchase,
-        lemonsqueezyPurchase,
         getRefInfo,
         setRef,
         getActiveAuctions,
@@ -2844,6 +2341,8 @@ export function initAPI(returnSSRResponse: boolean = false): API {
         getFlipUpdateTime,
         playerSearch,
         getProfitableCrafts,
+        getCraftAcquisitionPlan,
+        getBestMinions,
         getLowSupplyItems,
         sendFeedback,
         triggerPlayerNameCheck,
@@ -2855,12 +2354,13 @@ export function initAPI(returnSSRResponse: boolean = false): API {
         getPreloadFlips,
         getItemPriceSummary,
         purchaseWithCoflcoins,
+        getTermsStatus,
+        acceptTerms,
         subscribeCoflCoinChange,
         getCoflcoinBalance,
         setFlipSetting,
         getKatFlips,
         getTrackedFlipsForPlayer,
-        transferCoflCoins,
         getBazaarSnapshot,
         getBazaarPrices,
         getBazaarPricesByRange,
@@ -2869,7 +2369,6 @@ export function initAPI(returnSSRResponse: boolean = false): API {
         setPrivacySettings,
         checkRat,
         getPremiumProducts,
-        unsubscribeAll,
         getItemNames,
         checkFilter,
         refreshLoadPremiumProducts,
@@ -2892,13 +2391,11 @@ export function initAPI(returnSSRResponse: boolean = false): API {
         getPublishedConfigs,
         loadConfig,
         updateConfig,
-        requestArchivedAuctions,
-        exportArchivedAuctionsData,
         getLinkvertiseLink,
         getPremiumSubscriptions,
         cancelPremiumSubscription,
-        purchasePremiumSubscription,
-        getCraftInstructions
+        getCraftInstructions,
+        deleteAccount
     }
 }
 

@@ -1,0 +1,144 @@
+.page {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 0 clamp(16px, 3vw, 36px) 2rem;
+    color: #eef0f3;
+    --mayor-muted: #b7c1cc;
+    --mayor-line: #46505a;
+}
+.page a {
+    color: #a4d5ff;
+    text-underline-offset: 0.18em;
+}
+.page a:hover {
+    color: #d3ebff;
+}
+.header {
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--mayor-line);
+}
+.nav {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.45rem 1.25rem;
+}
+.page h1 {
+    margin: 1.75rem 0 1rem;
+    font-size: clamp(2rem, 5vw, 3.25rem);
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+    font-weight: 650;
+}
+.page h2 {
+    font-size: clamp(1.35rem, 3vw, 1.7rem);
+}
+.page section {
+    scroll-margin-top: 1rem;
+}
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: 0.85rem;
+    margin: 1.25rem 0;
+}
+.card {
+    padding: 1.2rem;
+    border: 1px solid var(--mayor-line);
+    border-radius: 0.65rem;
+    background: #2a3036;
+}
+.card:first-child {
+    border-top: 3px solid #e6b961;
+    padding-top: calc(1.2rem - 2px);
+    background: #33312e;
+}
+.card h2 {
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--mayor-muted);
+}
+.name {
+    font-size: clamp(1.4rem, 3vw, 1.95rem);
+    line-height: 1.15;
+    font-weight: 650;
+    margin: 0.55rem 0;
+}
+.card p:last-child {
+    margin-bottom: 0;
+}
+.muted {
+    color: var(--mayor-muted);
+}
+.section {
+    margin: 2rem 0;
+}
+.schedule {
+    margin: 0;
+}
+.schedule div {
+    display: grid;
+    grid-template-columns: minmax(12rem, 1fr) 1fr;
+    gap: 0.25rem 1rem;
+    padding: 0.8rem 0;
+    border-bottom: 1px solid var(--mayor-line);
+}
+.schedule dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+}
+.perks {
+    margin: 0.6rem 0 0;
+}
+.perks dt {
+    margin-top: 0.65rem;
+}
+.perks dd {
+    color: var(--mayor-muted);
+    margin: 0.15rem 0 0.45rem;
+}
+.candidates {
+    list-style: none;
+    padding: 0;
+}
+.candidates > li {
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--mayor-line);
+}
+.candidates summary {
+    cursor: pointer;
+}
+.table {
+    width: 100%;
+    margin-top: 1rem;
+    border-collapse: collapse;
+}
+.table td,
+.table th {
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--mayor-line);
+    padding: 0.65rem 0.5rem;
+}
+.table thead {
+    color: var(--mayor-muted);
+}
+.filter {
+    display: block;
+    max-width: 28rem;
+}
+.filter input {
+    margin-top: 0.3rem;
+}
+@media (max-width: 520px) {
+    .schedule div {
+        grid-template-columns: 1fr;
+    }
+    .nav {
+        gap: 0.5rem 0.85rem;
+    }
+    .table td,
+    .table th {
+        padding: 0.55rem 0.25rem;
+    }
+}

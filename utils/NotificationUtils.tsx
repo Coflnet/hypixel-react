@@ -1,6 +1,7 @@
 import { toast } from 'react-toastify'
 import cacheUtils from './CacheUtils'
-import { canUseClipBoard, writeToClipboard } from './ClipboardUtils'
+import { canUseClipBoard } from './ClipboardUtils'
+import { copyAndRunInGame } from './InGameCommandUtils'
 
 export default function registerNotificationCallback(router) {
     let interval = setInterval(function () {
@@ -22,7 +23,7 @@ export default function registerNotificationCallback(router) {
         toast.info(notification.title + '\n' + notification.body, {
             onClick: () => {
                 if (canUseClipBoard()) {
-                    writeToClipboard('/viewauction ' + notification.click_action.split(/\/auction\//)[1])
+                    copyAndRunInGame('/viewauction ' + notification.click_action.split(/\/auction\//)[1], { copiedMessage: null, hideToast: true })
                 }
                 router.push('/' + notification.click_action.match(/\/\/[^/]+\/([^.]+)/)[1])
             },
@@ -61,6 +62,26 @@ export function getNotificationTypeAsString(type: NotificationType | number): st
     }
 }
 
+/**
+ * A one-line stand-in for the raw target value. Push tokens are hundreds of characters and Discord
+ * webhook urls contain a secret, so neither is useful (or safe) to print in full - only enough to tell
+ * two entries apart is shown, the full value can still be copied.
+ */
+export function getShortNotificationTarget(target: NotificationTarget): string {
+    let value = target.target || ''
+    if (!value) {
+        return ''
+    }
+    if (isNotificationType(target.type, 'FIREBASE')) {
+        return `Push token …${value.slice(-6)}`
+    }
+    if (isNotificationType(target.type, 'DiscordWebhook') || isNotificationType(target.type, 'WEBHOOK')) {
+        let webhookId = value.match(/webhooks\/(\d+)/)
+        return webhookId ? `Webhook …${webhookId[1].slice(-6)}` : 'Webhook url'
+    }
+    return value.length > 40 ? `${value.slice(0, 37)}…` : value
+}
+
 export function getNotficationWhenEnumAsString(when: NotificationWhen | number): string {
     switch (when) {
         case 0:
@@ -75,4 +96,37 @@ export function getNotficationWhenEnumAsString(when: NotificationWhen | number):
         default:
             return 'Never'
     }
+}
+
+// The API sends notification type/when either as string enum names or as their numeric value depending on the endpoint.
+// These helpers let callers compare against a name without caring which form they got.
+const NOTIFICATION_TYPE_NUMBERS: { [key in NotificationType]?: number } = {
+    WEBHOOK: 1,
+    DISCORD: 2,
+    DiscordWebhook: 3,
+    FIREBASE: 4,
+    EMAIL: 5,
+    InGame: 6
+}
+
+const NOTIFICATION_WHEN_NUMBERS: { [key in NotificationWhen]: number } = {
+    NEVER: 0,
+    AfterFail: 1,
+    ALWAYS: 2
+}
+
+export function isNotificationType(type: NotificationType | number | undefined, name: NotificationType): boolean {
+    return type === name || type === NOTIFICATION_TYPE_NUMBERS[name]
+}
+
+export function isNotificationWhen(when: NotificationWhen | number | undefined, name: NotificationWhen): boolean {
+    return when === name || when === NOTIFICATION_WHEN_NUMBERS[name]
+}
+
+/**
+ * Finds the target that marks in-game notifications as disabled (type InGame, when NEVER).
+ * Only one such marker is ever needed per user; it is shared across all notifiers.
+ */
+export function findInGameNeverTarget(targets: NotificationTarget[]): NotificationTarget | undefined {
+    return targets.find(t => isNotificationType(t.type, 'InGame') && isNotificationWhen(t.when, 'NEVER'))
 }

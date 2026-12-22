@@ -16,7 +16,7 @@ async function getIndexDoc() {
         const fileContent = await fs.readFile(filePath, 'utf8')
         const { content, data } = matter(fileContent)
         return { content, data }
-    } catch (error) {
+    } catch {
         // It's okay if the index page doesn't exist
         return null
     }
@@ -51,6 +51,6 @@ export const metadata = getHeadMetadata(
     'Comprehensive guides and documentation for Hypixel SkyBlock tools, trading strategies, mod features, and optimization tips. Learn how to maximize your profits and improve your gameplay.',
     undefined,
     undefined,
-    undefined,
+    'SkyCofl Wiki',
     getCanonicalUrl('/wiki')
 )

@@ -52,7 +52,8 @@ const flipKinds = [
         description: (
             <span>
                 Composter Flips let you profit from the Garden update by converting crops and resources in the composter. Its part of the profitable task system
-                of our mod, run <code>/cofl task</code> to access it.
+                of our mod, run <code>/cofl task</code> to access it. Community coins/hour for all tasks are on the{' '}
+                <Link href="/tasks">money making methods page</Link>.
             </span>
         ),
         icon: <Agriculture fontSize="large" />
@@ -110,7 +111,7 @@ const flipKinds = [
     },
     {
         name: 'Mayor Flips',
-        path: '/mayor',
+        path: '/mayor#mayor-flips',
         description:
             'Capitalize on Hypixel SkyBlock mayor elections! Our analysis uses historic price data from previous mayor terms to predict which items will surge or drop when the next mayor is elected. Perfect for planning ahead and maximizing election profits.',
         icon: <HowToVote fontSize="large" />

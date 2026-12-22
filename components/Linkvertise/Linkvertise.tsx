@@ -5,32 +5,38 @@ import { getLoadingElement } from '../../utils/LoadingUtils'
 import { useWasAlreadyLoggedIn } from '../../utils/Hooks'
 import GoogleSignIn from '../GoogleSignIn/GoogleSignIn'
 import { useRouter } from 'next/navigation'
-import { AUTO_REDIRECT_FROM_LINKVERTISE_EXPLANATION, getSetting, setSetting } from '../../utils/SettingsUtils'
-import { Container, Card, Form, Button } from 'react-bootstrap'
+import { AUTO_REDIRECT_FROM_LINKVERTISE_EXPLANATION, LAST_AD_TASK_PROVIDER, getSetting, setSetting } from '../../utils/SettingsUtils'
+import { Container, Card, Form, Button, Alert } from 'react-bootstrap'
 
-export default function LowSupply() {
-    let [isLoggedIn, setIsLoggedIn] = useState(false)
-    let wasAlreadyLoggedIn = useWasAlreadyLoggedIn()
-    let [isRedirecting, setIsRedirecting] = useState(false)
-    let [autoredirect, setAutoRedirect] = useState(!!getSetting(AUTO_REDIRECT_FROM_LINKVERTISE_EXPLANATION))
-    let router = useRouter()
+export default function AdTask() {
+    const [isLoggedIn, setIsLoggedIn] = useState(false)
+    const wasAlreadyLoggedIn = useWasAlreadyLoggedIn()
+    const [isRedirecting, setIsRedirecting] = useState(false)
+    const [errorMessage, setErrorMessage] = useState<string | null>(null)
+    const [autoredirect, setAutoRedirect] = useState(!!getSetting(AUTO_REDIRECT_FROM_LINKVERTISE_EXPLANATION))
+    const router = useRouter()
 
     function onLogin() {
-        let googleId = sessionStorage.getItem('googleId')
+        const googleId = sessionStorage.getItem('googleId')
         if (googleId) {
             setIsLoggedIn(true)
 
             if (autoredirect) {
-                loadRedirectLink()
+                loadRedirectLink(getSetting(LAST_AD_TASK_PROVIDER, 'linkvertise'))
             }
         }
     }
 
-    function loadRedirectLink() {
+    function loadRedirectLink(provider: string) {
+        setSetting(LAST_AD_TASK_PROVIDER, provider)
         setIsRedirecting(true)
-        api.getLinkvertiseLink()
+        setErrorMessage(null)
+        api.getLinkvertiseLink(provider)
             .then(link => {
                 router.push(link)
+            })
+            .catch(error => {
+                setErrorMessage(error?.message || 'Could not start the task. Please try again later.')
             })
             .finally(() => {
                 setIsRedirecting(false)
@@ -46,14 +52,14 @@ export default function LowSupply() {
             <Container className="mt-4">
                 <Card className="mb-4">
                     <Card.Header>
-                        <Card.Title>What is Linkvertise?</Card.Title>
+                        <Card.Title>What are ad tasks?</Card.Title>
                     </Card.Header>
                     <Card.Body>
                         <Card.Text>
-                            Linkvertise is a service we use to offer our users a way to access the Starter Premium plan for free by completing simple tasks
-                            (mostly visiting websites of their partners). Instead of paying with money, you can unlock premium content by following a few steps
-                            on the Linkvertise platform. This is a great way for you to enjoy additional features without any direct cost while supporting our
-                            website.
+                            Linkvertise and LootLabs are services we use to offer our users a way to access the Starter Premium plan for free by completing
+                            simple tasks (mostly visiting websites of their partners). Instead of paying with money, you can unlock premium content by following
+                            a few steps on the provider's platform. This is a great way for you to enjoy additional features without any direct cost while
+                            supporting our website. Both providers grant the same reward, so you can pick whichever one you prefer.
                         </Card.Text>
                     </Card.Body>
                 </Card>
@@ -65,10 +71,10 @@ export default function LowSupply() {
                         <Card.Text>
                             <ol>
                                 <li>
-                                    <strong>Click Button below to get redirected to Linkvertise</strong>
+                                    <strong>Click one of the buttons below to get redirected to Linkvertise or LootLabs</strong>
                                 </li>
                                 <li>
-                                    <strong>Click on the orange "Get Website"</strong>
+                                    <strong>Follow the steps on the provider's page (on Linkvertise, click the orange "Get Website")</strong>
                                 </li>
                                 <li>
                                     <strong>Choose one of the presented tasks and complete it (by visiting that website)</strong>
@@ -86,19 +92,29 @@ export default function LowSupply() {
                 <p>Thank you for your support and enjoy your premium experience!</p>
             </Container>
             <hr />
-            {!isLoggedIn && !wasAlreadyLoggedIn && <p>To use Linkvertise, please login with Google: </p>}
+            {errorMessage && (
+                <Alert variant="danger" dismissible onClose={() => setErrorMessage(null)}>
+                    {errorMessage}
+                </Alert>
+            )}
+            {!isLoggedIn && !wasAlreadyLoggedIn && <p>To start an ad task, please login with Google: </p>}
             <GoogleSignIn onAfterLogin={onLogin} onLoginFail={onLoginFail} />
             {isLoggedIn && (
                 <div style={{ display: 'flex', flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Button onClick={loadRedirectLink}>Get redirected to Linkvertise</Button>
+                    <div style={{ display: 'flex', flexDirection: 'row', gap: 10 }}>
+                        <Button onClick={() => loadRedirectLink('linkvertise')}>Get redirected to Linkvertise</Button>
+                        <Button variant="secondary" onClick={() => loadRedirectLink('lootlabs')}>
+                            Get redirected to LootLabs
+                        </Button>
+                    </div>
                     <Form.Group>
                         <Form.Label htmlFor="autoRedirect" style={{ marginRight: 5 }}>
-                            Next time automatically redirect to Linkvertise
+                            Next time automatically redirect to the provider I last used
                         </Form.Label>
                         <Form.Check
                             id="autoRedirect"
                             inline
-                            onChange={e => {
+                            onChange={() => {
                                 setSetting(AUTO_REDIRECT_FROM_LINKVERTISE_EXPLANATION, !autoredirect)
                                 setAutoRedirect(!autoredirect)
                             }}

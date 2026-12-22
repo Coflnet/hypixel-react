@@ -5,17 +5,9 @@ import { ToggleButton, ToggleButtonGroup } from 'react-bootstrap'
 import { getURLSearchParam } from '../../utils/Parser/URLParser'
 import styles from './ItemPriceRange.module.css'
 import { isClientSideRendering } from '../../utils/SSRUtils'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-
-export enum DateRange {
-    ACTIVE = 'active',
-    HOUR = 'hour',
-    DAY = 'day',
-    WEEK = 'week',
-    MONTH = 'month',
-    YEAR = 'year',
-    ALL = 'full'
-}
+import { usePathname, useSearchParams } from 'next/navigation'
+import { VALID_RANGES, DateRange, DEFAULT_DATE_RANGE } from '../../hooks/useValidRange'
+export { DateRange, DEFAULT_DATE_RANGE }
 
 interface Props {
     onRangeChange?(timespan: DateRange): void
@@ -27,19 +19,20 @@ interface Props {
     dateRangesToDisplay: DateRange[]
 }
 
-export let DEFAULT_DATE_RANGE = DateRange.DAY
-
 // Track URL updates to detect loops
 const URL_UPDATE_WINDOW = 5000 // 5 seconds
 const MAX_URL_UPDATES = 3 // Max updates in the window before we stop
 
 export function ItemPriceRange(props: Props) {
     const { trackEvent } = useMatomo()
-    let pathname = usePathname()
-    let router = useRouter()
-    let searchParams = useSearchParams()
-    let [selectedDateRange, _setSelectedDateRange] = useState(searchParams.get('range') || DEFAULT_DATE_RANGE)
-    let urlUpdateCountRef = useRef<number[]>([])
+    const pathname = usePathname()
+    const searchParams = useSearchParams()
+    const [selectedDateRange, _setSelectedDateRange] = useState<DateRange>(() => {
+        const urlRange = searchParams.get('range')
+        return urlRange && VALID_RANGES.includes(urlRange) ? (urlRange as DateRange) : DEFAULT_DATE_RANGE
+    })
+    const urlUpdateCountRef = useRef<number[]>([])
+    const defaultRangeRef = useRef<DateRange>(DEFAULT_DATE_RANGE)
 
     useEffect(() => {
         if (props.disableAllTime && selectedDateRange === DateRange.ALL) {
@@ -60,38 +53,39 @@ export function ItemPriceRange(props: Props) {
     }, [props.disableYear, selectedDateRange])
 
     useEffect(() => {
-        let range = getURLSearchParam('range')
-        if (!range) {
+        const range = getURLSearchParam('range')
+        if (!range || !VALID_RANGES.includes(range)) {
             return
         }
-        DEFAULT_DATE_RANGE = range as DateRange
+        defaultRangeRef.current = range as DateRange
 
         setTimeout(() => {
             setSelectedDateRange(range as DateRange)
-            DEFAULT_DATE_RANGE = DateRange.DAY
+            defaultRangeRef.current = DateRange.DAY
         }, 500)
     }, [])
 
     useEffect(() => {
         if (props.item !== undefined) {
-            setSelectedDateRange(DEFAULT_DATE_RANGE)
+            setSelectedDateRange(defaultRangeRef.current)
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [props.item.tag])
 
     useEffect(() => {
-        let setTo = selectedDateRange === DateRange.ACTIVE ? DateRange.ACTIVE : DEFAULT_DATE_RANGE
+        const setTo = selectedDateRange === DateRange.ACTIVE ? DateRange.ACTIVE : defaultRangeRef.current
         onRangeChange(setTo)
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [props.setToDefaultRangeSwitch])
 
-    function setSelectedDateRange(range: string) {
+    function setSelectedDateRange(range: DateRange) {
         if (isClientSideRendering()) {
-            let searchParams = new URLSearchParams(window.location.search)
+            const searchParams = new URLSearchParams(window.location.search)
             const currentRange = searchParams.get('range')
+            const effectiveCurrentRange = currentRange && VALID_RANGES.includes(currentRange) ? (currentRange as DateRange) : DEFAULT_DATE_RANGE
             
             // Skip if the range is already set to the same value
-            if (currentRange === range) {
+            if (effectiveCurrentRange === range) {
                 _setSelectedDateRange(range)
                 return
             }
@@ -106,15 +100,27 @@ export function ItemPriceRange(props: Props) {
             }
             urlUpdateCountRef.current.push(now)
             
-            searchParams.set('range', range)
-            router.replace(`${pathname}?${searchParams.toString()}`)
+            if (range === DEFAULT_DATE_RANGE) {
+                searchParams.delete('range')
+            } else {
+                searchParams.set('range', range)
+            }
+
+            const nextSearch = searchParams.toString()
+            const currentSearch = window.location.search.startsWith('?') ? window.location.search.slice(1) : window.location.search
+
+            if (nextSearch !== currentSearch) {
+                const nextUrl = nextSearch ? `${pathname}?${nextSearch}` : pathname
+                window.history.replaceState(null, '', nextUrl)
+            }
+
             _setSelectedDateRange(range)
         } else {
             console.error('Tried to update url query "range" during serverside rendering')
         }
     }
 
-    let getButtonText = (range: DateRange): string => {
+    const getButtonText = (range: DateRange): string => {
         switch (range) {
             case DateRange.ACTIVE:
                 return 'Active'
@@ -133,18 +139,18 @@ export function ItemPriceRange(props: Props) {
         }
     }
 
-    let getButtonVariant = (range: DateRange): string => {
+    const getButtonVariant = (range: DateRange): string => {
         return range === selectedDateRange ? 'primary' : 'secondary'
     }
 
-    let onRangeChange = (newRange: DateRange) => {
+    const onRangeChange = (newRange: DateRange) => {
         setSelectedDateRange(newRange)
         if (props.onRangeChange) {
             props.onRangeChange(newRange)
         }
     }
 
-    let onRangeChangeClick = newRange => {
+    const onRangeChangeClick = newRange => {
         onRangeChange(newRange)
         trackEvent({
             category: 'changeItemPriceRange',
@@ -157,7 +163,7 @@ export function ItemPriceRange(props: Props) {
      * Here are all wrong focuses cleard
      * @param e
      */
-    let removeWrongFocus = () => {
+    const removeWrongFocus = () => {
         setTimeout(() => {
             let elements = document.querySelectorAll('.price-range-button.btn-light.focus')
             while (elements.length > 0) {
@@ -170,7 +176,7 @@ export function ItemPriceRange(props: Props) {
     return (
         <ToggleButtonGroup className={styles.itemPriceRange} type="radio" name="options" value={selectedDateRange} onChange={onRangeChangeClick}>
             {Object.keys(DateRange).map(key => {
-                let dateRange = DateRange[key]
+                const dateRange = DateRange[key]
                 if (props.dateRangesToDisplay.indexOf(dateRange) === -1) {
                     return null
                 }

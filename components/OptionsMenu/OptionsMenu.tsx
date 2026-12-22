@@ -1,9 +1,13 @@
 'use client'
 import React, { useState } from 'react'
+import Link from 'next/link'
 import MoreVertIcon from '@mui/icons-material/MoreVert'
 import styles from './OptionsMenu.module.css'
-import { Button, Dropdown, DropdownButton } from 'react-bootstrap'
+import { Button, Dropdown } from 'react-bootstrap'
 import BazaarExportModal from '../BazaarExportModal/BazaarExportModal'
+import { convertTagToName } from '../../utils/Formatter'
+import { buildArchiveUrl } from '../../utils/Parser/URLParser'
+import { useItemFilterFromUrl } from '../../hooks/useItemFilterFromUrl'
 
 interface Props {
     selected?: Player | Item
@@ -11,14 +15,29 @@ interface Props {
 interface AvailableLinks {
     title: string
     url: string
+    /** Tooltip/title text if it differs from the visible `title` label. */
+    tooltip?: string
+    /** Same-tab next/link navigation instead of opening an external site in a new tab. */
+    internal?: boolean
 }
 
-const CustomToggle = React.forwardRef(({ children, onClick }: any, ref) => (
+const minecraftWikiEnchantmentTitleOverrides: Record<string, string> = {
+    Bank: 'Bank_(Enchantment)',
+    Blessing: 'Blessing_(Enchantment)',
+    Experience: 'Experience_(Enchantment)',
+    Great_Spook: 'Great_Spook_(Enchantment)',
+    Green_Thumb: 'Green_Thumb_(Enchantment)',
+    Knockback: 'Knockback_(Enchantment)',
+    Toxophilite: 'Toxophilite_(Enchantment)',
+    Wisdom: 'Wisdom_(Enchantment)'
+}
+
+const CustomToggle = React.forwardRef<HTMLButtonElement, React.ComponentPropsWithoutRef<'button'>>(({ children, onClick }, ref) => (
     <button
-        ref={ref as any}
+        ref={ref}
         onClick={e => {
             e.preventDefault()
-            onClick(e)
+            onClick?.(e)
         }}
         type="button"
         aria-label="Options"
@@ -30,32 +49,56 @@ const CustomToggle = React.forwardRef(({ children, onClick }: any, ref) => (
 ))
 CustomToggle.displayName = 'CustomToggle'
 
+function formatWikiPageTitle(title: string) {
+    return title.trim().replace(/\s+/g, '_')
+}
+
+function getEnchantmentWikiBaseTitle(tag: string) {
+    return tag
+        .replace(/^ENCHANTMENT_/, '')
+        .replace(/_\d+$/, '')
+        .toLowerCase()
+        .split('_')
+        .map(part => part.charAt(0).toUpperCase() + part.slice(1))
+        .join('_')
+}
+
+function getItemTitle(item: Item) {
+    return item.name?.trim() || convertTagToName(item.tag)
+}
+
+function getMinecraftWikiTitle(item: Item) {
+    if (item.tag.startsWith('ENCHANTMENT_')) {
+        const enchantmentTitle = getEnchantmentWikiBaseTitle(item.tag)
+        return minecraftWikiEnchantmentTitleOverrides[enchantmentTitle] ?? enchantmentTitle
+    }
+
+    return formatWikiPageTitle(getItemTitle(item))
+}
+
 function OptionsMenu(props: Props) {
-    let available: AvailableLinks[] = []
-    let [showExportModal, setShowExportModal] = useState(false)
+    const available: AvailableLinks[] = []
+    const [showExportModal, setShowExportModal] = useState(false)
+    // Reactively tracks the URL's item filter (see hooks/useItemFilterFromUrl) so the Archive link
+    // stays in sync as the user changes filters on the page, not just what was there at mount time.
+    // SSR/first paint sees `{}` (no window yet), matching every other client-only URL read here.
+    const itemFilter = useItemFilterFromUrl()
+
     const isItemPage = (props.selected as Item)?.tag !== undefined
     const isPlayerPage = !isItemPage
     const isBazaarItem = isItemPage && (props.selected as Item).bazaar
     if (isItemPage) {
-        let tag = (props.selected as Item).tag
-        let fandomName = (props.selected as Item).name ?? tag
-        let wikiName = (props.selected as Item).name ?? tag
-        if (tag.startsWith('ENCHANTMENT_')) {
-            fandomName = tag.replace('ENCHANTMENT_', '').replace('ULTIMATE_', '').replace(/_\d/, '').toLowerCase()
-            fandomName = fandomName
-                .split('_')
-                .map(part => part.charAt(0).toUpperCase() + part.slice(1).toLowerCase())
-                .join('_')
-            wikiName = fandomName + '_Enchantment'
-        }
-        available.push({ title: 'Fandom', url: 'https://hypixel-skyblock.fandom.com/wiki/' + fandomName })
-        available.push({ title: 'Wiki', url: 'https://wiki.hypixel.net/' + wikiName })
+        const selectedItem = props.selected as Item
+        const tag = selectedItem.tag
+        available.push({ title: 'Wiki', url: 'https://hypixelskyblock.minecraft.wiki/w/' + getMinecraftWikiTitle(selectedItem) })
         if ((props.selected as Item).bazaar) {
             available.push({ title: 'Bazaartracker', url: 'https://bazaartracker.com/product/' + tag.toLowerCase() })
             available.push({ title: 'BzMeta', url: 'https://skyblock.bz/product/' + tag.toLowerCase() })
+        } else {
+            available.push({ title: 'Archive', url: buildArchiveUrl(tag, itemFilter), tooltip: 'Query archived auctions', internal: true })
         }
     } else if (isPlayerPage) {
-        let player = props.selected as Player
+        const player = props.selected as Player
         available.push({ title: 'SkyCrypt', url: 'https://sky.shiiyu.moe/stats/' + player?.uuid })
         available.push({ title: 'Plancke', url: 'https://plancke.io/hypixel/player/stats/' + player?.name })
     }
@@ -82,11 +125,17 @@ function OptionsMenu(props: Props) {
     return (
         <div className={styles.optionsMenu}>
             <div className={styles.buttonsWrapper}>
-                {available.map((result, i) => (
-                    <a key={i} href={result.url} title={result.title} target="_blank" rel="noreferrer">
-                        <Button>{result.title}</Button>
-                    </a>
-                ))}
+                {available.map((result, i) =>
+                    result.internal ? (
+                        <Link key={i} href={result.url} title={result.tooltip ?? result.title}>
+                            <Button>{result.title}</Button>
+                        </Link>
+                    ) : (
+                        <a key={i} href={result.url} title={result.tooltip ?? result.title} target="_blank" rel="noreferrer">
+                            <Button>{result.title}</Button>
+                        </a>
+                    )
+                )}
                 {isBazaarItem && (
                     <Button variant="secondary" onClick={() => setShowExportModal(true)} style={{ marginLeft: 5 }}>
                         Export
@@ -97,16 +146,23 @@ function OptionsMenu(props: Props) {
             <Dropdown className={styles.dropdown}>
                 <Dropdown.Toggle as={CustomToggle}></Dropdown.Toggle>
                 <Dropdown.Menu id="dropdownMenuButton">
-                    {available.map((result, i) => (
-                        <Dropdown.Item
-                            key={result.url}
-                            onClick={() => {
-                                navigate(result.url)
-                            }}
-                        >
-                            {result.title}
-                        </Dropdown.Item>
-                    ))}
+                    {available.map(result =>
+                        result.internal ? (
+                            <Dropdown.Item as={Link} key={result.url} href={result.url} title={result.tooltip ?? result.title}>
+                                {result.title}
+                            </Dropdown.Item>
+                        ) : (
+                            <Dropdown.Item
+                                key={result.url}
+                                title={result.tooltip ?? result.title}
+                                onClick={() => {
+                                    navigate(result.url)
+                                }}
+                            >
+                                {result.title}
+                            </Dropdown.Item>
+                        )
+                    )}
                     {isBazaarItem && (
                         <Dropdown.Item onClick={() => setShowExportModal(true)}>Export</Dropdown.Item>
                     )}

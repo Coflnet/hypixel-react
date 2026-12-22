@@ -1,29 +1,28 @@
 import { Suspense } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { initAPI } from '../../../../api/ApiHelper'
 import { FlipTracking } from '../../../../components/FlipTracking/FlipTracking'
 import Search from '../../../../components/Search/Search'
-import { numberWithThousandsSeparators, removeMinecraftColorCoding } from '../../../../utils/Formatter'
 import { parseFlipTrackingResponse, parsePlayer } from '../../../../utils/Parser/APIResponseParser'
-import { getHeadMetadata, getCanonicalUrl } from '../../../../utils/SSRUtils'
+import { getHeadMetadata, getCanonicalUrl, applyPlayerRobots } from '../../../../utils/SSRUtils'
 import { Container } from 'react-bootstrap'
+import { getFlipListEmbedDescription, getPlayerEmbedOptions, getPlayerHeadRenderUrl } from '../../../../utils/EmbedUtils'
+import { DiscordEmbedLink } from '../../../../components/DiscordEmbed/DiscordEmbedLink'
+import { getFlipData } from './flipData'
 
 export default async function Page(props) {
     const params = await props.params
-    let flipData = await getFlipData(params.uuid)
+    const flipData = await getFlipData(params.uuid)
 
-    let flipTrackingResponse = parseFlipTrackingResponse(flipData.flipTrackingResponse)
-    let player = parsePlayer(flipData.player)
+    const flipTrackingResponse = parseFlipTrackingResponse(flipData.flipTrackingResponse)
+    const player = parsePlayer(flipData.player)
 
-    let sortedFlips = flipTrackingResponse.flips.sort((a, b) => b.profit - a.profit)
-    let bestFlip = sortedFlips.length > 0 ? sortedFlips[0] : null
-    
     const enchantments = ["Ultimate Chimera 5", "Sharpness 6", "Protection 7", "Growth 7", "Power 7", "Giant Killer 6", "Thunderlord 6", "Looting 4"]
     const sampleEnchantment = enchantments[(player.name?.length || 0) % enchantments.length]
 
     return (
         <>
+            <DiscordEmbedLink segments={['player', params.uuid, 'flips']} />
             <Container>
                 <Search
                     type="player"
@@ -48,107 +47,43 @@ export default async function Page(props) {
                     }
                 />
                 <Suspense>
-                    <FlipTracking totalProfit={flipTrackingResponse.totalProfit} trackedFlips={flipTrackingResponse.flips} playerUUID={params.uuid} />
+                    <FlipTracking
+                        initialData={flipTrackingResponse}
+                        playerName={player.name}
+                        playerUUID={params.uuid}
+                        loadError={flipData.loadError}
+                        renderedAt={Date.now()}
+                    />
                 </Suspense>
                 <div style={{ marginBottom: '20px', marginTop: '10px' }}>
                     <p>
-                        This page displays all the flips of <b>{player.name}</b> in the last 7 days.
+                        By default, this page shows tracked flips for <b>{player.name}</b> from the last 7 days.
                         It supports lowball tracking if the user or the player they traded with uses <Link href="/mod">our mod</Link>.
                         It also accounts for any attribute changes done to items like applying enchantments (e.g. {sampleEnchantment}), hot potato books, adding reforges, etc.
                         You can find such flips on the <Link href="/attributeFlips">Attribute Flips</Link> page.
                         Some craft flips of item upgrading are also supported in tracking like necrons handle to hyperion (<Link href="/crafts">Crafts</Link>).
                     </p>
-                    {flipTrackingResponse.totalProfit > 0 && (
-                        <p>
-                            In the last week, <b>{player.name}</b> made <b>{numberWithThousandsSeparators(flipTrackingResponse.totalProfit)}</b> coins profit.
-                            {bestFlip && (
-                                <> Their best flip was <b>{removeMinecraftColorCoding(bestFlip.item.name)}</b> for <b>{numberWithThousandsSeparators(bestFlip.profit)}</b> profit.</>
-                            )}
-                        </p>
-                    )}
                 </div>
             </Container>
         </>
     )
 }
 
-async function getFlipData(uuid) {
-    let api = initAPI(true)
-    let apiResponses = await Promise.all([api.getPlayerName(uuid), api.getTrackedFlipsForPlayer(uuid)].map(p => p.catch(e => null)))
-
-    return {
-        player: {
-            uuid: uuid,
-            name: apiResponses[0]
-        },
-        flipTrackingResponse: apiResponses[1] || { flips: [], totalProfit: 0 }
-    }
-}
-
 export async function generateMetadata(props) {
     const params = await props.params
-    let { flipTrackingResponse, player } = await getFlipData(params.uuid)
-    let parsedPlayer = parsePlayer(player)
+    const { flipTrackingResponse, player, loadError } = await getFlipData(params.uuid)
+    const parsedPlayer = parsePlayer(player)
 
-    return getHeadMetadata(
+    const metadata = getHeadMetadata(
         `Tracked flips of ${parsedPlayer.name}`,
-        getEmbedDescription(parseFlipTrackingResponse(flipTrackingResponse), parsedPlayer),
-        parsedPlayer.iconUrl?.split('?')[0],
+        loadError || getFlipListEmbedDescription(parseFlipTrackingResponse(flipTrackingResponse), parsedPlayer.name),
+        getPlayerHeadRenderUrl(params.uuid),
         ['tracker'],
-        `Tracked flips of ${parsedPlayer.name}`,
-        getCanonicalUrl(`/player/${params.uuid}/flips`)
+        `${parsedPlayer.name} | Tracked Flips`,
+        getCanonicalUrl(`/player/${params.uuid}/flips`),
+        getPlayerEmbedOptions(parsedPlayer.name)
     )
-}
-
-export function getEmbedDescription(flipTrackingResponse: FlipTrackingResponse, player: Player) {
-    if (!flipTrackingResponse.flips || flipTrackingResponse.flips.length === 0) {
-        return `There were no flips found for ${player.name}`
-    }
-
-    let profitByFinder = {}
-    flipTrackingResponse.flips.forEach(flip => {
-        if (!flip.finder.label) {
-            return
-        }
-        if (!profitByFinder[flip.finder.label]) {
-            profitByFinder[flip.finder.label] = 0
-        }
-        profitByFinder[flip.finder.label] += flip.profit
-    })
-
-    let finderByGroupArray: any[] = []
-    Object.keys(profitByFinder).forEach(key => {
-        finderByGroupArray.push({
-            label: key,
-            profit: profitByFinder[key]
-        })
-    })
-    finderByGroupArray = finderByGroupArray.sort((a, b) => b.profit - a.profit)
-
-    let profitByFinderEmbed = ''
-    finderByGroupArray.forEach(finderGroup => {
-        if (finderGroup.profit > 0) {
-            profitByFinderEmbed += `${finderGroup.label}: ${numberWithThousandsSeparators(finderGroup.profit)} Coins \n`
-        }
-    })
-
-    let sortedFlips = flipTrackingResponse.flips.sort((a, b) => b.profit - a.profit)
-
-    let highestProfitFlip = sortedFlips[0]
-    let highestProfitFlipText = `Highest Profit Flip: ${numberWithThousandsSeparators(highestProfitFlip.profit)} Coins \n ${numberWithThousandsSeparators(
-        highestProfitFlip.pricePaid
-    )} Coins ➞ ${numberWithThousandsSeparators(highestProfitFlip.soldFor)} Coins (${removeMinecraftColorCoding(highestProfitFlip.item.name)})`
-
-    let lowestProfitFlip = sortedFlips[sortedFlips.length - 1]
-    let lowestProfitFlipText = `Lowest Profit Flip: ${numberWithThousandsSeparators(lowestProfitFlip.profit)} Coins \n ${numberWithThousandsSeparators(
-        lowestProfitFlip.pricePaid
-    )} Coins ➞ ${numberWithThousandsSeparators(lowestProfitFlip.soldFor)} Coins (${removeMinecraftColorCoding(lowestProfitFlip.item.name)})`
-
-    return `Found Flips: ${flipTrackingResponse.flips.length} 
-            Total Profit: ${numberWithThousandsSeparators(flipTrackingResponse.totalProfit)} Coins
-            \n${profitByFinderEmbed} 
-            ${highestProfitFlipText}
-            \n${lowestProfitFlipText}`
+    return applyPlayerRobots(metadata, params.uuid)
 }
 
 export const revalidate = 0

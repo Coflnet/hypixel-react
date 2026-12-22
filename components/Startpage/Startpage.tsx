@@ -18,17 +18,23 @@ import styles from './Startpage.module.css'
 import MarkdownIt from 'markdown-it'
 import api from '../../api/ApiHelper'
 import { FixedSizeList as List } from 'react-window'
+import type { AutoDiscount, DiscordMessage } from '../../api/_generated/skyApi.schemas'
 import { getApiDataUpdatesYearMonth } from '../../api/_generated/skyApi'
+import { SubscriptionSalesBanner } from '../Discounts/DiscountBanners'
+import { getBazaarHistoryYears } from '../../utils/DataHistory'
 
 interface Props {
-    // No props needed as we fetch client side
+    /** the promotion most visitors get, from the server: the sale banner reserves its space while the visitor's own loads */
+    likelyPromotion?: AutoDiscount | null
 }
 
-function Startpage(props: Props) {
-    let { trackEvent } = useMatomo()
+function Startpage({ likelyPromotion }: Props) {
+    const { trackEvent } = useMatomo()
     const { favorites } = useFavorites()
-    const [recentUpdate, setRecentUpdate] = useState<any | null>(null)
+    const [recentUpdate, setRecentUpdate] = useState<DiscordMessage | null>(null)
     const [newItems, setNewItems] = useState<Item[]>([])
+    const [updatesFailed, setUpdatesFailed] = useState(false)
+    const [newItemsFailed, setNewItemsFailed] = useState(false)
     const [isSSR, setIsSSR] = useState(true)
 
     const mdRenderer = new MarkdownIt({ html: false, linkify: true, typographer: true, breaks: true })
@@ -48,6 +54,11 @@ function Startpage(props: Props) {
             const year = now.getFullYear()
             const month = now.getMonth() + 1
             const res = await getApiDataUpdatesYearMonth(year, month)
+            if (res.status >= 400) {
+                throw new Error(`API returned status ${res.status}`, {
+                    cause: JSON.stringify(res)
+                })
+            }
             const messages = res?.data || []
             if (messages.length > 0) {
                 setRecentUpdate(messages[messages.length - 1])
@@ -61,25 +72,31 @@ function Startpage(props: Props) {
                 }
             }
         } catch (e) {
-            console.error("Failed to load updates", e)
+            setUpdatesFailed(true)
+            console.error("Failed to load updates:", e instanceof Error ? e.message : e)
+            console.error("Full error:", JSON.stringify(e, Object.getOwnPropertyNames(e)))
         }
     }
 
     function loadNewItems() {
         api.getNewItems().then(items => {
             setNewItems(items.filter(i => i.name !== 'null'))
-        }).catch(e => console.error("Failed to load new items", e))
+        }).catch(e => {
+            setNewItemsFailed(true)
+            console.error("Failed to load new items:", e instanceof Error ? e.message : e)
+            console.error("Full error:", JSON.stringify(e, Object.getOwnPropertyNames(e)))
+        })
     }
 
     function attachScrollEvent(className: string) {
-        let scrollContainers = document.getElementsByClassName(className)
-        for (var i = 0; i < scrollContainers.length; i++) {
-            let container = scrollContainers.item(i)
+        const scrollContainers = document.getElementsByClassName(className)
+        for (let i = 0; i < scrollContainers.length; i++) {
+            const container = scrollContainers.item(i)
             if (container) {
                 container.addEventListener('wheel', evt => {
                     evt.preventDefault()
                     let scrollAmount = 0
-                    var slideTimer = setInterval(() => {
+                    const slideTimer = setInterval(() => {
                         container!.scrollLeft += (evt as WheelEvent).deltaY / 10
                         scrollAmount += Math.abs((evt as WheelEvent).deltaY) / 10
                         if (scrollAmount >= Math.abs((evt as WheelEvent).deltaY)) {
@@ -100,6 +117,7 @@ function Startpage(props: Props) {
                             <div style={{ float: 'left' }}>
                                 <Image
                                     crossOrigin="anonymous"
+                                    className="playerHeadIcon"
                                     src={newItem.iconUrl || ''}
                                     height="32"
                                     width="32"
@@ -122,32 +140,6 @@ function Startpage(props: Props) {
             action: 'recentChangesClicked'
         })
     }
-
-    // Show CHRISTMAS25 banner only until Dec 27 of the current year
-    const now = new Date()
-    const discountEnd = new Date(2026, 1, 15, 0, 59, 59) // month is 0-based: 11 = December
-    const showChristmasBanner = now <= discountEnd
-    const discountCode = showChristmasBanner ? 'VALENTINE' : null
-    const discountAmount = "5%"
-
-    const salesBanner = discountCode ? (
-        <Link href={`/premium?code=${discountCode}`} style={{ textDecoration: 'none' }}>
-            <div style={{
-                background: 'linear-gradient(90deg, #ff6bcb 0%, #c2185b 100%)',
-                color: 'white',
-                padding: '15px',
-                textAlign: 'center',
-                borderRadius: '8px',
-                marginBottom: '20px',
-                fontWeight: 'bold',
-                boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
-                cursor: 'pointer',
-                transition: 'transform 0.2s'
-            }} className={styles.salesBanner} role="button" aria-label="Valentines promo">
-                💌 <span style={{ fontSize: '1.1em' }}>Valentine's Special — For lonely gamers</span> Treat yourself or surprise a friend! Get <span style={{ color: '#ffe082' }}>{discountAmount} OFF</span> EVERYTHING with code <span style={{ backgroundColor: 'white', color: '#c2185b', padding: '2px 8px', borderRadius: '4px', fontFamily: 'monospace' }}>{discountCode}</span> ❤️🎮 Click to redeem!
-            </div>
-        </Link>
-    ) : null
 
     const flipFeatures = (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '20px', marginBottom: '30px' }}>
@@ -247,7 +239,7 @@ function Startpage(props: Props) {
         </div>
     )
 
-    let newItemsElement = (
+    const newItemsElement = (
         <div className={`${styles.cardsWrapper} ${styles.newItems}`} style={{ marginBottom: '30px' }}>
             <List
                 className={styles.startpageListElementWrapper}
@@ -266,7 +258,7 @@ function Startpage(props: Props) {
 
     return (
         <div className={styles.startpageContainer}>
-            {salesBanner}
+            <SubscriptionSalesBanner likelyPromotion={likelyPromotion} />
 
             {favorites.length === 0 ? (
                 <div style={{ textAlign: 'center', marginBottom: '40px', marginTop: '20px' }}>
@@ -277,27 +269,29 @@ function Startpage(props: Props) {
                 </div>
             ) : null}
 
-            {/* News Section */}
-            <Card className={styles.startpageCard} style={{ marginBottom: '30px', borderLeft: '5px solid #007bff' }}>
-                <Card.Header style={{ borderBottom: '1px solid #495057' }}>
-                    <Card.Title style={{ margin: 0, display: 'flex', alignItems: 'center', color: '#f8f9fa' }}>
-                        <NewIcon style={{ marginRight: '10px', color: '#73b7ffff' }} /> Latest News
-                    </Card.Title>
-                </Card.Header>
-                <Card.Body style={{ color: '#e9ecef' }}>
-                    {recentUpdate ? (
-                        <div style={{ marginBottom: '15px' }}>
-                            <div
-                                className={styles.markdownContent}
-                                dangerouslySetInnerHTML={{ __html: mdRenderer.render(recentUpdate.content) }}
-                            />
-                        </div>
-                    ) : <p>Check out what's new this month!</p>}
-                    <Link href={`/updates/${new Date().getFullYear()}/${new Date().getMonth() + 1}`} className="btn btn-primary btn-sm">
-                        View News from {moment().format('MMMM YYYY')}
-                    </Link>
-                </Card.Body>
-            </Card>
+            {/* News Section — hidden if API is unavailable */}
+            {!updatesFailed && (
+                <Card className={styles.startpageCard} style={{ marginBottom: '30px', borderLeft: '5px solid #007bff' }}>
+                    <Card.Header style={{ borderBottom: '1px solid #495057' }}>
+                        <Card.Title style={{ margin: 0, display: 'flex', alignItems: 'center', color: '#f8f9fa' }}>
+                            <NewIcon style={{ marginRight: '10px', color: '#73b7ffff' }} /> Latest News
+                        </Card.Title>
+                    </Card.Header>
+                    <Card.Body style={{ color: '#e9ecef' }}>
+                        {recentUpdate ? (
+                            <div style={{ marginBottom: '15px' }}>
+                                <div
+                                    className={styles.markdownContent}
+                                    dangerouslySetInnerHTML={{ __html: mdRenderer.render(recentUpdate.content as string) }}
+                                />
+                            </div>
+                        ) : <p>Check out what's new this month!</p>}
+                        <Link href={`/updates/${new Date().getFullYear()}/${new Date().getMonth() + 1}`} className="btn btn-primary btn-sm">
+                            View News from {moment().format('MMMM YYYY')}
+                        </Link>
+                    </Card.Body>
+                </Card>
+            )}
 
             {/* Flip Features */}
             <h3 style={{ marginBottom: '20px', fontWeight: 'bold' }}>Flip Tools</h3>
@@ -310,8 +304,8 @@ function Startpage(props: Props) {
             <h3 style={{ marginBottom: '20px', fontWeight: 'bold' }}>Resources</h3>
             {wikiModSection}
 
-            {/* New Items */}
-            {newItems.length > 0 && (
+            {/* New Items — hidden if API is unavailable or empty */}
+            {!newItemsFailed && newItems.length > 0 && (
                 <>
                     <h3 style={{ marginBottom: '15px', fontWeight: 'bold' }}>New Items</h3>
                     {newItemsElement}
@@ -344,8 +338,8 @@ function Startpage(props: Props) {
                         What's more is that you can see what auctions were used as reference to determine if a flip is profitable.
                     </p>
                     <p>
-                        We have the longest bazaar history database and you can browser through our hypixel skyblock bazaar tracker just as easily as through
-                        the auction house. See the full orderbook of any point in the last 5 years and discover profitable{' '}
+                        We have the longest bazaar history database and you can browse through our hypixel skyblock bazaar tracker just as easily as through
+                        the auction house. See the full orderbook of any point in the last {getBazaarHistoryYears()} years and discover profitable{' '}
                         <Link href="/bazaar" style={{ backgroundColor: 'white', textDecoration: 'none', color: 'black', borderRadius: '3px', padding: '0 4px' }}>
                             Bazaar Flips ↗️
                         </Link>{' '}

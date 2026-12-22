@@ -1,3 +1,4 @@
+import { gapSafe, isChartGap } from '../../../utils/BazaarChartValues'
 import { formatAsCoins, getLocalDateAndTime, numberWithThousandsSeparators } from '../../../utils/Formatter'
 
 const ANIMATION_THRESHOLD = 200
@@ -23,6 +24,7 @@ function getPriceGraphConfigSingle() {
             }
         },
         legend: {
+            top: 0,
             data: [
                 'Price (buy)',
                 'Min (buy)',
@@ -97,7 +99,7 @@ function getPriceGraphConfigSingle() {
                 name: 'Number of traded items',
                 position: 'right',
                 axisLabel: {
-                    formatter: numberWithThousandsSeparators
+                    formatter: (value: number) => numberWithThousandsSeparators(value)
                 }
             }
         ],
@@ -116,7 +118,7 @@ function getPriceGraphConfigSingle() {
                 tooltip: {
                     show: true,
                     valueFormatter: value => {
-                        if (!value || (value && value.length === 0)) {
+                        if (isChartGap(value)) {
                             return ''
                         }
                         return `${numberWithThousandsSeparators(value)} Coins`
@@ -128,7 +130,7 @@ function getPriceGraphConfigSingle() {
                     borderColor: undefined,
                     borderColor0: undefined
                 },
-                data: [] as any
+                data: [] as (number | string | (number | string)[])[]
             },
             {
                 name: 'Min (buy)',
@@ -140,22 +142,22 @@ function getPriceGraphConfigSingle() {
                 animationThreshold: ANIMATION_THRESHOLD,
                 tooltip: {
                     show: true,
-                    valueFormatter: formatAsCoins
+                    valueFormatter: gapSafe(formatAsCoins)
                 },
-                data: [] as any[]
+                data: [] as (number | string | (number | string)[])[]
             },
             {
                 name: 'Max (buy)',
                 type: 'line',
-                color: '#B22222',
+                color: '#871919',
                 symbol: 'none',
                 yAxisIndex: 0,
                 animationThreshold: ANIMATION_THRESHOLD,
                 tooltip: {
                     show: true,
-                    valueFormatter: formatAsCoins
+                    valueFormatter: gapSafe(formatAsCoins)
                 },
-                data: [] as any[]
+                data: [] as (number | string | (number | string)[])[]
             },
             {
                 name: 'Volume (buy)',
@@ -166,9 +168,9 @@ function getPriceGraphConfigSingle() {
                 animationThreshold: ANIMATION_THRESHOLD,
                 tooltip: {
                     show: true,
-                    valueFormatter: numberWithThousandsSeparators
+                    valueFormatter: gapSafe(numberWithThousandsSeparators)
                 },
-                data: [] as any[]
+                data: [] as (number | string | (number | string)[])[]
             },
             {
                 name: 'Moving (buy)',
@@ -178,9 +180,9 @@ function getPriceGraphConfigSingle() {
                 animationThreshold: ANIMATION_THRESHOLD,
                 tooltip: {
                     show: true,
-                    valueFormatter: numberWithThousandsSeparators
+                    valueFormatter: gapSafe(numberWithThousandsSeparators)
                 },
-                data: [] as any[]
+                data: [] as (number | string | (number | string)[])[]
             },
             {
                 name: 'Price (sell)',
@@ -196,13 +198,13 @@ function getPriceGraphConfigSingle() {
                 tooltip: {
                     show: true,
                     valueFormatter: value => {
-                        if (!value || (value && value.length === 0)) {
+                        if (isChartGap(value)) {
                             return ''
                         }
                         return `${numberWithThousandsSeparators(value)} Coins`
                     }
                 },
-                data: [] as any
+                data: [] as (number | string | (number | string)[])[]
             },
             {
                 name: 'Min (sell)',
@@ -214,37 +216,37 @@ function getPriceGraphConfigSingle() {
                 animationThreshold: ANIMATION_THRESHOLD,
                 tooltip: {
                     show: true,
-                    valueFormatter: formatAsCoins
+                    valueFormatter: gapSafe(formatAsCoins)
                 },
-                data: [] as any[]
+                data: [] as (number | string | (number | string)[])[]
             },
             {
                 name: 'Max (sell)',
                 type: 'line',
-                color: '#B22222',
+                color: '#ea3838',
                 smooth: true,
                 symbol: 'none',
                 yAxisIndex: 0,
                 animationThreshold: ANIMATION_THRESHOLD,
                 tooltip: {
                     show: true,
-                    valueFormatter: formatAsCoins
+                    valueFormatter: gapSafe(formatAsCoins)
                 },
-                data: [] as any[]
+                data: [] as (number | string | (number | string)[])[]
             },
             {
                 name: 'Volume (sell)',
                 type: 'line',
-                color: '#4B0082',
+                color: '#C8A2FF',
                 smooth: true,
                 symbol: 'none',
                 yAxisIndex: 1,
                 animationThreshold: ANIMATION_THRESHOLD,
                 tooltip: {
                     show: true,
-                    valueFormatter: numberWithThousandsSeparators
+                    valueFormatter: gapSafe(numberWithThousandsSeparators)
                 },
-                data: [] as any[]
+                data: [] as (number | string | (number | string)[])[]
             },
             {
                 name: 'Moving (sell)',
@@ -255,9 +257,9 @@ function getPriceGraphConfigSingle() {
                 animationThreshold: ANIMATION_THRESHOLD,
                 tooltip: {
                     show: true,
-                    valueFormatter: numberWithThousandsSeparators
+                    valueFormatter: gapSafe(numberWithThousandsSeparators)
                 },
-                data: [] as any[]
+                data: [] as (number | string | (number | string)[])[]
             },
             {
                 name: 'Mayors',
@@ -269,9 +271,9 @@ function getPriceGraphConfigSingle() {
                 animationThreshold: ANIMATION_THRESHOLD,
                 tooltip: {
                     show: true,
-                    valueFormatter: numberWithThousandsSeparators
+                    valueFormatter: gapSafe(numberWithThousandsSeparators)
                 },
-                data: [] as any[]
+                data: [] as (number | string | (number | string)[])[]
             }
         ]
     }

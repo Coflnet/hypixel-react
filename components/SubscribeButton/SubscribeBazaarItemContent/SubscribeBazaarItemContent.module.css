@@ -2,3 +2,32 @@
     display: inline;
     margin-left: 5px;
 }
+
+.priceDirection {
+    width: 100%;
+    margin-bottom: 12px;
+}
+
+.priceDirection :global(.btn) {
+    flex: 1;
+}
+
+.priceInput {
+    margin-bottom: 10px;
+}
+
+.compareLabel {
+    display: block;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    opacity: 0.7;
+    margin-bottom: 4px;
+}
+
+.compareHint {
+    display: block;
+    font-size: 0.8rem;
+    opacity: 0.7;
+    margin-top: -6px;
+}

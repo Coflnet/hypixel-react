@@ -2,20 +2,21 @@
 
 import { useEffect, useRef, useCallback } from 'react'
 
-interface NitroAdsWindow extends Window {
-    nitroAds?: {
-        createAd: (slotId: string, config: Record<string, any>) => void
-        removeAd: (slotId: string) => void
-    }
+/**
+ * Nitro renders a rail into its own fixed holder (`.na-rail`) in <body>, outside the slot's wrapper, and there is no
+ * `nitroAds.removeAd`. Nitro only destroys an ad once no element with its id is left, so the holder has to go as well,
+ * otherwise a removed rail stays on screen.
+ */
+function removeRailHolder(slotId: string) {
+    document.getElementById(`${slotId}-close`)?.remove()
+    document.getElementById(slotId)?.closest('.na-rail')?.remove()
 }
-
-declare const window: NitroAdsWindow
 
 /**
  * Hook to manage NitroAds lifecycle for a specific ad slot
  * Handles ad creation with retry logic and cleanup
  */
-export function useNitroAds(slotId: string, config: Record<string, any>, enabled: boolean) {
+export function useNitroAds(slotId: string, config: Record<string, unknown>, enabled: boolean) {
     const configRef = useRef(config)
     const hasRequestedRef = useRef(false)
     const retryTimeoutRef = useRef<number | undefined>(undefined)
@@ -65,6 +66,7 @@ export function useNitroAds(slotId: string, config: Record<string, any>, enabled
             console.debug('Ad container cleanup skipped (already removed):', slotId)
         }
 
+        removeRailHolder(slotId)
         hasRequestedRef.current = false
     }, [slotId])
 

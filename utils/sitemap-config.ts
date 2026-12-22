@@ -26,7 +26,7 @@ export const SITEMAP_CONFIG = {
         'profit calculator',
         'item prices',
         'skyblock trading',
-        'coflnet',
+        'skycofl',
         'flip tracker',
         'market analysis'
     ],
@@ -74,6 +74,14 @@ export const SITEMAP_CONFIG = {
             keywords: ['crafting calculator', 'recipe profits', 'crafting guide', 'item crafting']
         },
         {
+            url: '/minions',
+            priority: 0.8,
+            changefreq: 'daily' as const,
+            title: 'Hypixel SkyBlock Minion Profit and XP Calculator',
+            description: 'Rank minions by collection interval, storage, budget, coins per day, experience, and setup cost.',
+            keywords: ['minion calculator', 'best skyblock minion', 'minion profit', 'minion experience']
+        },
+        {
             url: '/lowSupply',
             priority: 0.8,
             changefreq: 'hourly' as const,
@@ -82,7 +90,15 @@ export const SITEMAP_CONFIG = {
             keywords: ['low supply items', 'high demand', 'trading opportunities', 'market analysis']
         },
         {
-            url: '/recentflips',
+            url: '/auctions',
+            priority: 0.8,
+            changefreq: 'hourly' as const,
+            title: 'Active Auction Explorer - Search All Live SkyBlock Auctions',
+            description: 'Filter all currently active Hypixel SkyBlock auctions across items with live updates.',
+            keywords: ['active auctions', 'auction search', 'auction explorer', 'skyblock auction house']
+        },
+        {
+            url: '/recentFlips',
             priority: 0.8,
             changefreq: 'hourly' as const,
             title: 'Recent Profitable Flips and Market Opportunities',
@@ -146,12 +162,58 @@ export const SITEMAP_CONFIG = {
             keywords: ['attribute flips', 'item upgrades', 'attribute shards', 'hypixel attributes', 'hex upgrades']
         },
         {
+            url: '/forge',
+            priority: 0.8,
+            changefreq: 'hourly' as const,
+            title: 'Forge Flips - Live Profit, Duration and Requirement Analysis',
+            description: 'Find profitable Forge recipes with live material costs, output values, effective duration, volume, and Heart of the Mountain requirements.',
+            keywords: ['forge flips', 'forge profit', 'quick forge', 'heart of the mountain']
+        },
+        {
+            url: '/premiumBazaar',
+            priority: 0.8,
+            changefreq: 'hourly' as const,
+            title: 'Premium Bazaar Flips - Live Demand and Order Book Analysis',
+            description: 'Find Bazaar opportunities using real-time demand, order-book pressure, fill estimates, and net profit.',
+            keywords: ['premium bazaar flips', 'bazaar demand', 'order book', 'bazaar profit']
+        },
+        {
+            url: '/topMovers',
+            priority: 0.7,
+            changefreq: 'hourly' as const,
+            title: 'Top Market Movers - Bazaar and Auction House Price Changes',
+            description: 'Track the largest recent Hypixel SkyBlock Bazaar and Auction House price movements.',
+            keywords: ['top movers', 'price changes', 'bazaar trends', 'auction house trends']
+        },
+        {
+            url: '/profitLeaderboard',
+            priority: 0.6,
+            changefreq: 'daily' as const,
+            title: 'SkyBlock Flipping Profit Leaderboard',
+            description: 'Compare tracked SkyCofl flipping profit and long-run player performance.',
+            keywords: ['profit leaderboard', 'flipping profit', 'skycofl leaderboard']
+        },
+        {
+            url: '/tasks',
+            priority: 0.8,
+            changefreq: 'hourly' as const,
+            title: 'Hypixel SkyBlock Money Making Methods – Live Coins per Hour',
+            description: 'Live coins per hour for Hypixel SkyBlock money making methods based on community-tracked SkyCofl mod data.',
+            keywords: ['money making methods', 'coins per hour', 'skyblock money making', 'skycofl tasks']
+        },
+        {
             url: '/mayor',
             priority: 0.7,
+            changefreq: 'hourly' as const,
+            title: 'Hypixel SkyBlock Mayor Elections and Mayor Flips',
+            description: 'Current and previous mayors, the next election, voting times, active perks, and items affected by mayor changes.'
+        },
+        {
+            url: '/mayor/all',
+            priority: 0.6,
             changefreq: 'daily' as const,
-            title: 'Mayor Flips - Election Price Prediction & Historic Analysis',
-            description: 'Maximize profits with Hypixel SkyBlock mayor flips! Discover items predicted to change value when the next mayor is elected based on historic price data.',
-            keywords: ['mayor flips', 'hypixel skyblock', 'mayor election', 'derpy mayor', 'diana mayor', 'price prediction', 'election profit', 'historic prices']
+            title: 'Hypixel SkyBlock Mayor Election History',
+            description: 'Find past mayor election results, terms, candidates and perks by SkyBlock year.'
         },
         // Wiki pages
         {
@@ -246,9 +308,9 @@ export const SITEMAP_CONFIG = {
             url: '/about',
             priority: 0.5,
             changefreq: 'monthly' as const,
-            title: 'About Hypixel SkyBlock Price Tracker and Coflnet Tools',
+            title: 'About Hypixel SkyBlock Price Tracker and SkyCofl Tools',
             description: 'Learn about our mission to provide the best price tracking tools for Hypixel SkyBlock.',
-            keywords: ['about coflnet', 'price tracker info', 'team', 'mission']
+            keywords: ['about skycofl', 'price tracker info', 'team', 'mission']
         },
         {
             url: '/subscriptions',
@@ -404,6 +466,30 @@ export const SITEMAP_CONFIG = {
             keywords: ['money making', 'profit methods', 'skyblock income']
         },
         {
+            url: '/guides/money-making-methods-by-stage',
+            priority: 0.7,
+            changefreq: 'weekly' as const,
+            title: 'SkyBlock Money Making by Stage for 2027',
+            description: 'Early game, AFK, Ironman and endgame money making methods with sample sizes and links to current rates.',
+            keywords: ['money making methods by stage', 'early game money making', 'afk money making', 'ironman money making']
+        },
+        {
+            url: '/guides/kat-flips',
+            priority: 0.7,
+            changefreq: 'weekly' as const,
+            title: 'Kat Flips in Hypixel Skyblock: Pet Upgrade Profit Guide',
+            description: 'How Kat flips work, how to calculate pet upgrade profit per hour, and when Kat Flowers and Bouquets pay off.',
+            keywords: ['kat flips', 'best kat flips', 'kat pet upgrade cost', 'kat flower', 'kat bouquet']
+        },
+        {
+            url: '/guides/minions',
+            priority: 0.7,
+            changefreq: 'monthly' as const,
+            title: 'Minion Guide',
+            description: 'Set up your first Cobblestone Minion, manage storage and unlock more minion slots.',
+            keywords: ['minion guide', 'minion slots', 'minion storage', 'cobblestone minion']
+        },
+        {
             url: '/guides/optimal-minion-setups',
             priority: 0.6,
             changefreq: 'monthly' as const,
@@ -415,25 +501,33 @@ export const SITEMAP_CONFIG = {
             url: '/guides/avoid-taxes-and-losses',
             priority: 0.7,
             changefreq: 'monthly' as const,
-            title: 'How to Avoid Flipping Taxes and Transfer Losses',
-            description: 'Minimize costs and transfer losses to maximize your net profit in Hypixel Skyblock.',
+            title: 'Bazaar Tax and Auction House Fees',
+            description: 'Calculate break-even prices, relisting costs and profit during Derpy.',
             keywords: ['avoid taxes', 'transfer losses', 'minimize costs']
         },
         {
             url: '/guides/tracking-profits-automatically',
             priority: 0.7,
             changefreq: 'monthly' as const,
-            title: 'How to Track Your Profits Automatically',
-            description: 'Use automated tools to monitor your flip performance and profit in Hypixel Skyblock.',
-            keywords: ['profit tracking', 'profit calculator', 'automatic tracking']
+            title: 'How to Track Flip Profits Automatically in SkyCofl',
+            description: 'Review Auction House and Bazaar profits with SkyCofl commands and compare results with a BazaarPro CSV export.',
+            keywords: ['profit tracking', 'profit calculator', 'automatic tracking', 'skycofl profit', 'csv export']
+        },
+        {
+            url: '/guides/skyblock-flip-tracker',
+            priority: 0.7,
+            changefreq: 'monthly' as const,
+            title: 'SkyBlock Flip Tracker Guide - AH, Trade, Lowball and Bazaar Tracking',
+            description: 'Review public auction history, detected trades and Bazaar results with the SkyCofl mod.',
+            keywords: ['skyblock flip tracker', 'bazaar flip tracker', 'ah tracker', 'trade tracking', 'lowball tracking', 'skycofl guide']
         },
         {
             url: '/guides/safe-tracker-tools',
             priority: 0.6,
             changefreq: 'monthly' as const,
-            title: 'Safe and Reliable Third-Party Tracker Tools',
-            description: 'Approved tools for tracking that won\'t get you banned in Hypixel Skyblock.',
-            keywords: ['safe tools', 'tracker tools', 'approved mods']
+            title: 'Which Profit Tracker Tools Are Safe in Hypixel SkyBlock?',
+            description: 'Check tracker permissions, mod behavior and Hypixel rules before installing a tool.',
+            keywords: ['safe tools', 'tracker tools', 'mod rules', 'safe skycofl tracking', 'automation risks']
         },
         {
             url: '/guides/how-to-avoid-scams',
@@ -448,7 +542,7 @@ export const SITEMAP_CONFIG = {
             priority: 0.6,
             changefreq: 'monthly' as const,
             title: 'Automating Hypixel Skyblock Flips: Tools, Risks, and Safe Alternatives',
-            description: 'Understanding automation and why you should avoid it. Safe alternatives for automated profit.',
+            description: 'Understand automation risks and use market alerts while trading manually.',
             keywords: ['automating flips', 'bot risks', 'automation dangers']
         },
         {

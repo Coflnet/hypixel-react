@@ -1,13 +1,13 @@
 'use client'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useMatomo } from '@jonkoops/matomo-tracker-react'
 import CookieConsent from 'react-cookie-consent'
-import { ToastContainer } from 'react-toastify'
+import { ToastContainer, toast } from 'react-toastify'
 import { OfflineBanner } from '../OfflineBanner/OfflineBanner'
 import registerNotificationCallback from '../../utils/NotificationUtils'
 import { getURLSearchParam } from '../../utils/Parser/URLParser'
 import Cookies from 'js-cookie'
-import { Modal } from 'react-bootstrap'
+import { Button, Modal } from 'react-bootstrap'
 import ReloadDialog from '../ReloadDialog/ReloadDialog'
 import { startMigrations } from '../../migrations/MigrationUtils'
 import { v4 as generateUUID } from 'uuid'
@@ -17,31 +17,32 @@ import '../../styles/bootstrap-react.min.css'
 import '../../styles/bootstrap-dark.min.css'
 import '../../styles/globals.css'
 import TopLoadingAnimation from '../TopLoader/TopLoadingAnimation'
+import GlobalSearchShortcut from '../Search/GlobalSearchShortcut'
 import { initCoflCoinManager } from '../../utils/CoflCoinsUtils'
-
-interface ErrorLog {
-    error: ErrorEvent
-    timestamp: Date
-}
-
-export const errorLog: ErrorLog[] = []
+import properties from '../../properties'
+import { isStaleChunkError, recoverFromStaleChunks } from '../../utils/StaleChunkUtils'
+import { claimReloadFeedbackToast, getReloadFeedbackPrompt, isReloadNavigation, ReloadFeedbackToast } from '../../utils/ReloadFeedbackUtils'
+import SiteFooter from '../SiteFooter/SiteFooter'
 
 initCoflCoinManager()
 
-export function MainApp(props: any) {
+function hasGlobalPrivacyControl() {
+    if (typeof navigator === 'undefined') {
+        return false
+    }
+
+    return (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true
+}
+
+export function MainApp(props: { children: ReactNode }) {
     const [showRefreshFeedbackDialog, setShowRefreshFeedbackDialog] = useState(false)
-    const [isReloadTracked, setIsReloadTracked] = useState(false)
     const [hasNitroCMP, setHasNitroCMP] = useState(false)
-    const { trackPageView, trackEvent, pushInstruction } = useMatomo()
+    const [privacySignal, setPrivacySignal] = useState<boolean | null>(null)
+    const { trackPageView, pushInstruction } = useMatomo()
     const router = useRouter()
 
     useEffect(() => {
         window.addEventListener('error', function (event) {
-            errorLog.push({
-                error: event,
-                timestamp: new Date()
-            })
-
             // Handle hydration errors (React error #418)
             if (event.message?.includes('#418') || event.message?.includes('Hydration') || event.message?.includes('hydrat')) {
                 sessionStorage.setItem('hydrationErrorDetected', 'true')
@@ -49,22 +50,10 @@ export function MainApp(props: any) {
                 return
             }
 
-            if (event.error?.name === 'ChunkLoadError') {
-                let chunkErrorLocalStorage = window.localStorage.getItem('chunkErrorReload')
-                if (chunkErrorLocalStorage && parseInt(chunkErrorLocalStorage) + 5000 > new Date().getTime()) {
+            if (isStaleChunkError(event.error)) {
+                if (!recoverFromStaleChunks()) {
                     alert('There is something wrong with the website-chunks. Please try Control + F5 to hard refresh the page.')
-                    return
                 }
-                window.localStorage.setItem('chunkErrorReload', new Date().getTime().toString())
-                caches
-                    .keys()
-                    .then(keys => {
-                        keys.forEach(key => {
-                            caches.delete(key)
-                        })
-                    })
-                    .catch(() => {})
-                location.reload()
             }
         })
     }, [])
@@ -76,17 +65,27 @@ export function MainApp(props: any) {
     }, [])
 
     useEffect(() => {
-        pushInstruction('requireConsent')
+        // `requireConsent` is set when the Matomo instance is created (Providers.tsx), before any event; pushing it
+        // again here made Matomo log "registered more than once"
+        const hasGpc = hasGlobalPrivacyControl()
+        setPrivacySignal(hasGpc)
+
+        if (hasGpc) {
+            pushInstruction('forgetConsentGiven')
+            pushInstruction('optUserOut')
+            Cookies.set('nonEssentialCookiesAllowed', 'false')
+            Cookies.set('CCPAOPTOUT', '1')
+        }
 
         // check for tracking of old users
-        let cookie = Cookies.get('nonEssentialCookiesAllowed')
-        if (cookie === 'true') {
+        const cookie = Cookies.get('nonEssentialCookiesAllowed')
+        if (!hasGpc && cookie === 'true') {
             pushInstruction('rememberConsentGiven')
         }
 
-        let refId = getURLSearchParam('refId')
+        const refId = getURLSearchParam('refId')
         if (refId) {
-            ;(window as any).refId = refId
+            window.refId = refId
         }
 
         registerNotificationCallback(router)
@@ -97,8 +96,9 @@ export function MainApp(props: any) {
         function onNitroOptOut() {
             try {
                 pushInstruction('forgetConsentGiven')
-                Cookies.set('nonEssentialCookiesAllowed', false)
-            } catch (e) {}
+                pushInstruction('optUserOut')
+                Cookies.set('nonEssentialCookiesAllowed', 'false')
+            } catch { /* Optional consent integrations must not interrupt the app. */ }
         }
 
         window.addEventListener('nitro.optout', onNitroOptOut as EventListener)
@@ -109,9 +109,19 @@ export function MainApp(props: any) {
     useEffect(() => {
         function onNitroOptIn() {
             try {
+                if (hasGlobalPrivacyControl()) {
+                    pushInstruction('forgetConsentGiven')
+                    pushInstruction('optUserOut')
+                    Cookies.set('nonEssentialCookiesAllowed', 'false')
+                    Cookies.set('CCPAOPTOUT', '1')
+                    window.nitroAds?.queue?.push(['addUserToken', ['optout']])
+                    return
+                }
+
+                pushInstruction('forgetUserOptOut')
                 pushInstruction('rememberConsentGiven')
                 Cookies.set('nonEssentialCookiesAllowed', 'true')
-            } catch (e) {}
+            } catch { /* Optional consent integrations must not interrupt the app. */ }
         }
 
         window.addEventListener('nitro.optin', onNitroOptIn as EventListener)
@@ -124,9 +134,8 @@ export function MainApp(props: any) {
             try {
                 const banner = document.querySelector('#ncmp__tool .ncmp__banner')
                 
-                const present = !!banner && (banner.classList.contains('ncmp__active') || true)
-                setHasNitroCMP(present)
-            } catch (e) {
+                setHasNitroCMP(!!banner)
+            } catch {
                 setHasNitroCMP(false)
             }
         }
@@ -146,42 +155,55 @@ export function MainApp(props: any) {
     }, [])
 
     useEffect(() => {
-        trackPageView({})
+        if (privacySignal === false) {
+            trackPageView({})
+        }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [isClientSideRendering() ? document.title : null])
+    }, [privacySignal, isClientSideRendering() ? document.title : null])
 
     function checkForReload() {
-        let preventReloadDialog = localStorage.getItem('rememberHideReloadDialog') === 'true'
-        if (preventReloadDialog || isReloadTracked) {
+        const prompt = getReloadFeedbackPrompt(isReloadNavigation(window.performance), Date.now(), localStorage, sessionStorage)
+        if (!prompt) {
             return
         }
-
-        // check if page was reloaded
-        if (
-            window.performance
-                .getEntriesByType('navigation')
-                .map(nav => (nav as PerformanceNavigationTiming).type)
-                .includes('reload')
-        ) {
-            let lastReloadTime = localStorage.getItem('lastReloadTime')
-            // Check if the last reload was less than 30 seconds ago
-            if (lastReloadTime && 30_000 > new Date().getTime() - Number(lastReloadTime)) {
-                setTimeout(() => {
-                    setShowRefreshFeedbackDialog(true)
-                }, 1000)
-            } else {
-                setIsReloadTracked(true)
-                localStorage.setItem('lastReloadTime', new Date().getTime().toString())
+        setTimeout(() => {
+            // the cooldown starts only now: a reload within this second must not use it up without a toast
+            if (claimReloadFeedbackToast(Date.now(), localStorage)) {
+                showReloadFeedbackToast(prompt)
             }
-        }
+        }, 1000)
+    }
+
+    function showReloadFeedbackToast(prompt: ReloadFeedbackToast) {
+        const toastId = toast.info(
+            <div>
+                <span>{prompt.text}</span>
+                <Button
+                    size="sm"
+                    variant="light"
+                    style={{ marginLeft: '10px' }}
+                    onClick={() => {
+                        toast.dismiss(toastId)
+                        setShowRefreshFeedbackDialog(true)
+                    }}
+                >
+                    {prompt.buttonLabel}
+                </Button>
+            </div>,
+            { autoClose: prompt.autoCloseMs, role: 'status' }
+        )
     }
 
     function setTrackingAllowed() {
+        if (hasGlobalPrivacyControl()) {
+            return
+        }
+        pushInstruction('forgetUserOptOut')
         pushInstruction('rememberConsentGiven')
         trackPageView({})
     }
 
-    let refreshFeedbackDialog = (
+    const refreshFeedbackDialog = (
         <Modal
             size={'lg'}
             show={showRefreshFeedbackDialog}
@@ -206,8 +228,10 @@ export function MainApp(props: any) {
         <>
             <OfflineBanner />
             <TopLoadingAnimation />
-            {props.children}
-            {!hasNitroCMP ? (
+            <GlobalSearchShortcut />
+            <div className="flex-grow-1">{props.children}</div>
+            <SiteFooter />
+            {!properties.isTestRunner && !hasNitroCMP && privacySignal === false ? (
                 <CookieConsent
                     enableDeclineButton
                     declineButtonStyle={{ backgroundColor: 'rgb(65, 65, 65)', borderRadius: '10px', color: 'lightgrey', fontSize: '14px' }}

@@ -4,24 +4,23 @@ description: "Enhance your in-game experience with the SkyCofl mod"
 order: 7
 ---
 
-# SkyCofl Minecraft Mod
-
 The SkyCofl mod brings auction house data, ah flips, bazaar flips, craft flips etc directly into your Minecraft client so you don't have to switch windows.
 
 ## Installation
 
 ### Requirements
-On minecraft 1.8.9 Forge, on Minecraft 1.21+ Fabric (like most skyblock mods)
+Use a Minecraft version supported by both Hypixel SkyBlock and the [SkyCofl release you download](https://modrinth.com/mod/skycofl/versions). Install Fabric Loader and Fabric API for that same Minecraft version.
 
 ### Recommended setup
 1. **Install Prism Launcher**: from [prismlauncher.org](https://prismlauncher.org/).
-2. **Create a new `Instance`**: Use the `Create Instance` button (may be localized, but on the top left)
-3. **Select `1.21.5` as Version and Fabric as Modloader**: For best compatability with other mods 1.21.5 is recommended.
-3. **Save configuration**: Click `Create Instance` to save, then select the instance you just created and click `Edit Instance`.
-4. **Add mods**: Click `Mods`, then `Download mods`, search for `Fabric API` and select it, then search for `SkyCofl` and select it, then click `Download and Install`.
-5. **Launch Minecraft**: Click `Play` to start Minecraft with the mod installed. Optionally add other mods like `SkyHanni` or `Skyblocker` for additional features.
+2. In **Create Instance**, choose the matching Minecraft version and select **Fabric** as the mod loader.
+3. Select the new instance, then open **Edit Instance → Mods → Download mods**.
+4. Select **Fabric API** and **SkyCofl**, then click **Download and Install**.
+5. Click **Play**, join SkyBlock, and run `/cofl help` for commands.
 
-The setup is the same for 1.8.9 Forge, just select `1.8.9` as version and `Forge` as modloader in step 3, other mods are available in 4th step that way.
+You can also install SkyHanni or Skyblocker for additional features when they support your Minecraft version.
+
+Do not use the retired 1.8.9 Forge path for SkyBlock. Hypixel won't let you join Skyblock with 1.8.9.
 
 ## Core Features
 
@@ -34,19 +33,18 @@ The setup is the same for 1.8.9 Forge, just select `1.8.9` as version and `Forge
 
 ### Flip Notifications
 - **Real-time Flips**: Get notified of profitable auctions
-- **Custom Filters**: Set your own flip criteria in game with `/cofl blacklist add <item> filter=xy`
+- **Custom Filters**: Use `/cofl blacklist` and `/cofl whitelist` to manage [flip filter rules](/wiki/filters).
 - **Sound Alerts**: Audio notifications for new flips
 - **Chat Integration**: Flips appear in chat with clickable links
-- **BIN Gui Overlay**: to help you buy flips faster you can enable a custom overlay that make the buy start and buy confirm buttons bigger and easier to click so you can buy flips faster
 
 ### Lowballing
-Lowballing is one of the most profitable money making methods in hypixel skyblock. We added features to help users reduce losses and make more coins.
+Lowballing means offering a quick purchase below the price you expect on resale. Check comparable sold items, fees and how long you might have to hold the item before making an offer.
 - **Trade warning**: If you overpay according to our price estimations a warning is displayed on the trade confirm button
 - **Value estimation**: The sum of left and right side of trade items values is also displayed on the confirm button
 - **Market Value**: The median market value of items with similar valuable modifiers is displayed on every item
 - **/cofl lowball**: Allows you to register as lowballer and be notified if anybody trying to sell an item that matches your filters
 - **Insta sell price**: With `/cofl lore` you can configure to see the estimated instasell price on every item and make an educated offer accordingly
-- **Trade tracking**: Completed trades will be stored and used to set a purchase price for tracked flips
+- **Trade tracking**: The tracker can use observed trades to estimate the purchase cost. Check bundle prices against your own records.
 
 ## Commands
 
@@ -60,13 +58,13 @@ Lowballing is one of the most profitable money making methods in hypixel skybloc
 - `/cofl flip` - Toggle ah flip notifications
 - `/cofl set <setting> <value>` - Configure settings
 - `/cofl forge` - Shows profitable forge flips
-- `/cofl bazaar` - Shows bazaar buy order sell order flips
+- `/cofl bazaar` - Opens the [Bazaar planner](/wiki/bazaar-flips) when signed in. Add an item name to search spreads.
 - `/cofl ananke` - Shows most profitable items to use ananke feathers on
-- `/cofl attributeflip` - Shows auction items that can be bought, some enchant or other modifier applied and solf for profit
+- `/cofl attributeflip` - Shows auction items you could resell after adding an enchantment or another modifier
 - `/cofl crafts` - Shows profitable auction house, bazaar and bazaar to ah craft flips
 - `/cofl fusionflip` - Displays the most profitable buy order, fusion machine combining and sell order flips
-- `/cofl task` - Shows a breakdown of what is the most profitable money making method for you currently (tracks items you collect to update estimate in real time)
-- `/cofl profit` - Ah profit you made recently
+- `/cofl task` - Shows a breakdown of what is the most profitable money making method for you currently (tracks items you collect to update estimate in real time). Community averages are on the [live money making methods page](/tasks)
+- `/cofl profit` - Shows estimated profit from tracked Auction House flips. Use `/cofl bz history` for Bazaar results.
 - `/cofl lowball` - Allows you to register as a lowballer or offer an item to lowballers for a good price, you can decide if you want more coins or a faster buyer
 
 ### Utility Commands
@@ -86,12 +84,7 @@ Lowballing is one of the most profitable money making methods in hypixel skybloc
 
 ## Safety and Security
 
-### Allowed Modifications
-The SkyCofl mod follows all server rules:
-- No gameplay advantages
-- No automation features
-- Only displays public information
-- Complies with Hypixel's mod policy
+Hypixel's [Allowed Modifications policy](https://support.hypixel.net/hc/en-us/articles/6472550754962-Hypixel-Allowed-Modifications) says players use mods at their own risk. The optional BIN overlay changes the size and layout of the buy and confirm controls. Replacing Hypixel's purchase menu with `/cofl setgui` may violate its rules. Use `/cofl setgui off` to use Hypixel's menu. See the [December 2026 release notes](/updates/2026/12).
 
 ## Updates and Support
 
@@ -99,7 +92,7 @@ The SkyCofl mod follows all server rules:
 - Mod checks for updates automatically
 - Notifications appear in-game
 - Download links provided
-- Changelog available on the release page
+- Changelog available on the [release page](https://github.com/Coflnet/SkyblockMod/releases)
 - Most calculation commands don't require mod updates as they are done on our servers
 
 ### Getting Help
@@ -115,7 +108,7 @@ The SkyCofl mod follows all server rules:
 ## Advanced Features
 
 ### API Integration
-- (planed) API access for developers, let us know if you want to use it
+- For [SkyCofl API](/wiki/api) player endpoints, generate a player key with `/cofl api`. Account endpoints use a separate bearer token. See [API access and authentication](/wiki/api-access).
 
 ### Customization
 - Custom chat formats

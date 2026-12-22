@@ -1,22 +1,23 @@
 'use client'
 import AccountBalanceIcon from '@mui/icons-material/AccountBalance'
 import AccountIcon from '@mui/icons-material/AccountCircle'
-import BuildIcon from '@mui/icons-material/Build'
 import ChatIcon from '@mui/icons-material/Chat'
 import DownloadIcon from '@mui/icons-material/Download'
 import HomeIcon from '@mui/icons-material/Home'
 import MenuIcon from '@mui/icons-material/Menu'
 import NotificationIcon from '@mui/icons-material/NotificationsOutlined'
-import PetsIcon from '@mui/icons-material/PetsOutlined'
 import PolicyIcon from '@mui/icons-material/Policy'
 import ShareIcon from '@mui/icons-material/ShareOutlined'
 import StorefrontIcon from '@mui/icons-material/Storefront'
-import CurrencyExchangeIcon from '@mui/icons-material/CurrencyExchange'
+import PaidIcon from '@mui/icons-material/Paid'
 import Image from 'next/image'
 import Link from 'next/link'
 import React, { useEffect, useState } from 'react'
 import { Menu, MenuItem, Sidebar } from 'react-pro-sidebar'
-import { useForceUpdate } from '../../utils/Hooks'
+import { useReferralRewardsEligibility } from '../../utils/Hooks'
+import CancelContractLink from '../Legal/CancelContractLink'
+import WithdrawContractLink from '../Legal/WithdrawContractLink'
+import { useBottomOverlayHeight } from '../../hooks/useBottomOverlayHeight'
 import styles from './NavBar.module.css'
 import { ShowChart } from '@mui/icons-material'
 
@@ -27,16 +28,12 @@ interface Props {
 }
 
 function NavBar(props: Props) {
-    let [isWideOpen, setIsWideOpen] = useState(false)
-    let [isHovering, setIsHovering] = useState(false)
-    let [isSmall, setIsSmall] = useState(() => {
-        if (typeof window === 'undefined') {
-            return false
-        }
-
-        return window.innerWidth < 1500
-    })
-    let forceUpdate = useForceUpdate()
+    const [isWideOpen, setIsWideOpen] = useState(false)
+    const [isHovering, setIsHovering] = useState(false)
+    const [isSmall, setIsSmall] = useState(false)
+    const isReferralEligible = useReferralRewardsEligibility()
+    // the cookie banner and the anchor ad cover the bottom of the window, the sidebar's cancellation link stays above them
+    const coveredHeight = useBottomOverlayHeight()
 
     const collapsed = isSmall ? false : !isWideOpen && !isHovering
 
@@ -53,8 +50,6 @@ function NavBar(props: Props) {
     useEffect(() => {
         if (isWideOpen) {
             document.addEventListener('click', outsideClickHandler, true)
-        } else {
-            document.removeEventListener('click', outsideClickHandler, true)
         }
 
         return () => {
@@ -63,21 +58,17 @@ function NavBar(props: Props) {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isWideOpen])
 
-    function outsideClickHandler(evt) {
+    function outsideClickHandler(evt: MouseEvent) {
         const flyoutEl = document.getElementById('navBar')
         const hamburgerEl = document.getElementById('hamburgerIcon')
-        let targetEl = evt.target
-
-        do {
-            if (targetEl === flyoutEl || targetEl === hamburgerEl) {
-                return
-            }
-            targetEl = (targetEl as any).parentNode
-        } while (targetEl)
+        const targetEl = evt.target
+        if (targetEl instanceof Node && (flyoutEl?.contains(targetEl) || hamburgerEl?.contains(targetEl))) {
+            return
+        }
 
         if (isWideOpen) {
             if (isSmall) {
-                let el = document.getElementById('pro-sidebar')
+                const el = document.getElementById('pro-sidebar')
                 el?.classList.add(styles.navClosing)
                 el?.classList.remove(styles.navOpen)
                 setTimeout(() => {
@@ -105,9 +96,8 @@ function NavBar(props: Props) {
         resizePromise = setTimeout(() => {
             setIsWideOpen(false)
             setIsSmall(window.innerWidth < 1500)
-            forceUpdate()
             resizePromise = null
-            let el = document.getElementById('pro-sidebar')
+            const el = document.getElementById('pro-sidebar')
             if (el) {
                 el.style.left = '0px'
             }
@@ -116,7 +106,7 @@ function NavBar(props: Props) {
 
     function onHamburgerClick() {
         if (isSmall && !isWideOpen) {
-            let el = document.getElementById('pro-sidebar')
+            const el = document.getElementById('pro-sidebar')
             if (el) {
                 el.hidden = false
                 el.style.left = '-270px'
@@ -153,7 +143,10 @@ function NavBar(props: Props) {
                                 Flipping hub
                             </MenuItem>
                             <MenuItem className={styles.menuItem} component={<Link href={'/flipper'} />} icon={<StorefrontIcon />}>
-                                Item Flipper
+                                Auction Flipper
+                            </MenuItem>
+                            <MenuItem className={styles.menuItem} component={<Link href={'/tasks'} />} icon={<PaidIcon />}>
+                                Money Making
                             </MenuItem>
                             <MenuItem className={styles.menuItem} component={<Link href={'/account'} />} icon={<AccountIcon />}>
                                 Account
@@ -167,9 +160,11 @@ function NavBar(props: Props) {
                             <MenuItem className={styles.menuItem} component={<Link href={'/mod'} />} icon={<DownloadIcon />}>
                                 Mod
                             </MenuItem>
-                            <MenuItem className={styles.menuItem} component={<Link href={'/ref'} />} icon={<ShareIcon />}>
-                                Referral
-                            </MenuItem>
+                            {isReferralEligible ? (
+                                <MenuItem className={styles.menuItem} component={<Link href={'/ref'} />} icon={<ShareIcon />}>
+                                    Referral
+                                </MenuItem>
+                            ) : null}
                             <MenuItem className={styles.menuItem} component={<Link href={'/about'} />} icon={<PolicyIcon />}>
                                 Links / Legal
                             </MenuItem>
@@ -185,13 +180,29 @@ function NavBar(props: Props) {
                                 Discord
                             </MenuItem>
                         </Menu>
+                        {/* like YouTube's sidebar: the cancellation link is at hand in the menu, mainly for phones */}
+                        {!collapsed ? (
+                            <div className={styles.contractLinks} style={{ paddingBottom: 24 + coveredHeight }}>
+                                <CancelContractLink className={styles.contractLink} />
+                                <WithdrawContractLink className={styles.contractLink} />
+                            </div>
+                        ) : null}
                     </div>
                 </Sidebar>
             </aside>
             {isSmall ? (
-                <span onClick={onHamburgerClick} className={styles.hamburgerIcon} id="hamburgerIcon" style={props.hamburgerIconStyle}>
+                <button
+                    type="button"
+                    aria-label="Navigation menu"
+                    aria-expanded={isWideOpen}
+                    aria-controls="pro-sidebar"
+                    onClick={onHamburgerClick}
+                    className={styles.hamburgerIcon}
+                    id="hamburgerIcon"
+                    style={props.hamburgerIconStyle}
+                >
                     <MenuIcon fontSize="large" />
-                </span>
+                </button>
             ) : (
                 ''
             )}

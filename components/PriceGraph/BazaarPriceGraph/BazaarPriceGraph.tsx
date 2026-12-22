@@ -7,18 +7,19 @@ import { Form } from 'react-bootstrap'
 import api from '../../../api/ApiHelper'
 import { CUSTOM_EVENTS } from '../../../api/ApiTypes.d'
 import { getLoadingElement } from '../../../utils/LoadingUtils'
+import { toCandle, toChartValue } from '../../../utils/BazaarChartValues'
 import { getURLSearchParam } from '../../../utils/Parser/URLParser'
 import { BAZAAR_GRAPH_LEGEND_SELECTION, BAZAAR_GRAPH_TYPE } from '../../../utils/SettingsUtils'
 import { isClientSideRendering } from '../../../utils/SSRUtils'
 import { DateRange, DEFAULT_DATE_RANGE, ItemPriceRange } from '../../ItemPriceRange/ItemPriceRange'
+import { getValidatedRange } from '../../../hooks/useValidRange'
 import Number from '../../Number/Number'
-import RelatedItems from '../../RelatedItems/RelatedItems'
 import ShareButton from '../../ShareButton/ShareButton'
 import styles from './BazaarPriceGraph.module.css'
 import BazaarSnapshot from './BazaarSnapshot/BazaarSnapshot'
 import getPriceGraphConfigSingle from './PriceGraphConfigSingle'
 import getPriceGraphConfigSplit from './PriceGraphConfigSplit'
-import { applyMayorDataToChart } from '../../../utils/GraphUtils'
+import { appendLiveSnapshotPoint, applyMayorDataToChart, getChartZoomTimestamp } from '../../../utils/GraphUtils'
 import SubscribeButton from '../../SubscribeButton/SubscribeButton'
 import NitroAdSlot from '../../Ads/NitroAdSlot'
 
@@ -38,22 +39,33 @@ let currentLoadingString
 // Boolean if the component is mounted. Set to false in useEffect cleanup function
 let mounted = true
 
-function BazaarPriceGraph(props: Props) {
-    let [fetchspan, setFetchspan] = useState(DEFAULT_DATE_RANGE)
-    let [isLoading, setIsLoading] = useState(false)
-    let [noDataFound, setNoDataFound] = useState(false)
-    let [avgBuyPrice, setAvgBuyPrice] = useState(0)
-    let [avgSellPrice, setAvgSellPrice] = useState(0)
-    let [graphType, setGraphType] = useState(DEFAULT_GRAPH_TYPE)
-    let [chartOptionsPrimary, setChartOptionsPrimary] = useState(graphType === GRAPH_TYPE.SINGLE ? getPriceGraphConfigSingle() : getPriceGraphConfigSplit())
-    let [chartOptionsSecondary, setChartOptionsSecondary] = useState(getPriceGraphConfigSplit())
-    let [prices, setPrices] = useState<BazaarPrice[]>([])
-    let [mayorData, setMayorData] = useState<MayorData[]>([])
-    let [isSSR, setIsSSR] = useState(true)
-    let { trackEvent } = useMatomo()
+function getAveragePositive(values: number[]): number {
+    const positive = values.filter(v => v > 0)
+    return positive.length > 0 ? positive.reduce((sum, v) => sum + v, 0) / positive.length : 0
+}
 
-    let primaryChartRef = useRef<ReactECharts>(null)
-    let secondaryChartRef = useRef<ReactECharts>(null)
+function BazaarPriceGraph(props: Props) {
+    const [initialFetchspan, setFetchspan] = useState(DEFAULT_DATE_RANGE)
+    const [isLoading, setIsLoading] = useState(false)
+    const [noDataFound, setNoDataFound] = useState(false)
+    const [avgBuyPrice, setAvgBuyPrice] = useState(0)
+    const [avgSellPrice, setAvgSellPrice] = useState(0)
+    const [initialGraphType, setGraphType] = useState(DEFAULT_GRAPH_TYPE)
+    const [initialChartOptionsPrimary, setChartOptionsPrimary] = useState(initialGraphType === GRAPH_TYPE.SINGLE ? getPriceGraphConfigSingle() : getPriceGraphConfigSplit())
+    let fetchspan = initialFetchspan
+    let graphType = initialGraphType
+    let chartOptionsPrimary = initialChartOptionsPrimary
+    const [chartOptionsSecondary, setChartOptionsSecondary] = useState(getPriceGraphConfigSplit())
+    const [prices, setPrices] = useState<BazaarPrice[]>([])
+    const [mayorData, setMayorData] = useState<MayorData[]>([])
+    const [isSSR, setIsSSR] = useState(true)
+    const { trackEvent } = useMatomo()
+
+    const primaryChartRef = useRef<ReactECharts>(null)
+    const secondaryChartRef = useRef<ReactECharts>(null)
+    // Kept in a ref so the ~25s snapshot poll never re-renders (and thereby re-zooms) the charts.
+    const liveSnapshotRef = useRef<BazaarSnapshot | undefined>(undefined)
+    const appliedLivePointKeyRef = useRef('')
 
     useEffect(() => {
         mounted = true
@@ -79,7 +91,7 @@ function BazaarPriceGraph(props: Props) {
 
     useEffect(() => {
         if (prices.length > 0) {
-            let chartOptions = graphType === GRAPH_TYPE.SINGLE ? getPriceGraphConfigSingle() : getPriceGraphConfigSplit()
+            const chartOptions = graphType === GRAPH_TYPE.SINGLE ? getPriceGraphConfigSingle() : getPriceGraphConfigSplit()
 
             chartOptionsPrimary = chartOptions
 
@@ -92,7 +104,7 @@ function BazaarPriceGraph(props: Props) {
     }, [graphType])
 
     function init() {
-        fetchspan = (getURLSearchParam('range') as DateRange) || DEFAULT_DATE_RANGE
+        fetchspan = getValidatedRange(getURLSearchParam('range'))
         setFetchspan(fetchspan)
 
         graphType = (localStorage.getItem(BAZAAR_GRAPH_TYPE) as GRAPH_TYPE) || DEFAULT_GRAPH_TYPE
@@ -130,7 +142,7 @@ function BazaarPriceGraph(props: Props) {
         currentLoadingString = JSON.stringify({ tag: props.item.tag, fetchspan })
 
         try {
-            let prices = await loadBazaarPrices(props.item.tag, fetchspan)
+            const prices = await loadBazaarPrices(props.item.tag, fetchspan)
             let mayorData
             try {
                 mayorData = await api.getMayorData(prices[0].timestamp, prices[prices.length - 1].timestamp)
@@ -154,11 +166,18 @@ function BazaarPriceGraph(props: Props) {
         }
     }
 
+    function setSeriesType(chartOptions, seriesName: string, type: string) {
+        const series = chartOptions.series.find(series => series.name === seriesName)
+        if (series) {
+            series.type = type
+        }
+    }
+
     function checkForSpecialFetchspanConfiguration() {
         if (fetchspan === DateRange.HOUR) {
             chartOptionsPrimary.legend.data = chartOptionsPrimary.legend.data.filter(s => !s.includes('Min') && !s.includes('Max'))
             chartOptionsSecondary.legend.data = chartOptionsSecondary.legend.data.filter(s => !s.includes('Min') && !s.includes('Max'))
-            chartOptionsPrimary.series.forEach((s, i) => {
+            chartOptionsPrimary.series.forEach(s => {
                 s.type = 'line'
                 if (s.name === 'Min' || s.name === 'Max') {
                     s.tooltip.show = false
@@ -173,8 +192,8 @@ function BazaarPriceGraph(props: Props) {
                 }
             })
         } else {
-            chartOptionsPrimary.series[0].type = 'k'
-            chartOptionsSecondary.series[0].type = 'k'
+            setSeriesType(chartOptionsPrimary, graphType === GRAPH_TYPE.SINGLE ? 'Price (buy)' : 'Price', 'k')
+            setSeriesType(chartOptionsSecondary, 'Price', 'k')
 
             chartOptionsPrimary.series.forEach(s => {
                 s.tooltip.show = true
@@ -185,7 +204,7 @@ function BazaarPriceGraph(props: Props) {
 
             if (graphType === GRAPH_TYPE.SINGLE) {
                 chartOptionsPrimary.legend.data = getPriceGraphConfigSingle().legend.data
-                chartOptionsPrimary.series[3].type = 'k'
+                setSeriesType(chartOptionsPrimary, 'Price (sell)', 'k')
             } else {
                 chartOptionsPrimary.legend.data = getPriceGraphConfigSplit().legend.data
             }
@@ -200,8 +219,12 @@ function BazaarPriceGraph(props: Props) {
     function loadBazaarPrices(tag: string, fetchspan: DateRange): Promise<BazaarPrice[]> {
         if (fetchspan === DateRange.ALL) {
             return api.getBazaarPricesByRange(tag, new Date(0), new Date())
+        } else if (fetchspan === DateRange.MONTH) {
+            const monthAgo = new Date()
+            monthAgo.setMonth(monthAgo.getMonth() - 1)
+            return api.getBazaarPricesByRange(tag, monthAgo, new Date())
         } else {
-            return api.getBazaarPrices(tag, fetchspan as any)
+            return api.getBazaarPrices(tag, fetchspan as unknown as globalThis.DateRange)
         }
     }
 
@@ -213,11 +236,11 @@ function BazaarPriceGraph(props: Props) {
         setFetchspan(timespan)
         fetchspan = timespan
         updateChart(timespan)
-        document.dispatchEvent(new CustomEvent(CUSTOM_EVENTS.BAZAAR_SNAPSHOT_UPDATE, { detail: { timestamp: new Date() } }))
+        document.dispatchEvent(new CustomEvent(CUSTOM_EVENTS.BAZAAR_SNAPSHOT_UPDATE, { detail: { timestamp: new Date(), isLive: true } }))
     }
 
     function setSelectedLegendOptionsFromLocalStorage() {
-        let legendSelected = localStorage.getItem(BAZAAR_GRAPH_LEGEND_SELECTION)
+        const legendSelected = localStorage.getItem(BAZAAR_GRAPH_LEGEND_SELECTION)
         if (graphType === GRAPH_TYPE.SPLIT) {
             chartOptionsPrimary.legend.selected = legendSelected
                 ? JSON.parse(legendSelected)[getLegendLocalStorageKey(true)]
@@ -234,23 +257,27 @@ function BazaarPriceGraph(props: Props) {
         setChartOptionsSecondary(chartOptionsSecondary)
     }
 
-    function onChartsEvents(chartOptions, localStorageKey: string, chartRef: RefObject<ReactECharts | null>): Record<string, Function> {
+    function onChartsEvents(localStorageKey: string, chartRef: RefObject<ReactECharts | null>) {
         return {
-            datazoom: e => {
-                let newChartOptions = { ...chartRef.current?.getEchartsInstance().getOption() }
-                applyMayorDataToChart(newChartOptions, mayorData, graphType === GRAPH_TYPE.SINGLE ? 10 : 5, e)
-                chartRef.current?.getEchartsInstance().setOption({
+            datazoom: (e: { start: number; end: number; batch?: { start: number; end: number }[] }) => {
+                const chart = chartRef.current?.getEchartsInstance()
+                if (!chart) return
+                const newChartOptions = { ...chart.getOption() }
+                const zoom = e.batch?.[0] ?? e
+                const timestamps = (newChartOptions.xAxis as { data: number[] }[])[0].data
+                const midDate = getChartZoomTimestamp(timestamps, zoom)
+                if (!midDate) return
+                applyMayorDataToChart(newChartOptions, mayorData, graphType === GRAPH_TYPE.SINGLE ? 10 : 5, zoom)
+                chart.setOption({
                     series: newChartOptions.series
                 })
 
-                let midPercentage = (e.start + e.end) / 2 / 100
-                let midDate = new Date(+chartOptions.xAxis[0].data[Math.ceil(chartOptions.xAxis[0].data.length * midPercentage)])
                 setTimeout(() => {
                     document.dispatchEvent(new CustomEvent(CUSTOM_EVENTS.BAZAAR_SNAPSHOT_UPDATE, { detail: { timestamp: midDate } }))
                 }, 100)
             },
-            legendselectchanged: e => {
-                let current = JSON.parse(localStorage.getItem(BAZAAR_GRAPH_LEGEND_SELECTION) || '{}')
+            legendselectchanged: (e: { selected: Record<string, boolean> }) => {
+                const current = JSON.parse(localStorage.getItem(BAZAAR_GRAPH_LEGEND_SELECTION) || '{}')
                 current[localStorageKey] = e.selected
                 localStorage.setItem(BAZAAR_GRAPH_LEGEND_SELECTION, JSON.stringify(current))
             }
@@ -272,7 +299,50 @@ function BazaarPriceGraph(props: Props) {
         setChartOptionsSecondary(chartOptionsSecondary)
     }
 
-    function setChartData(prices: BazaarPrice[], mayorData: MayorData[]) {
+    function onLiveSnapshotChange(snapshot: BazaarSnapshot | undefined) {
+        liveSnapshotRef.current = snapshot
+        if (isLoading || prices.length === 0) {
+            return
+        }
+        // Most polls return an unchanged book (or one that cannot be appended) - leave the chart alone then.
+        if (getLivePointKey(getPricesWithLivePoint(prices), prices) === appliedLivePointKeyRef.current) {
+            return
+        }
+        setChartData(prices, mayorData)
+        pushChartDataToChart(primaryChartRef, chartOptionsPrimary, graphType === GRAPH_TYPE.SINGLE ? 10 : 5)
+        if (graphType === GRAPH_TYPE.SPLIT) {
+            pushChartDataToChart(secondaryChartRef, chartOptionsSecondary, 5)
+        }
+    }
+
+    // Merges the new data into the mounted chart instead of re-rendering it, which keeps the user's zoom.
+    function pushChartDataToChart(chartRef: RefObject<ReactECharts | null>, chartOptions, mayorSeriesIndex: number) {
+        const chart = chartRef.current?.getEchartsInstance()
+        // A chart that has not received its first option yet picks the new data up when it does.
+        const currentOption = chart?.getOption()
+        if (!chart || !currentOption) return
+        const zoom = (currentOption.dataZoom as { start: number; end: number }[] | undefined)?.[0]
+        if (zoom && isFinite(zoom.start) && isFinite(zoom.end)) {
+            applyMayorDataToChart(chartOptions, mayorData, mayorSeriesIndex, zoom)
+        }
+        chart.setOption({ xAxis: chartOptions.xAxis, series: chartOptions.series })
+    }
+
+    function getPricesWithLivePoint(history: BazaarPrice[]): BazaarPrice[] {
+        // The snapshot panel keeps the previous item's order book until the new one has loaded.
+        const liveSnapshot = liveSnapshotRef.current?.item.tag === props.item.tag ? liveSnapshotRef.current : undefined
+        return appendLiveSnapshotPoint(history, liveSnapshot, fetchspan !== DateRange.ACTIVE)
+    }
+
+    // Identifies the appended live point (empty when there is none) to tell whether a redraw is needed.
+    function getLivePointKey(prices: BazaarPrice[], history: BazaarPrice[]): string {
+        return prices.length > history.length ? JSON.stringify(prices[prices.length - 1]) : ''
+    }
+
+    function setChartData(history: BazaarPrice[], mayorData: MayorData[]) {
+        const prices = getPricesWithLivePoint(history)
+        appliedLivePointKeyRef.current = getLivePointKey(prices, history)
+
         clearChartData()
 
         setXAxisData(chartOptionsPrimary, prices)
@@ -281,69 +351,55 @@ function BazaarPriceGraph(props: Props) {
             setXAxisData(chartOptionsSecondary, prices)
         }
 
-        let sellPriceSum = 0
-        let buyPriceSum = 0
-
+        // A candle closes on the next historic price only: the live point is a separate observation and
+        // must not rewrite the close of the last aggregated candle.
         prices.forEach((item, i) => {
-            sellPriceSum += item.sellData.price
-            buyPriceSum += item.buyData.price
+            const nextBuy = history[i + 1]?.buyData.price
+            const nextSell = history[i + 1]?.sellData.price
+            const buyClose = nextBuy > 0 ? nextBuy : item.buyData.price
+            const sellClose = nextSell > 0 ? nextSell : item.sellData.price
 
             chartOptionsPrimary.series[0].data.push(
                 fetchspan === DateRange.HOUR
-                    ? item.buyData.price
-                    : [item.buyData.price, prices[i + 1] ? prices[i + 1].buyData.price : item.buyData.price, item.buyData.min, item.buyData.max]
+                    ? toChartValue(item.buyData.price)
+                    : toCandle(item.buyData.price, buyClose, item.buyData.min, item.buyData.max)
             )
+            const sellCandle = fetchspan === DateRange.HOUR
+                ? toChartValue(item.sellData.price)
+                : toCandle(item.sellData.price, sellClose, item.sellData.min, item.sellData.max)
+
+            chartOptionsPrimary.series[1].data.push(toChartValue(item.buyData.min))
+            chartOptionsPrimary.series[2].data.push(toChartValue(item.buyData.max))
+            chartOptionsPrimary.series[3].data.push(toChartValue(item.buyData.volume))
+            chartOptionsPrimary.series[4].data.push(toChartValue(item.buyData.moving))
 
             if (graphType === GRAPH_TYPE.SINGLE) {
-                chartOptionsPrimary.series[1].data.push(item.buyData.min?.toFixed(2))
-                chartOptionsPrimary.series[2].data.push(item.buyData.max?.toFixed(2))
-                chartOptionsPrimary.series[3].data.push(item.buyData.volume?.toFixed(2))
-                chartOptionsPrimary.series[4].data.push(item.buyData.moving?.toFixed(2))
-
-                chartOptionsPrimary.series[5].data.push(
-                    fetchspan === DateRange.HOUR
-                        ? item.sellData.price?.toFixed(2)
-                        : [
-                            item.sellData.price?.toFixed(2),
-                            prices[i + 1] ? prices[i + 1].sellData.price?.toFixed(2) : item.sellData.price?.toFixed(2),
-                            item.sellData.min?.toFixed(2),
-                            item.sellData.max?.toFixed(2)
-                        ]
-                )
-                chartOptionsPrimary.series[6].data.push(item.sellData.min?.toFixed(2))
-                chartOptionsPrimary.series[7].data.push(item.sellData.max?.toFixed(2))
-                chartOptionsPrimary.series[8].data.push(item.sellData.volume?.toFixed(2))
-                chartOptionsPrimary.series[9].data.push(item.sellData.moving?.toFixed(2))
-                applyMayorDataToChart(chartOptionsPrimary, mayorData, 10)
+                chartOptionsPrimary.series[5].data.push(sellCandle)
+                chartOptionsPrimary.series[6].data.push(toChartValue(item.sellData.min))
+                chartOptionsPrimary.series[7].data.push(toChartValue(item.sellData.max))
+                chartOptionsPrimary.series[8].data.push(toChartValue(item.sellData.volume))
+                chartOptionsPrimary.series[9].data.push(toChartValue(item.sellData.moving))
             } else {
-                chartOptionsPrimary.series[1].data.push(item.buyData.min?.toFixed(2))
-                chartOptionsPrimary.series[2].data.push(item.buyData.max?.toFixed(2))
-                chartOptionsPrimary.series[3].data.push(item.buyData.volume?.toFixed(2))
-                chartOptionsPrimary.series[4].data.push(item.buyData.moving?.toFixed(2))
-
-                chartOptionsSecondary.series[0].data.push(
-                    fetchspan === DateRange.HOUR
-                        ? item.sellData.price?.toFixed(2)
-                        : [
-                            item.sellData.price?.toFixed(2),
-                            prices[i + 1] ? prices[i + 1].sellData.price?.toFixed(2) : item.sellData.price?.toFixed(2),
-                            item.sellData.min?.toFixed(2),
-                            item.sellData.max?.toFixed(2)
-                        ]
-                )
-                chartOptionsSecondary.series[1].data.push(item.sellData.min?.toFixed(2))
-                chartOptionsSecondary.series[2].data.push(item.sellData.max?.toFixed(2))
-                chartOptionsSecondary.series[3].data.push(item.sellData.volume?.toFixed(2))
-                chartOptionsSecondary.series[4].data.push(item.sellData.moving?.toFixed(2))
-                applyMayorDataToChart(chartOptionsPrimary, mayorData, 5)
-                applyMayorDataToChart(chartOptionsSecondary, mayorData, 5)
+                chartOptionsSecondary.series[0].data.push(sellCandle)
+                chartOptionsSecondary.series[1].data.push(toChartValue(item.sellData.min))
+                chartOptionsSecondary.series[2].data.push(toChartValue(item.sellData.max))
+                chartOptionsSecondary.series[3].data.push(toChartValue(item.sellData.volume))
+                chartOptionsSecondary.series[4].data.push(toChartValue(item.sellData.moving))
             }
         })
 
+        if (graphType === GRAPH_TYPE.SINGLE) {
+            applyMayorDataToChart(chartOptionsPrimary, mayorData, 10)
+        } else {
+            applyMayorDataToChart(chartOptionsPrimary, mayorData, 5)
+            applyMayorDataToChart(chartOptionsSecondary, mayorData, 5)
+        }
+
         setChartOptionsPrimary(chartOptionsPrimary)
         setChartOptionsSecondary(chartOptionsSecondary)
-        setAvgBuyPrice(buyPriceSum / prices.length)
-        setAvgSellPrice(sellPriceSum / prices.length)
+        // The averages describe the loaded history; the live point would only make them drift on every poll.
+        setAvgBuyPrice(getAveragePositive(history.map(item => item.buyData.price)))
+        setAvgSellPrice(getAveragePositive(history.map(item => item.sellData.price)))
     }
 
     function setXAxisData(chartOptions, prices: BazaarPrice[]) {
@@ -351,7 +407,7 @@ function BazaarPriceGraph(props: Props) {
     }
 
     function onGraphTypeChange(e: ChangeEvent<HTMLSelectElement>) {
-        let graphType = e.target.value
+        const graphType = e.target.value
         setGraphType(graphType as GRAPH_TYPE)
         localStorage.setItem(BAZAAR_GRAPH_TYPE, graphType)
 
@@ -361,7 +417,7 @@ function BazaarPriceGraph(props: Props) {
         })
     }
 
-    let graphOverlayElement = isLoading ? (
+    const graphOverlayElement = isLoading ? (
         <div className={styles.graphOverlay}>{getLoadingElement()}</div>
     ) : noDataFound && !isLoading ? (
         <div className={styles.graphOverlay}>
@@ -375,7 +431,7 @@ function BazaarPriceGraph(props: Props) {
         <div>
             <Suspense>
                 <ItemPriceRange
-                    dateRangesToDisplay={[DateRange.HOUR, DateRange.DAY, DateRange.WEEK, DateRange.ALL]}
+                    dateRangesToDisplay={[DateRange.HOUR, DateRange.DAY, DateRange.WEEK, DateRange.MONTH, DateRange.ALL]}
                     onRangeChange={onRangeChange}
                     disableAllTime={false}
                     item={props.item}
@@ -393,7 +449,7 @@ function BazaarPriceGraph(props: Props) {
                                         ref={primaryChartRef}
                                         option={chartOptionsPrimary}
                                         className={styles.chart}
-                                        onEvents={onChartsEvents(chartOptionsPrimary, getLegendLocalStorageKey(true), primaryChartRef)}
+                                        onEvents={onChartsEvents(getLegendLocalStorageKey(true), primaryChartRef)}
                                     />
                                 ) : (
                                     graphOverlayElement
@@ -407,7 +463,7 @@ function BazaarPriceGraph(props: Props) {
                                             ref={secondaryChartRef}
                                             option={chartOptionsSecondary}
                                             className={styles.chart}
-                                            onEvents={onChartsEvents(chartOptionsSecondary, getLegendLocalStorageKey(false), secondaryChartRef)}
+                                            onEvents={onChartsEvents(getLegendLocalStorageKey(false), secondaryChartRef)}
                                         />
                                     ) : (
                                         graphOverlayElement
@@ -421,7 +477,7 @@ function BazaarPriceGraph(props: Props) {
                     <span className={styles.avgPrice}>
                         <b>Avg Sell Price:</b>{' '}
                         {isLoading ? (
-                            '-'
+                            <span>-</span>
                         ) : (
                             <span>
                                 <Number number={+avgSellPrice.toFixed(1)} /> Coins
@@ -431,7 +487,7 @@ function BazaarPriceGraph(props: Props) {
                     <span className={styles.avgPrice}>
                         <b>Avg Buy Price:</b>{' '}
                         {isLoading ? (
-                            '-'
+                            <span>-</span>
                         ) : (
                             <span>
                                 <Number number={+avgBuyPrice.toFixed(1)} /> Coins
@@ -453,7 +509,12 @@ function BazaarPriceGraph(props: Props) {
                             ) : null}
                         </div>
                         <div>
-                            <SubscribeButton type="bazaar" topic={props.item.tag} />
+                            <SubscribeButton
+                                type="bazaar"
+                                topic={props.item.tag}
+                                currentPrice={avgBuyPrice || undefined}
+                                currentSellPrice={avgSellPrice || undefined}
+                            />
                         </div>
                         <div>
                             <ShareButton title={'Prices for ' + props.item.name} text="Browse the Bazaar history in Hypixel Skyblock" />
@@ -476,8 +537,7 @@ function BazaarPriceGraph(props: Props) {
                     }}
                 />
                 <hr />
-                <RelatedItems tag={props.item.tag} isBazaarItem={true} />
-                <BazaarSnapshot item={props.item} />
+                <BazaarSnapshot item={props.item} onLiveSnapshotChange={onLiveSnapshotChange} />
             </div>
         </div>
     )

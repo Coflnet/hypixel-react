@@ -1,0 +1,14 @@
+.struck {
+    font-weight: 400;
+    color: var(--muted-text, #adb5bd);
+}
+
+.saleOffer {
+    font-weight: 600;
+}
+
+.badge {
+    /* 5.6:1 on the card background (#303030) */
+    color: #ff8a3d;
+    font-weight: 700;
+}

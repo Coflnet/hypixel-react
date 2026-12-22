@@ -4,18 +4,13 @@ description: "How to set up and verify your account"
 order: 3
 ---
 
-# Account Setup
-
 Setting up your SkyCofl account unlocks additional features and personalizes your experience.
 
 ## Google Account Login
 
-1. Click "Login with Google" on any page
-2. Select your Google account
-3. Accept the privacy policy
-4. You're now logged in!
-
-We use the Google login to avoid having security issues with custom solutions.
+1. Open [Account](/account) and click **Sign in**.
+2. Select your Google account in the sign-in dialog.
+3. If prompted, review the SkyCofl agreement. Choose **Accept agreement package** to complete a new registration. Existing users may be offered the option to continue under previously accepted terms. New purchases require the current agreement.
 
 ### Benefits of Logging In
 - Access to premium features
@@ -28,7 +23,7 @@ We use the Google login to avoid having security issues with custom solutions.
 Linking your Minecraft account provides additional benefits:
 
 ### Why Verify?
-- **Referral bonuses**: Only awarded after verification
+- **Free Premium trial**: Unlocked for an invited user after verification
 - **Faster flips**: Unverified accounts receive delayed flips
 - **Trading features**: Required for the trading system
 - **Profit tracking**: Track flips across all your accounts
@@ -36,36 +31,25 @@ Linking your Minecraft account provides additional benefits:
 
 ### How to Verify
 
-1. Install our [Minecraft mod](/mod)
-2. Join Hypixel SkyBlock
-3. The mod will give you a 3-digit verification number
-4. Create or bid on an auction with that number in the price (the mod also suggests one to bid on)
-5. Your account will be automatically verified within 3 about minutes
+1. Install the [Minecraft mod](/wiki/mod) and join Hypixel SkyBlock.
+2. Run `/cofl verify` and follow the sign-in prompt if it appears.
+3. Use the three-digit verification number shown by the mod. Create an auction with a starting price ending in those digits, or place a bid ending in those digits on an auction that accepts bids. The mod may suggest an auction.
+4. Allow about three minutes for the auction to be recorded, then run `/cofl verify` to check your status.
+
+Only bid what you are willing to pay. A winning bid buys the item. Listing an item for verification costs a fee and another player could buy it.
 
 ### Verification Examples
 
 If your verification number is **123**:
-- Bid **123** coins on any auction
+- Bid **123** coins on an auction that accepts that amount
 - Bid **8,439,123** coins (number at the end)
 - Create an auction for **123** coins
 - Create an auction for **53,123** coins
 
 ## Account Settings
 
-Access your account settings at [/account](/account):
-
-### Privacy Settings
-- Control what data the mod collects
-- Configure auto-start options
-
-### Notification Preferences
-- Set up notification targets (where notifications go to)
-- Configure when to receive alerts
-
-### Premium Status
-- View current premium tier
-- Check expiration dates
-- Manage subscriptions
+- [Account](/account) shows your Premium status, expiration dates, and subscription controls. Open **Mod data settings** there to manage data collection and auto-start.
+- Open [Notifications](/subscriptions) to manage when alerts are sent and where they go.
 
 ## Troubleshooting
 
@@ -76,13 +60,10 @@ Access your account settings at [/account](/account):
 
 ### Verification Problems
 - Make sure you're using the exact number from the mod
-- Wait up to 5 minutes for verification
+- If you still see an unverified status after five minutes, check the instructions in the mod and try again
 - Try creating a new auction if bidding doesn't work
 - Contact support if issues persist
 
-## Security
+## Account security
 
-- Your Google account is used only for authentication
-- We don't store your Google password
-- Minecraft verification is done through auction patterns
-- All data is encrypted in transit and secure
+Google handles sign-in. Enter your Google password only with Google. Minecraft verification checks for the auction numbers described above. See the [Coflnet Privacy Policy](https://coflnet.com/privacy) for details on how account and mod data are handled.

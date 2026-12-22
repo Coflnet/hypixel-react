@@ -1,6 +1,8 @@
 .craftingTable {
     display: flex;
     justify-content: center;
+    align-items: center;
+    flex-shrink: 0;
 }
 
 .craftingTable .arrow {
@@ -22,6 +24,7 @@
 .craftingTable .grid {
     width: 150px;
     height: 150px;
+    flex-shrink: 0;
 }
 
 .craftingTable .gridCell {
@@ -38,4 +41,14 @@
     display: block;
     margin: auto;
     padding: 2px;
+}
+
+@media (max-width: 576px) {
+    .craftingTable .arrow {
+        font-size: 56px;
+    }
+
+    .craftingTable .result {
+        margin-left: 4px;
+    }
 }

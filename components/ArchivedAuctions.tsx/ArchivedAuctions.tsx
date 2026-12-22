@@ -1,47 +1,106 @@
 'use client'
 import React, { useRef, useState } from 'react'
-import { Button, Card } from 'react-bootstrap'
+import { Alert, Button, Card } from 'react-bootstrap'
 import styles from './ArchivedAuctions.module.css'
 import Link from 'next/link'
 import Image from 'next/image'
 import NumberElement from '../Number/Number'
 import moment from 'moment'
 import api from '../../api/ApiHelper'
+import { requestArchivedAuctions } from '../../api/ArchiveApi'
 import { getLoadingElement } from '../../utils/LoadingUtils'
 import GoogleSignIn from '../GoogleSignIn/GoogleSignIn'
-import { PREMIUM_RANK, PREMIUM_TYPES, hasHighEnoughPremium } from '../../utils/PremiumTypeUtils'
+import { PREMIUM_RANK, hasHighEnoughPremium } from '../../utils/PremiumTypeUtils'
+import { PREMIUM_ARCHIVE_DAYS, PREMIUM_ARCHIVE_LAST_PAGE, buildArchiveFilter, clampArchiveDate, getArchiveErrorExplanation, getArchiveMinDate, getLocalTimeZone } from '../../utils/ArchiveUtils'
 import DatePicker from 'react-datepicker'
 import ItemFilter from '../ItemFilter/ItemFilter'
 import Tooltip from '../Tooltip/Tooltip'
-import { Help as HelpIcon } from '@mui/icons-material'
+import { Help as HelpIcon, Search as SearchIcon } from '@mui/icons-material'
 import InfiniteScroll from 'react-infinite-scroll-component'
 import ExportArchivedData from './ExportArchivedData/ExportArchivedData'
 import { useWasAlreadyLoggedIn } from '../../utils/Hooks'
+import { GeneratedApiError, isGeneratedPremiumRequired } from '../../utils/GeneratedApiResponseUtils'
 
 interface Props {
     item: Item
 }
 
-const ArchivedAuctionsList = (props: Props) => {
-    let [archivedAuctions, setArchivedAuctions] = useState<ArchivedAuction[]>([])
-    let [isLoggedIn, setIsLoggedIn] = useState(false)
-    let [premiumProducts, setPremiumProducts] = useState<PremiumProduct[]>([])
-    let [from, setFrom] = useState(new Date(Date.now() - 1000 * 60 * 60 * 24 * 1000))
-    let [to, setTo] = useState(new Date())
-    let [filters, setFilters] = useState<FilterOptions[]>([])
-    let [selectedFilter, setSelectedFilter] = useState<ItemFilter>()
-    let [isLoading, setIsLoading] = useState(false)
-    let [currentPage, setCurrentPage] = useState(0)
-    let [allElementsLoaded, setAllElementsLoaded] = useState(false)
-    let [noResults, setNoResults] = useState(false)
-    let [showExportDataDialog, setShowExportDataDialog] = useState(false)
-    let wasAlreadyLoggedIn = useWasAlreadyLoggedIn()
+interface SearchError {
+    message: string
+    /** Plain explanation of a known error slug, shown below the API's own message */
+    explanation?: string
+    premiumRequired: boolean
+}
 
-    let currentPageRef = useRef(currentPage)
+const PREMIUM_PLUS_URL = '/premium?tier=premium_plus'
+
+function toSearchError(error: unknown): SearchError {
+    const apiError = error as GeneratedApiError | undefined
+    const message = apiError?.message || 'Archived auctions could not be loaded. Please try again.'
+    const explanation = getArchiveErrorExplanation(apiError)
+    return {
+        message,
+        explanation: explanation !== message ? explanation : undefined,
+        premiumRequired: isGeneratedPremiumRequired({ slug: apiError?.slug, message })
+    }
+}
+
+function ArchiveSearchHint() {
+    return (
+        <div data-testid="archive-search-hint">
+            <p>Pick filters and a date range, then press Search. Archived auctions are not loaded automatically.</p>
+            <p>
+                You need to have Premium (last {PREMIUM_ARCHIVE_DAYS} days) or Premium+ (up to 1,500 days) to search the archive.
+            </p>
+        </div>
+    )
+}
+
+function ArchiveAccessNotice(props: { isLoggedIn: boolean }) {
+    if (!props.isLoggedIn) {
+        return <p>Sign in with Google to search archived auctions.</p>
+    }
+    return <p>Your account does not have Premium or Premium+, which is required to search archived auctions.</p>
+}
+
+function ArchiveSearchErrorAlert(props: { error: SearchError }) {
+    return (
+        <Alert variant="danger" data-testid="archive-search-error">
+            <p className="mb-0">{props.error.message}</p>
+            {props.error.explanation ? <p className="mb-0">{props.error.explanation}</p> : null}
+            {props.error.premiumRequired ? (
+                <Link href={PREMIUM_PLUS_URL} className="alert-link">
+                    Get Premium+
+                </Link>
+            ) : null}
+        </Alert>
+    )
+}
+
+const ArchivedAuctionsList = (props: Props) => {
+    const [archivedAuctions, setArchivedAuctions] = useState<ArchivedAuction[]>([])
+    const [isLoggedIn, setIsLoggedIn] = useState(false)
+    const [premiumProducts, setPremiumProducts] = useState<PremiumProduct[]>([])
+    const [from, setFrom] = useState(new Date(Date.now() - 1000 * 60 * 60 * 24 * 1000))
+    const [to, setTo] = useState(new Date())
+    const [filters, setFilters] = useState<FilterOptions[]>([])
+    const [selectedFilter, setSelectedFilter] = useState<ItemFilter>()
+    const [isLoading, setIsLoading] = useState(false)
+    const [currentPage, setCurrentPage] = useState(0)
+    const [allElementsLoaded, setAllElementsLoaded] = useState(false)
+    const [noResults, setNoResults] = useState(false)
+    const [showExportDataDialog, setShowExportDataDialog] = useState(false)
+    const [hasSearched, setHasSearched] = useState(false)
+    const [searchError, setSearchError] = useState<SearchError | null>(null)
+    const wasAlreadyLoggedIn = useWasAlreadyLoggedIn()
+    // the stored token was rejected (e.g. unknown account); GoogleSignIn logged out, so stop waiting for the login
+    const [loginFailed, setLoginFailed] = useState(false)
+
+    const currentPageRef = useRef(currentPage)
     currentPageRef.current = currentPage
-    let allElementsLoadedRef = useRef(allElementsLoaded)
+    const allElementsLoadedRef = useRef(allElementsLoaded)
     allElementsLoadedRef.current = allElementsLoaded
-    let archivedAuctionsRef = useRef(archivedAuctions)
+    const archivedAuctionsRef = useRef(archivedAuctions)
     archivedAuctionsRef.current = archivedAuctions
 
     function handleDateChange(date: Date, type: 'from' | 'to') {
@@ -57,19 +116,19 @@ const ArchivedAuctionsList = (props: Props) => {
 
     function loadFilters(): Promise<FilterOptions[]> {
         return Promise.all([api.getFilters(props.item?.tag || '*'), api.flipFilters(props.item?.tag || '*')]).then(filters => {
-            let result = [...(filters[0] || []), ...(filters[1] || [])]
+            const result = [...(filters[0] || []), ...(filters[1] || [])]
             return result
         })
     }
 
     async function onAfterLogin() {
         try {
-            let [products, filters] = await Promise.all([api.getPremiumProducts(), loadFilters()])
+            const [products, filters] = await Promise.all([api.getPremiumProducts(), loadFilters()])
             setIsLoggedIn(true)
             setPremiumProducts(products)
             setFilters(filters)
-        } catch (e) {
-            let filters = await loadFilters()
+        } catch {
+            const filters = await loadFilters()
             setIsLoggedIn(false)
             setPremiumProducts([
                 {
@@ -81,6 +140,14 @@ const ArchivedAuctionsList = (props: Props) => {
         }
     }
 
+    function getRequestFilter(): ItemFilter {
+        return buildArchiveFilter(selectedFilter, from, to, getArchiveMinDate(premiumProducts))
+    }
+
+    function isPageLimitReached(): boolean {
+        return !hasHighEnoughPremium(premiumProducts, PREMIUM_RANK.PREMIUM_PLUS) && currentPageRef.current > PREMIUM_ARCHIVE_LAST_PAGE
+    }
+
     async function search(reset: boolean = false) {
         if (isLoading) return
         if (reset) {
@@ -88,21 +155,22 @@ const ArchivedAuctionsList = (props: Props) => {
             setCurrentPage(0)
             setAllElementsLoaded(false)
             setNoResults(false)
+            setHasSearched(true)
+            setSearchError(null)
 
             archivedAuctionsRef.current = []
             currentPageRef.current = 0
             allElementsLoadedRef.current = false
         }
 
+        if (isPageLimitReached()) return
+
         setIsLoading(true)
         try {
-            let filter = (selectedFilter as any) || {}
-            const data = await api.requestArchivedAuctions(props.item.tag, {
-                ...filter,
-                EndAfter: Math.floor(from.getTime() / 1000).toString(),
-                EndBefore: Math.floor(to.getTime() / 1000).toString(),
-                page: reset ? 0 : currentPageRef.current.toString()
-            })
+            const data = await requestArchivedAuctions(
+                props.item.tag,
+                Object.assign(getRequestFilter(), { page: reset ? '0' : currentPageRef.current.toString() })
+            )
 
             if (data.queryStatus === 'Pending') {
                 setTimeout(() => {
@@ -111,10 +179,10 @@ const ArchivedAuctionsList = (props: Props) => {
                 return
             }
 
-            let newAuctions = [...archivedAuctionsRef.current, ...data.auctions]
+            const newAuctions = [...archivedAuctionsRef.current, ...data.auctions]
             archivedAuctionsRef.current = newAuctions
             setArchivedAuctions(newAuctions)
-            let newPage = currentPageRef.current + 1
+            const newPage = currentPageRef.current + 1
             currentPageRef.current = newPage
             setCurrentPage(newPage)
 
@@ -133,35 +201,40 @@ const ArchivedAuctionsList = (props: Props) => {
             } else {
                 setIsLoading(false)
             }
-        } catch {
+        } catch (error) {
+            setSearchError(toSearchError(error))
             setIsLoading(false)
         }
     }
 
-    if (wasAlreadyLoggedIn && !isLoggedIn) {
+    if (wasAlreadyLoggedIn && !isLoggedIn && !loginFailed) {
         return (
             <>
                 {getLoadingElement()}
-                <GoogleSignIn key="googleSignin" onAfterLogin={onAfterLogin} />
+                <GoogleSignIn key="googleSignin" onAfterLogin={onAfterLogin} onLoginFail={() => setLoginFailed(true)} />
             </>
         )
     }
 
-    if (!isLoggedIn || !hasHighEnoughPremium(premiumProducts, PREMIUM_RANK.PREMIUM_PLUS)) {
+    if (!isLoggedIn || !hasHighEnoughPremium(premiumProducts, PREMIUM_RANK.PREMIUM)) {
         return (
             <div>
-                <div>
-                    <p>To see archived auctions, you need to sign in with Google and be a Premium+ user.</p>
+                <ArchiveSearchHint />
+                <ArchiveAccessNotice isLoggedIn={isLoggedIn} />
+                <div style={{ display: 'flex', gap: 10 }}>
+                    <Link href={'/premium?tier=premium'}>
+                        <Button>Get Premium</Button>
+                    </Link>
+                    <Link href={PREMIUM_PLUS_URL}>
+                        <Button>Get Premium+</Button>
+                    </Link>
                 </div>
-                <Link href={'/premium?tier=premium_plus'}>
-                    <Button>Get Premium+</Button>
-                </Link>
                 <GoogleSignIn key="googleSignin" onAfterLogin={onAfterLogin} />
             </div>
         )
     }
 
-    let archivedAuctionsList = archivedAuctions.map(auction => {
+    const archivedAuctionsList = archivedAuctions.map(auction => {
         return (
             <div key={auction.uuid} className={styles.cardWrapper}>
                 <span className="disableLinkStyle">
@@ -206,12 +279,17 @@ const ArchivedAuctionsList = (props: Props) => {
         )
     })
 
-    let exportFilterProp: ItemFilter = { ...selectedFilter }
-    exportFilterProp['EndBefore'] = Math.floor(to.getTime() / 1000).toString()
-    exportFilterProp['EndAfter'] = Math.floor(from.getTime() / 1000).toString()
+    const minDate = getArchiveMinDate(premiumProducts)
+    const pageLimitReached = isPageLimitReached()
 
-    let exportArchivedDataDialog = (
-        <ExportArchivedData itemTag={props.item.tag} filter={exportFilterProp} show={showExportDataDialog} onShowChange={setShowExportDataDialog} />
+    const exportArchivedDataDialog = (
+        <ExportArchivedData
+            itemTag={props.item.tag}
+            filter={getRequestFilter()}
+            getRequestFilter={getRequestFilter}
+            show={showExportDataDialog}
+            onShowChange={setShowExportDataDialog}
+        />
     )
 
     return (
@@ -224,32 +302,57 @@ const ArchivedAuctionsList = (props: Props) => {
                     tooltipContent={<span>Showing the player name takes additional processing time and therefore may add a bit of a delay for the flips.</span>}
                 />
             </h3>
+            {minDate ? (
+                <p>
+                    Premium includes the last {PREMIUM_ARCHIVE_DAYS} days. <Link href={'/premium?tier=premium_plus'}>Premium+</Link> searches up to 1,500 days
+                    (about 4 years).
+                </p>
+            ) : null}
             <div className={styles.datepickerContainer}>
                 <label style={{ marginRight: 15 }}>From: </label>
                 <div style={{ paddingRight: 15 }}>
-                    <DatePicker selected={from} onChange={date => handleDateChange(date ?? new Date(), 'from')} className={'form-control'} />
+                    <DatePicker
+                        selected={clampArchiveDate(from, minDate)}
+                        onChange={date => handleDateChange(date ?? new Date(), 'from')}
+                        minDate={minDate}
+                        className={'form-control'}
+                    />
                 </div>
                 <label style={{ marginRight: 15 }}>To: </label>
-                <DatePicker selected={to} onChange={date => handleDateChange(date ?? new Date(), 'to')} className={'form-control'} />
+                <DatePicker
+                    selected={clampArchiveDate(to, minDate)}
+                    onChange={date => handleDateChange(date ?? new Date(), 'to')}
+                    minDate={minDate}
+                    className={'form-control'}
+                />
             </div>
+            <p style={{ textAlign: 'right' }}>Dates and times on this page are in your time zone ({getLocalTimeZone()}).</p>
             <ItemFilter filters={filters} onFilterChange={filter => setSelectedFilter(filter)} />
             <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                 <Button
+                    variant="primary"
+                    size="lg"
                     onClick={() => {
                         search(true)
                     }}
                 >
-                    Search
+                    <SearchIcon /> Search
                 </Button>
-                <Button
-                    onClick={() => {
-                        setShowExportDataDialog(true)
-                    }}
-                >
-                    Export Data
-                </Button>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 15 }}>
+                    <Link href="/exports">Your exports</Link>
+                    <Button
+                        variant="secondary"
+                        onClick={() => {
+                            setShowExportDataDialog(true)
+                        }}
+                    >
+                        Export Data
+                    </Button>
+                </div>
             </div>
             <hr />
+            {!hasSearched ? <ArchiveSearchHint /> : null}
+            {searchError ? <ArchiveSearchErrorAlert error={searchError} /> : null}
             {isLoading && archivedAuctions.length === 0 ? getLoadingElement(<p>Loading archived auctions...</p>) : null}
             {archivedAuctions.length > 0 ? (
                 <>
@@ -257,20 +360,27 @@ const ArchivedAuctionsList = (props: Props) => {
                         loader={<div>{getLoadingElement(<p>Loading archived auctions...</p>)}</div>}
                         dataLength={archivedAuctions.length}
                         next={search}
-                        hasMore={!allElementsLoaded}
+                        hasMore={!allElementsLoaded && !pageLimitReached}
                     >
                         {archivedAuctionsList}
                     </InfiniteScroll>
                     <div style={{ display: 'flex', justifyContent: 'center' }}>
-                        <div>
-                            <Button
-                                onClick={() => {
-                                    search()
-                                }}
-                            >
-                                Click here to manually load new data...
-                            </Button>
-                        </div>
+                        {pageLimitReached ? (
+                            <p>
+                                Premium shows the first {PREMIUM_ARCHIVE_LAST_PAGE + 1} pages of a search. Narrow your dates or filters, or get{' '}
+                                <Link href={'/premium?tier=premium_plus'}>Premium+</Link> to see more.
+                            </p>
+                        ) : (
+                            <div>
+                                <Button
+                                    onClick={() => {
+                                        search()
+                                    }}
+                                >
+                                    Click here to manually load new data...
+                                </Button>
+                            </div>
+                        )}
                     </div>
                 </>
             ) : null}

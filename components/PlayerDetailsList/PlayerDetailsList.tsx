@@ -1,4 +1,5 @@
 'use client'
+import { getPickedItemName, splitSearchResultId } from '../../utils/Search/FilterResultId'
 import ArrowUpIcon from '@mui/icons-material/ArrowUpward'
 import HelpIcon from '@mui/icons-material/Help'
 import Image from 'next/image'
@@ -8,7 +9,10 @@ import { Badge, Button, ListGroup } from 'react-bootstrap'
 import InfiniteScroll from 'react-infinite-scroll-component'
 import api from '../../api/ApiHelper'
 import { convertTagToName, getMinecraftColorCodedElement, getStyleForTier } from '../../utils/Formatter'
-import { useWasAlreadyLoggedIn } from '../../utils/Hooks'
+import { formatDateAndTime } from '../../utils/DateFormatUtils'
+import { useIsMounted, useWasAlreadyLoggedIn } from '../../utils/Hooks'
+import { isRateLimitError } from '../../utils/GeneratedApiResponseUtils'
+import { useCooldown } from '../../hooks/useCooldown'
 import { getLoadingElement } from '../../utils/LoadingUtils'
 import { getHighestPriorityPremiumProduct, getPremiumType, PREMIUM_RANK } from '../../utils/PremiumTypeUtils'
 import { CopyButton } from '../CopyButton/CopyButton'
@@ -26,6 +30,8 @@ interface Props {
     type: 'auctions' | 'bids'
     auctions?: Auction[]
     accountInfo?: AccountInfo
+    // time of the server render, used until hydration so both renders agree on which auctions ended
+    renderedAt: number
     onAfterLogin?()
 }
 
@@ -37,25 +43,33 @@ interface ListState {
     type: 'auctions' | 'bids'
 }
 
-// Boolean if the component is mounted. Set to false in useEffect cleanup function
-let mounted = true
-
-// States, to remember the positions in the list, after coming back
-let listStates: ListState[] = []
+// Remember unfiltered results and scroll positions when returning to a list.
+const listStates: ListState[] = []
 
 const FETCH_RESULT_SIZE = 10
 
-function PlayerDetailsList(props: Props) {
-    let [listElements, setListElements] = useState<(Auction | BidForList)[]>(props.auctions || [])
-    let [allElementsLoaded, setAllElementsLoaded] = useState(props.auctions ? props.auctions.length < FETCH_RESULT_SIZE : false)
-    let [filteredItem, _setFilteredItem] = useState<Item>()
-    let [filters, setFilters] = useState<FilterOptions[]>()
-    let [itemFilter, setItemFilter] = useState<ItemFilter>()
-    let [premiumRank, setPremiumRank] = useState<PremiumType>()
-    let isLoadingElements = useRef(false)
-    let wasAlreadyLoggedIn = useWasAlreadyLoggedIn()
+const RATE_LIMIT_COOLDOWN_KEY = 'skyApi'
 
-    let filteredItemRef = useRef(filteredItem)
+function PlayerDetailsList(props: Props) {
+    const [listElementsState, setListElements] = useState<(Auction | BidForList)[]>(props.auctions || [])
+    let listElements = listElementsState
+    const [allElementsLoaded, setAllElementsLoaded] = useState(props.auctions ? props.auctions.length < FETCH_RESULT_SIZE : false)
+    const [filteredItem, _setFilteredItem] = useState<Item>()
+    const [filters, setFilters] = useState<FilterOptions[]>()
+    const [itemFilterState, setItemFilter] = useState<ItemFilter>()
+    let itemFilter = itemFilterState
+    const [premiumRankState, setPremiumRank] = useState<PremiumType>()
+    let premiumRank = premiumRankState
+    const activeRequest = useRef<symbol | null>(null)
+    const [loadFailed, setLoadFailed] = useState(false)
+    // the api limits per ip, so the cooldown is shared by the auction and bid lists and survives a tab switch
+    const cooldown = useCooldown(RATE_LIMIT_COOLDOWN_KEY)
+    const [rateLimited, setRateLimited] = useState(cooldown.isActive)
+    const wasAlreadyLoggedIn = useWasAlreadyLoggedIn()
+    const isMounted = useIsMounted()
+    const now = isMounted ? Date.now() : props.renderedAt
+
+    const filteredItemRef = useRef(filteredItem)
     filteredItemRef.current = filteredItem
 
     useEffect(() => {
@@ -63,26 +77,23 @@ function PlayerDetailsList(props: Props) {
     }, [])
 
     useEffect(() => {
-        mounted = true
-
-        let listState = getListState()
+        const listState = getListState()
+        let restoreScroll: ReturnType<typeof setTimeout> | undefined
         if (listState !== undefined) {
             setListElements(listState.listElements)
             setAllElementsLoaded(listState.allElementsLoaded)
-            setTimeout(() => {
-                if (!mounted) {
-                    return
-                }
+            restoreScroll = setTimeout(() => {
                 window.scrollTo({
                     left: 0,
-                    top: listState!.yOffset,
+                    top: listState.yOffset,
                     behavior: 'instant'
                 })
             }, 100)
         }
 
         return () => {
-            mounted = false
+            activeRequest.current = null
+            clearTimeout(restoreScroll)
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [props.player.uuid])
@@ -95,9 +106,9 @@ function PlayerDetailsList(props: Props) {
 
     function onAfterLogin() {
         api.refreshLoadPremiumProducts(products => {
-            let highestPremium = getHighestPriorityPremiumProduct(products)
+            const highestPremium = getHighestPriorityPremiumProduct(products)
             if (highestPremium) {
-                let highestPremiumType = getPremiumType(highestPremium)
+                const highestPremiumType = getPremiumType(highestPremium)
                 premiumRank = highestPremiumType
                 setPremiumRank(highestPremiumType)
             }
@@ -117,9 +128,13 @@ function PlayerDetailsList(props: Props) {
     }
 
     function loadFilters() {
-        return api.getFilters(filteredItemRef.current ? filteredItemRef.current.tag : '*').then(filters => {
-            setFilters(filters)
-        })
+        return api
+            .getFilters(filteredItemRef.current ? filteredItemRef.current.tag : '*')
+            .then(filters => {
+                setFilters(filters)
+            })
+            // the api helper already reported the error, the list works without filter options
+            .catch(() => {})
     }
 
     function showFilter(): boolean {
@@ -127,36 +142,42 @@ function PlayerDetailsList(props: Props) {
             (premiumRank && premiumRank.priority >= PREMIUM_RANK.STARTER)) as boolean
     }
 
-    let onListElementClick = () => {
-        let listState = getListState()
-        if (listState) {
+    const onListElementClick = () => {
+        const listState = getListState()
+        if (listState?.listElements === listElements) {
             listState.yOffset = window.pageYOffset
         }
     }
 
-    let loadNewElements = (reset?: boolean): void => {
-        if (isLoadingElements.current && !reset) {
+    const loadNewElements = (reset?: boolean): void => {
+        if (activeRequest.current && !reset) {
+            return
+        }
+        // every request during the cooldown is rejected again and counts towards the api's scraping detection
+        if (cooldown.isActive()) {
+            activeRequest.current = null
+            setRateLimited(true)
             return
         }
 
-        let filter = { ...itemFilter }
+        const filter = { ...itemFilter }
         if (filteredItemRef.current) {
             filter['tag'] = filteredItemRef.current.tag
         }
 
-        isLoadingElements.current = true
+        const request = Symbol()
+        activeRequest.current = request
+        setLoadFailed(false)
+        setRateLimited(false)
         props
             .loadingDataFunction(props.player.uuid, reset ? 0 : Math.ceil(listElements.length / FETCH_RESULT_SIZE), filter)
             .then(newListElements => {
-                isLoadingElements.current = false
-                if (!mounted) {
+                if (activeRequest.current !== request) {
                     return
                 }
-
-                if (newListElements.length === 0) {
-                    allElementsLoaded = true
-                    setAllElementsLoaded(true)
-                }
+                activeRequest.current = null
+                const reachedEnd = newListElements.length === 0
+                setAllElementsLoaded(reachedEnd)
 
                 listElements = reset ? newListElements : listElements.concat(newListElements)
 
@@ -164,22 +185,77 @@ function PlayerDetailsList(props: Props) {
                     auction.item.iconUrl = api.getItemImageUrl(auction.item)
                 })
                 setListElements(listElements)
-                updateListState()
+                if (Object.keys(filter).length === 0) {
+                    updateListState(reachedEnd)
+                }
 
                 if (listElements.length < FETCH_RESULT_SIZE && newListElements.length !== 0) {
                     loadNewElements()
                 }
             })
-            .catch(() => {
-                setAllElementsLoaded(true)
+            // the api helper already reported the error; keep the list open so the page can be retried
+            .catch(error => {
+                // recorded even after an unmount, the next list must not send a request during the cooldown either
+                if (isRateLimitError(error)) {
+                    cooldown.start(error.retryAfterSeconds ?? 0)
+                }
+                if (activeRequest.current !== request) {
+                    return
+                }
+                activeRequest.current = null
+                setLoadFailed(true)
+                setRateLimited(isRateLimitError(error))
             })
     }
 
-    let getCoinImage = () => {
+    const getLoader = () => {
+        if (rateLimited) {
+            return getRateLimitMessage()
+        }
+        if (loadFailed) {
+            return (
+                <div className={styles.loadFailed}>
+                    <p>Loading more {props.type} failed.</p>
+                    <Button onClick={() => loadNewElements()}>Try again</Button>
+                </div>
+            )
+        }
+        return (
+            <div style={{ display: 'flex', justifyContent: 'center' }}>
+                <div>
+                    <div>{getLoadingElement()}</div>
+                    <Button
+                        onClick={() => {
+                            loadNewElements()
+                        }}
+                    >
+                        Click here to manually load new data...
+                    </Button>
+                </div>
+            </div>
+        )
+    }
+
+    const getRateLimitMessage = () => {
+        const waiting = cooldown.secondsLeft > 0
+        return (
+            <div className={styles.loadFailed}>
+                <p>
+                    Too many requests were sent in a short time.{' '}
+                    {waiting ? `You can load more ${props.type} in ${cooldown.secondsLeft} s.` : `You can load more ${props.type} now.`}
+                </p>
+                <Button disabled={waiting} onClick={() => loadNewElements()}>
+                    {waiting ? `Try again in ${cooldown.secondsLeft} s` : 'Try again'}
+                </Button>
+            </div>
+        )
+    }
+
+    const getCoinImage = () => {
         return <Image src="/Coin.png" height={35} width={35} alt="auction house logo" loading="lazy" />
     }
 
-    let getItemImageElement = (listElement: Auction | BidForList) => {
+    const getItemImageElement = (listElement: Auction | BidForList) => {
         return listElement.item.tag ? (
             <Image
                 crossOrigin="anonymous"
@@ -194,10 +270,10 @@ function PlayerDetailsList(props: Props) {
         ) : undefined
     }
 
-    let updateListState = () => {
-        let listState = getListState()
+    const updateListState = (reachedEnd: boolean) => {
+        const listState = getListState()
         if (listState) {
-            listState.allElementsLoaded = allElementsLoaded
+            listState.allElementsLoaded = reachedEnd
             listState.listElements = listElements
         } else {
             listStates.push({
@@ -205,18 +281,18 @@ function PlayerDetailsList(props: Props) {
                 listElements: listElements,
                 playerUUID: props.player.uuid,
                 yOffset: window.pageYOffset,
-                allElementsLoaded: allElementsLoaded
+                allElementsLoaded: reachedEnd
             })
         }
     }
 
-    let getListState = (): ListState | undefined => {
+    const getListState = (): ListState | undefined => {
         return listStates.find(state => {
             return state.playerUUID === props.player.uuid && state.type === props.type
         })
     }
 
-    let bottomElements = (
+    const bottomElements = (
         <div className={styles.fixedBottom}>
             {props.type === 'auctions' ? (
                 <>
@@ -266,7 +342,7 @@ function PlayerDetailsList(props: Props) {
         </div>
     )
 
-    let list = listElements.map((listElement, i) => {
+    const list = listElements.map((listElement, i) => {
         return (
             <ListGroup.Item action className={styles.listGroupItem} key={'listItem-' + i} onClick={onListElementClick}>
                 <span key={listElement.uuid} className={`${styles.disableLinkStyle} ${styles.listItemLink}`}>
@@ -275,7 +351,7 @@ function PlayerDetailsList(props: Props) {
                             <h4 style={{ ...getStyleForTier(listElement.item.tag) }}>
                                 {getItemImageElement(listElement)}
                                 {getMinecraftColorCodedElement(listElement.item.name || convertTagToName(listElement.item.tag))}
-                                {listElement.end.getTime() < Date.now() || (listElement.bin && listElement.highestBid > 0) ? (
+                                {listElement.end.getTime() < now || (listElement.bin && listElement.highestBid > 0) ? (
                                     <Badge bg="danger" style={{ marginLeft: '10px' }}>
                                         Ended
                                     </Badge>
@@ -304,7 +380,7 @@ function PlayerDetailsList(props: Props) {
                                     Highest Own: <Number number={(listElement as BidForList).highestOwn} /> {getCoinImage()}
                                 </p>
                             )}
-                            <p>End of Auction: {listElement.end.toLocaleTimeString() + ' ' + listElement.end.toLocaleDateString()}</p>
+                            <p>End of Auction: {formatDateAndTime(listElement.end, isMounted)}</p>
                         </div>
                     </Link>
                 </span>
@@ -345,7 +421,8 @@ function PlayerDetailsList(props: Props) {
                             onSearchresultClick={item => {
                                 setFilteredItem({
                                     ...item.dataItem,
-                                    tag: item.id
+                                    name: getPickedItemName(item, splitSearchResultId(item.id).filter),
+                                    tag: splitSearchResultId(item.id).tag
                                 })
                             }}
                             hideNavbar={true}
@@ -386,20 +463,7 @@ function PlayerDetailsList(props: Props) {
                         loadNewElements()
                     }}
                     hasMore={!allElementsLoaded}
-                    loader={
-                        <div style={{ display: 'flex', justifyContent: 'center' }}>
-                            <div>
-                                <div>{getLoadingElement()}</div>
-                                <Button
-                                    onClick={() => {
-                                        loadNewElements()
-                                    }}
-                                >
-                                    Click here to manually load new data...
-                                </Button>
-                            </div>
-                        </div>
-                    }
+                    loader={getLoader()}
                 >
                     <ListGroup className={styles.list}>{list}</ListGroup>
                 </InfiniteScroll>

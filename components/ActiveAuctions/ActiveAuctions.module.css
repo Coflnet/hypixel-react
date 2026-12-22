@@ -26,3 +26,7 @@
         width: 20%;
     }
 }
+
+.gone {
+    opacity: 0.4;
+}

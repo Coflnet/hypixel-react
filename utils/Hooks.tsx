@@ -1,13 +1,26 @@
 import { useRouter } from 'next/navigation'
-import { Dispatch, SetStateAction, useCallback, useEffect, useRef, useState } from 'react'
+import { Dispatch, SetStateAction, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { getCurrentCoflCoins, subscribeToCoflcoinChange } from './CoflCoinsUtils'
 import { getURLSearchParam } from './Parser/URLParser'
 import { isClientSideRendering } from './SSRUtils'
+import { detectVisitorCountryCode } from './CountryDetection'
+import { isUsableStoredToken } from './LoginTokenUtils'
 
 export function useForceUpdate() {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const [update, setUpdate] = useState(0)
     return () => setUpdate(update => update + 1)
+}
+
+const subscribeNoop = () => () => {}
+
+// false during SSR and the hydration render, true afterwards (hydration-safe, no effect needed)
+export function useIsMounted(): boolean {
+    return useSyncExternalStore(
+        subscribeNoop,
+        () => true,
+        () => false
+    )
 }
 
 export function useSwipe(onSwipeUp?: Function, onSwipeRight?: Function, onSwipeDown?: Function, onSwipeLeft?: Function) {
@@ -92,13 +105,25 @@ export function useCoflCoins() {
     return coflCoins
 }
 
+// true only if GoogleSignIn logs in on its own; with an expired token it waits for a click on "Sign in"
 export function useWasAlreadyLoggedIn() {
     const [wasAlreadyLoggedIn, setWasAlreadyLoggedIn] = useState(false)
     useEffect(() => {
-        setWasAlreadyLoggedIn(localStorage.getItem('googleId') !== null)
+        setWasAlreadyLoggedIn(isUsableStoredToken(localStorage.getItem('googleId')))
     }, [])
 
     return wasAlreadyLoggedIn
+}
+
+export function useReferralRewardsEligibility() {
+    const [isEligible, setIsEligible] = useState<boolean>()
+
+    // the same in-memory detection as the purchase country; the country is not stored on the device
+    useEffect(() => {
+        void detectVisitorCountryCode().then(country => setIsEligible(country === 'US'))
+    }, [])
+
+    return isEligible
 }
 
 export function useDebounce(value, delay) {

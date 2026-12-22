@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { Card } from 'react-bootstrap'
 import api from '../../api/ApiHelper'
+import { orFallback } from '../../utils/PromiseUtils'
 import { getSetting, HIDE_RELATED_ITEMS, setSetting } from '../../utils/SettingsUtils'
 import Visibility from '@mui/icons-material/Visibility'
 import VisibilityOff from '@mui/icons-material/VisibilityOff'
@@ -15,17 +16,16 @@ interface Props {
 }
 
 function RelatedItems(props: Props) {
-    let [relatedItems, setRelatedItems] = useState<Item[]>([])
-    let [hide, setHide] = useState<boolean>(getSetting(HIDE_RELATED_ITEMS, 'false') === 'true')
+    // null: the related items could not be loaded, the section is left out
+    const [relatedItems, setRelatedItems] = useState<Item[] | null>([])
+    const [hide, setHide] = useState<boolean>(getSetting(HIDE_RELATED_ITEMS, 'false') === 'true')
 
     useEffect(() => {
-        api.getRelatedItems(props.tag).then(items => {
-            setRelatedItems(items)
-        })
+        orFallback(api.getRelatedItems(props.tag), null).then(setRelatedItems)
     }, [props.tag])
 
     function toggleHide() {
-        let newHide = !hide
+        const newHide = !hide
         setHide(newHide)
         setSetting(HIDE_RELATED_ITEMS, newHide.toString())
     }
@@ -38,9 +38,9 @@ function RelatedItems(props: Props) {
     if (props.isBazaarItem && relatedItems.length === 0) {
         return (
             <div style={{ paddingBottom: '25px' }}>
-                <h3>Similar items</h3>
+                <h3>Related items</h3>
                 <p style={{ color: '#6c757d', fontStyle: 'italic' }}>
-                    No similar items found. Looking for flip opportunities?{' '}
+                    No related items found. Looking for flip opportunities?{' '}
                     <Link href="/bazaar" style={{ textDecoration: 'none' }}>
                         Check out Bazaar Flips →
                     </Link>
@@ -59,8 +59,8 @@ function RelatedItems(props: Props) {
             {!hide ? (
                 <div style={{ paddingBottom: '25px' }}>
                     <h3>
-                        Similar items
-                        <span className={styles.hideIcon} title="Hide similar items" onClick={toggleHide}>
+                        Related items
+                        <span className={styles.hideIcon} title="Hide related items" onClick={toggleHide}>
                             <VisibilityOff />
                         </span>
                     </h3>
@@ -93,8 +93,8 @@ function RelatedItems(props: Props) {
                 </div>
             ) : (
                 <p style={{ cursor: 'pointer' }} onClick={toggleHide}>
-                    Show similar items{' '}
-                    <span className={styles.hideIcon} title="Show similar items" onClick={toggleHide}>
+                    Show related items{' '}
+                    <span className={styles.hideIcon} title="Show related items" onClick={toggleHide}>
                         <Visibility />
                     </span>
                 </p>

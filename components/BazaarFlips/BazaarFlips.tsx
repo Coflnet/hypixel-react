@@ -1,15 +1,15 @@
 'use client'
 import Image from 'next/image'
 import React from 'react'
-import { Badge } from 'react-bootstrap'
+import { Alert, Badge } from 'react-bootstrap'
 import api from '../../api/ApiHelper'
 import Number from '../Number/Number'
 import { SpreadFlip } from '../../api/_generated/skyApi.schemas'
-import { useSuspenseQuery } from '@tanstack/react-query'
-import { getApiFlipBazaarSpread, getGetApiFlipBazaarSpreadQueryKey } from '../../api/_generated/skyApi'
+import { useGetApiFlipBazaarSpread } from '../../api/_generated/skyApi'
 import { GenericFlipList, SortOption } from '../GenericFlipList'
 import Link from 'next/link'
 import { formatToPriceToShorten } from '../../utils/Formatter'
+import { getGeneratedApiErrorMessage, hasSuccessfulArrayResponse } from '../../utils/GeneratedApiResponseUtils'
 
 const SORT_OPTIONS: SortOption<SpreadFlip>[] = [
     {
@@ -50,10 +50,10 @@ const SORT_OPTIONS: SortOption<SpreadFlip>[] = [
 ]
 
 export function BazaarFlips() {
-    const { data: { data: flips } = { data: [] } } = useSuspenseQuery({
-        queryKey: [getGetApiFlipBazaarSpreadQueryKey()],
-        queryFn: () => getApiFlipBazaarSpread()
-    })
+    const query = useGetApiFlipBazaarSpread()
+    const response = query.data
+    const flips = hasSuccessfulArrayResponse<SpreadFlip>(response) ? response.data : []
+    const errorMessage = getGeneratedApiErrorMessage(response, query.error, 'Unable to load bazaar flips right now')
 
     function renderFlipContent(flip: SpreadFlip) {
         return (
@@ -63,7 +63,7 @@ export function BazaarFlips() {
                     <span style={{ width: '150px', float: 'left' }}>Buy-order at:</span> <Number number={Math.round((flip.flip?.sellPrice || 0) * 10) / 10} />
                 </p>
                 <p>
-                    <span style={{ width: '150px', float: 'left' }}>Sell-order at:</span> <Number number={Math.round(flip.flip?.buyPrice || 0)} /> Coins
+                    <span style={{ width: '150px', float: 'left' }}>Sell-order at:</span> <Number number={Math.round((flip.flip?.buyPrice || 0) * 10) / 10} /> Coins
                 </p>
                 {flip.flip?.medianBuyPrice && (
                     <p>
@@ -76,7 +76,7 @@ export function BazaarFlips() {
                 </p>
                 <p>
                     <span style={{ width: '150px', float: 'left' }}>Sells/hour:</span>
-                    <Number number={Math.round((flip.flip?.volume || 0) / 24)} />
+                    <Number number={Math.round((flip.flip?.volume || 0) / 168)} />
                 </p>
                 {flip.isManipulated && (
                     <p style={{ display: 'flex', justifyContent: 'end' }}>
@@ -117,85 +117,61 @@ export function BazaarFlips() {
         return nameMatch && profitMatch
     }
 
-    function censoredItemGenerator(flip: SpreadFlip): SpreadFlip {
-        return {
-            ...flip,
-            itemName: 'You cheated the blur ☺',
-            flip: {
-                buyPrice: 12345,
-                sellPrice: 69420,
-                profitPerHour: -100000,
-                volume: -1,
-                itemTag: 'BARRIER',
-                estimatedBuyFillSeconds: 0,
-                estimatedSellFillSeconds: 0,
-                estimatedFees: 0,
-                timestamp: '',
-                medianBuyPrice: 0
-            }
-        }
-    }
-
     return (
         <>
             <details>
-                <summary>These are bazaar spread based flips</summary>
+                <summary>How are spread flips calculated?</summary>
                 <p>
-                    the spread is the difference between buy and sell price. <br />
-                    They are calculated using <code>{'({sell price}-{buy price})*{sales per week}/{hours per week}'}</code>
-                    that calculation is used by most other hypixel skyblock bazaar website/mods and doesn't need data storing.
-                    <br />
-                    It displays you the potential profit under perfect conditions. If you are impatient it's probably lower, but it can also be higher if you
-                    are lucky.
-                    <br />
-                    We enhanced this by marking items that are probably manipulated to protect you from losing coins.
+                    The spread is the gap between the highest buy order and the lowest sell offer. The estimate deducts a 1.125% sale fee
+                    and multiplies the remaining spread by the quieter side’s weekly volume divided by 168 hours.
+                    Other traders compete for that volume. Check <Link href="/guides/avoid-taxes-and-losses">your own tax rate</Link> before ordering.
                 </p>
                 <p>
-                    <strong>Want more accurate flips?</strong> Check out our{' '}
-                    <Link href="/premiumBazaar">Premium Bazaar Flips</Link> that use real-time market data and demand analysis
-                    instead of weekly averages for more accurate profit estimates. Premium subscription required.
+                    <Link href="/premiumBazaar">Premium Bazaar Flips</Link> also considers current demand and the order book. It requires a Premium subscription.
                 </p>
             </details>
             <details>
-                <summary>How do we detect manipulated items?</summary>
+                <summary>What does the manipulation warning mean?</summary>
                 <p>
-                    Using our hypixel skyblock bazaar tracker data we know what an item usually sells for. If it suddenly spikes its usually manipulated.
-                    Sometimes its also because of a game update. So these items are still displayed for you to make a decission on if you want to risk you coins
-                    for potentially more reward.
+                    The current price is unusually high compared with the historical median. A game update can also cause a spike.
+                    Check recent trades and the quantity available at nearby prices before buying.
                 </p>
             </details>
             <details>
-                <summary>Why are the top 3 hidden</summary>
+                <summary>Why are the top three flips hidden?</summary>
                 <p>
-                    The manipulation detection and other features depend on our data archive. To finance the archive storage, the top 3 flips are only available
-                    with starter premium. You either buy any premium tier or <Link href="/linkvertise">watched an ad</Link> to get starter premium for free
+                    Premium helps fund the price archive used for manipulation warnings. The top three listings require Starter Premium or higher.
+                    You can also <Link href="/linkvertise">earn Starter Premium</Link>.
                 </p>
             </details>
             <details>
-                <summary>How to do these hypixel skyblock bazaar flips?</summary>
+                <summary>How do I make a Bazaar flip?</summary>
                 <ol>
-                    <li>Go to the skyblock bazaar and search up the item. (This is simpler if you use this list in game with /cofl bazaar)</li>
-                    <li>Place a top buyorder (should be within one coin of whats displayed here)</li>
-                    <li>
-                        If you don't know how much to order select fill your inventory if its an item below 10k coins, otherwise you buy a stack, make sure to
-                        not spend your whole purse at once
-                    </li>
-                    <li>Wait for the order to fill, if you notice that taking long times you may want to try our premium demand based bazaar flips</li>
-                    <li>Once its filled you claim the items and place the lowest sell order</li>
+                    <li>Find the item in the Bazaar or use <code>/cofl bazaar</code> in game. Check the current prices on both sides.</li>
+                    <li>Check the highest buy order and place a small bid that leaves room for tax and profit.</li>
+                    <li>Compare the cost of a stack with filling your inventory. Even below 10k coins per item, a full inventory can tie up your whole purse.</li>
+                    <li>Wait for the order to fill. If it stalls, check how many other orders are ahead of yours and how often the item trades.</li>
+                    <li>Claim the filled items, check prices again and create a sell offer. Collect the coins when it sells.</li>
                 </ol>
+                <p>See the <Link href="/wiki/bazaar-flips">Bazaar guide</Link> for order examples and the in-game planner.</p>
             </details>
-            <GenericFlipList
-                items={flips}
-                sortOptions={SORT_OPTIONS}
-                onFlipClick={onFlipClick}
-                getFlipLink={flip => `https://sky.coflnet.com/item/${flip.flip?.itemTag}`}
-                renderFlipContentAction={renderFlipContent}
-                filterFunction={filterFunction}
-                getItemKeyAction={flip => flip.itemName || ''}
-                censoredItemGenerator={censoredItemGenerator}
-                premiumMessage="The top 3 flips can only be seen with starter premium or better"
-                clickMessage="Click on a flip for further details"
-            />
+            {query.isLoading && !response ? (
+                <p>Loading bazaar flips…</p>
+            ) : errorMessage ? (
+                <Alert variant="danger">{errorMessage}</Alert>
+            ) : (
+                <GenericFlipList
+                    items={flips}
+                    sortOptions={SORT_OPTIONS}
+                    onFlipClick={onFlipClick}
+                    getFlipLink={flip => `https://sky.coflnet.com/item/${flip.flip?.itemTag}`}
+                    renderFlipContentAction={renderFlipContent}
+                    filterFunction={filterFunction}
+                    getItemKeyAction={flip => flip.itemName || ''}
+                    premiumMessage="The top 3 flips can only be seen with starter premium or better"
+                    clickMessage="Click on a flip for further details"
+                />
+            )}
         </>
     )
 }
