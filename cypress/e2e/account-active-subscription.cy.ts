@@ -268,8 +268,8 @@ describe('Recent payments on the account page', () => {
 
     it('shows payment outcomes, failure reasons and the link to update a failed renewal', () => {
         cy.intercept('GET', '**/api/premium/payments*', { body: [
-            attempt({ reference: 'test-paid' }),
-            attempt({ reference: 'test-declined', state: 'Failed', reason: 'InsufficientFunds', productSlug: 'premium' }),
+            attempt({ reference: 'test-paid', productSlug: 's_cc_1800' }),
+            attempt({ reference: 'test-declined', state: 'Failed', reason: 'InsufficientFunds', productSlug: 'l_premium' }),
             attempt({ reference: 'test-renewal', provider: 'paypal', kind: 'SubscriptionRenewal', state: 'Failed', reason: 'CardExpired' }),
             attempt({ reference: 'test-country', state: 'Failed', reason: 'CountryNotSupported', country: 'PE' }),
             attempt({ reference: 'test-refund', state: 'RefundPending', reason: 'ProviderError' })
@@ -278,13 +278,14 @@ describe('Recent payments on the account page', () => {
         cy.wait('@payments').its('request.headers').should('have.property', 'googletoken', googleToken)
         cy.contains('h3', /^Recent payments$/).should('be.visible')
         cy.get('[data-testid="recent-payment"]').should('have.length', 5)
-        cy.get('[data-testid="recent-payment"]').eq(0).should('contain.text', 'Premium+').and('contain.text', 'Paid')
+        cy.get('[data-testid="recent-payment"]').eq(0).should('contain.text', 'CoflCoins').and('contain.text', 'Paid')
         cy.get('[data-testid="recent-payment"]').eq(1).should('contain.text', 'Not enough funds or a spending limit was reached.').and('contain.text', 'Premium')
-        cy.get('[data-testid="recent-payment"]').eq(2).should('contain.text', 'The card has expired.')
+        cy.get('[data-testid="recent-payment"]').eq(2).should('contain.text', 'Premium+').and('contain.text', 'The card has expired.')
             .find('[data-testid="payment-manage-link"]').should('have.attr', 'href').and('include', 'paypal.com')
         cy.get('[data-testid="recent-payment"]').eq(3).should('contain.text', "We can't sell to Peru with this payment method.")
         cy.get('[data-testid="recent-payment"]').eq(4).should('contain.text', 'Being refunded').and('not.contain.text', 'not charged')
         cy.get('[data-testid="recent-payments"]').should('not.contain.text', 'ProviderError').and('not.contain.text', 'InsufficientFunds')
+            .and('not.contain.text', 's_cc_1800').and('not.contain.text', 'l_premium')
     })
 
     for (const statusCode of [404, 401]) {

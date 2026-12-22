@@ -74,10 +74,9 @@ function Confirmed() {
 }
 
 function Rejected({ rejection, reference }: { rejection: AttemptFailure; reference: string | null }) {
-    const title = rejection.refunding ? 'Payment will be refunded' : 'Payment not completed'
     return (
         <>
-            <Title color={rejection.final ? 'red' : 'darkorange'}>{rejection.final ? title : 'Payment not completed yet'}</Title>
+            <Title color={rejection.final ? 'red' : 'darkorange'}>{rejection.final ? rejection.title : 'Payment not completed yet'}</Title>
             <FailureReason text={rejection} />
             {!rejection.final ? (
                 <p data-testid="payment-still-watching">

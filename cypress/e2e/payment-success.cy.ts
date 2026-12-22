@@ -396,19 +396,23 @@ describe('Payment success page', () => {
         expectConfirmedLinks()
     })
 
-    it('says a payment that will be refunded is refunded, never that nothing was charged', () => {
-        let page: Cypress.AUTWindow | undefined
-        cy.intercept('GET', '**/api/premium/payments/cs_live_refund1', {
-            body: { provider: 'stripe', reference: 'cs_live_refund1', kind: 'TopUp', state: 'RefundPending', reason: 'ProviderError', failedTries: 0, createdAt: '2026-11-19T15:00:00', updatedAt: '2026-11-19T15:06:00' }
-        }).as('attempt')
-        fakeClock()
-        visitSuccess('/success?session_id=cs_live_refund1', true, window => {
-            page = window
+    for (const [state, title] of [
+        ['RefundPending', 'Payment will be refunded'],
+        ['Refunded', 'Payment refunded']
+    ]) {
+        it(`shows ${title} and offers no new purchase`, () => {
+            let page: Cypress.AUTWindow | undefined
+            stubAttempt('cs_live_refund1', () => ({ provider: 'stripe', state, reason: 'ProviderError' }), () => page)
+            fakeClock()
+            visitSuccess('/success?session_id=cs_live_refund1', true, window => {
+                page = window
+            })
+            cy.wait('@attempt')
+            tickUntil(() => pageText(page!).includes(title), 'the refund notice is shown')
+            cy.get('[data-testid="payment-rejected"]').should('contain.text', 'refunded').and('not.contain.text', 'not charged')
+            cy.get('[data-testid="payment-try-again"]').should('not.exist')
         })
-        cy.wait('@attempt')
-        tickUntil(() => pageText(page!).includes('Payment will be refunded'), 'the refund notice is shown')
-        cy.get('[data-testid="payment-rejected"]').should('contain.text', 'refunded').and('not.contain.text', 'not charged')
-    })
+    }
 
     it('asks for confirmation only for the named checkout', () => {
         let page: Cypress.AUTWindow | undefined
@@ -420,51 +424,5 @@ describe('Payment success page', () => {
         cy.wait('@attempt')
         tickUntil(() => !!page!.document.querySelector('[data-testid="payment-action-required"]'), 'the confirmation step is mentioned')
         cy.contains('h2', 'Waiting for payment confirmation…').should('be.visible')
-    })
-})
-
-describe('Payment cancel page', () => {
-    const declined = { provider: 'stripe', reference: 'cs_live_declined', kind: 'TopUp', state: 'Failed', reason: 'AuthenticationFailed' }
-
-    it('explains a decline for the canceled checkout and links to try again', () => {
-        cy.intercept('GET', '**/api/premium/payments/cs_live_declined', { body: declined }).as('payments')
-        visitSuccess('/cancel?session_id=cs_live_declined', true)
-        cy.wait('@payments').its('request.headers').should('have.property', 'googletoken', googleToken)
-        cy.get('[data-testid="last-payment-failure"]')
-            .should('contain.text', 'The bank confirmation (3-D Secure) was not completed. Confirm the payment in your bank app, then try again.')
-            .and('not.contain.text', 'The card has expired.')
-        cy.get('[data-testid="last-payment-failure"] [data-testid="payment-reference"]').should('have.text', 'cs_live_declined')
-        cy.get('[data-testid="payment-try-again"]').should('have.attr', 'href', '/premium')
-        cy.contains('a', 'payment history').should('have.attr', 'href', '/account')
-        cy.contains('You canceled the payment process').should('be.visible')
-    })
-
-    it('keeps the original cancellation message when the checkout endpoint is missing', () => {
-        cy.intercept('GET', '**/api/premium/payments/ORDER123', { statusCode: 404 }).as('missing')
-        visitSuccess('/cancel?token=ORDER123', true)
-        cy.wait('@missing')
-        cy.contains('Maybe you will change your mind in the future').should('be.visible')
-        cy.contains('a', 'payment history').should('not.exist')
-        cy.get('[data-testid="last-payment-failure"]').should('not.exist')
-    })
-
-    it('does not attribute a recent decline to an unnamed or different checkout', () => {
-        cy.intercept('GET', '**/api/premium/payments*', { body: [declined] }).as('history')
-        visitSuccess('/cancel', true)
-        cy.contains('Maybe you will change your mind in the future').should('be.visible')
-        cy.contains('a', 'payment history').should('not.exist')
-        cy.get('[data-testid="last-payment-failure"]').should('not.exist')
-        cy.get('@history.all').should('have.length', 0)
-
-        cy.intercept('GET', '**/api/premium/payments/cs_live_other', { body: declined }).as('payments')
-        visitSuccess('/cancel?session_id=cs_live_other', true)
-        cy.wait('@payments')
-        cy.contains('You canceled the payment process').should('be.visible')
-        cy.get('[data-testid="last-payment-failure"]').should('not.exist')
-
-        cy.intercept('GET', '**/api/premium/payments/**', cy.spy().as('loggedOutPayments'))
-        visitSuccess('/cancel?session_id=cs_live_declined', false)
-        cy.contains('You canceled the payment process').should('be.visible')
-        cy.get('@loggedOutPayments').should('not.have.been.called')
     })
 })

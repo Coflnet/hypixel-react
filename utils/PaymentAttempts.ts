@@ -24,6 +24,11 @@ const FAILURE_TEXTS: Record<string, FailureText> = {
 
 const CANCELED: FailureText = { message: 'The payment was canceled.', hint: 'Start a new purchase if you still want it.' }
 
+const REFUNDED: FailureText = {
+    message: 'Your payment has been refunded to your original payment method.',
+    hint: "Contact support with the reference if the refund doesn't arrive."
+}
+
 const REFUNDING: FailureText = {
     message: 'Your payment was received but the purchase could not be completed. The payment will be refunded to your original payment method.',
     hint: "Refunds can take a few days to show up. Contact support with the reference if it doesn't arrive."
@@ -50,7 +55,7 @@ export function getFailureText(reason: string | null | undefined, country?: stri
     return (reason ? FAILURE_TEXTS[reason] : undefined) ?? DECLINED
 }
 
-export type AttemptOutcome = 'confirmed' | 'rejected' | 'refunding' | 'actionRequired' | 'pending'
+export type AttemptOutcome = 'confirmed' | 'rejected' | 'refund' | 'actionRequired' | 'pending'
 
 /** what an attempt's state means for the page: only known states decide, a missing or unknown one keeps waiting */
 export function getAttemptOutcome(state: string | null | undefined): AttemptOutcome {
@@ -62,7 +67,8 @@ export function getAttemptOutcome(state: string | null | undefined): AttemptOutc
         case 'Canceled':
             return 'rejected'
         case 'RefundPending':
-            return 'refunding'
+        case 'Refunded':
+            return 'refund'
         case 'ActionRequired':
             return 'actionRequired'
         default:
@@ -73,6 +79,7 @@ export function getAttemptOutcome(state: string | null | undefined): AttemptOutc
 /** the text of an attempt that ended without a purchase; a canceled or expired attempt without a reason of its own says so */
 export function getAttemptText(attempt: Pick<PaymentAttemptStatus, 'state' | 'reason' | 'country'>): FailureText {
     if (attempt.state === 'RefundPending') return REFUNDING
+    if (attempt.state === 'Refunded') return REFUNDED
     const unspecific = !attempt.reason || attempt.reason === 'Unknown'
     if (attempt.state === 'Canceled' && unspecific) return CANCELED
     if (attempt.state === 'Expired' && unspecific) return FAILURE_TEXTS.CheckoutExpired
@@ -95,7 +102,8 @@ const STATE_LABELS: Record<string, string> = {
     Failed: 'Failed',
     Expired: 'Expired',
     Canceled: 'Canceled',
-    RefundPending: 'Being refunded'
+    RefundPending: 'Being refunded',
+    Refunded: 'Refunded'
 }
 
 /** the short state of an attempt for a list; a missing or unknown state reads as processing */
@@ -124,8 +132,7 @@ export function getPaymentMethodLink(provider: string | null | undefined): Manag
 }
 
 export interface AttemptFailure extends FailureText {
-    /** the payment was taken but the purchase can't be completed: it will be refunded */
-    refunding: boolean
+    title: string
     /** the buyer can start the purchase again */
     canRetry: boolean
     /** no later success can follow (expired, canceled, refund); a plain failure may still be retried past inside the checkout */
@@ -137,7 +144,7 @@ export type AttemptReading =
     | { status: 'confirmed' }
     | { status: 'rejected'; rejection: AttemptFailure }
 
-export function matchesCheckout(attempt: PaymentAttemptStatus | null | undefined, reference: string | null): attempt is PaymentAttemptStatus {
+function matchesCheckout(attempt: PaymentAttemptStatus | null | undefined, reference: string | null): attempt is PaymentAttemptStatus {
     if (!reference || attempt?.reference !== reference || attempt.kind === 'SubscriptionRenewal') return false
     const provider = reference.startsWith('cs_') ? 'stripe' : 'paypal'
     return !attempt.provider || attempt.provider.toLowerCase() === provider
@@ -153,11 +160,14 @@ export function readAttempt(attempt: PaymentAttemptStatus | null | undefined, re
     if (attempt.state === 'Failed' && reference?.startsWith('cs_') && parseServerTime(attempt.updatedAt) < returnedAt) {
         return { status: 'waiting' }
     }
+    let title = 'Payment not completed'
+    if (attempt.state === 'RefundPending') title = 'Payment will be refunded'
+    if (attempt.state === 'Refunded') title = 'Payment refunded'
     return {
         status: 'rejected',
         rejection: {
             ...getAttemptText(attempt),
-            refunding: outcome === 'refunding',
+            title,
             canRetry: canTryAgain(attempt.state),
             final: attempt.state !== 'Failed'
         }

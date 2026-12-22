@@ -231,7 +231,7 @@ const plain = value => JSON.parse(JSON.stringify(value))
 test('a state decides the outcome only when it is a known one: unknown, missing and open states keep waiting', () => {
     assert.equal(getAttemptOutcome('Succeeded'), 'confirmed')
     for (const state of ['Failed', 'Expired', 'Canceled']) assert.equal(getAttemptOutcome(state), 'rejected', state)
-    assert.equal(getAttemptOutcome('RefundPending'), 'refunding')
+    assert.equal(getAttemptOutcome('RefundPending'), 'refund')
     assert.equal(getAttemptOutcome('ActionRequired'), 'actionRequired')
     for (const state of ['Started', 'Processing', 'SomethingNew', 'succeeded', '', null, undefined]) assert.equal(getAttemptOutcome(state), 'pending', String(state))
 })
@@ -339,14 +339,25 @@ test('expired, canceled and refunded attempts of the named reference settle the 
         assert.equal(reading.rejection.final, true, state)
         assert.equal(polls(reading), false, state)
     }
-    assert.equal(readAttempt(at(0, { state: 'RefundPending' }), 'cs_live_x', RETURN).rejection.refunding, true)
+    assert.equal(readAttempt(at(0, { state: 'RefundPending' }), 'cs_live_x', RETURN).rejection.title, 'Payment will be refunded')
     assert.equal(keepsPolling('confirmed', undefined), false)
     assert.equal(keepsPolling('loggedOut', undefined), false)
     assert.equal(keepsPolling(undefined, undefined), true)
 })
 
+test('a completed refund is labeled correctly and settles the purchase without a retry', () => {
+    const reference = 'cs_live_refund'
+    const result = readAttempt(at(0, { reference, state: 'Refunded', reason: 'Declined' }), reference, RETURN)
+    assert.equal(getStateLabel('Refunded'), 'Refunded')
+    assert.equal(result.status, 'rejected')
+    assert.equal(result.rejection.title, 'Payment refunded')
+    assert.match(result.rejection.message, /has been refunded/)
+    assert.equal(result.rejection.canRetry, false)
+    assert.equal(keepsPolling(result.status, result.rejection.final), false)
+})
+
 test('a recent attempt cannot decide a different checkout or a return without a reference', () => {
-    for (const state of ['Succeeded', 'Failed', 'ActionRequired', 'Expired', 'RefundPending']) {
+    for (const state of ['Succeeded', 'Failed', 'ActionRequired', 'Expired', 'RefundPending', 'Refunded']) {
         const attempt = at(1000, { state })
         for (const reference of [null, 'cs_live_other']) {
             assert.deepEqual(plain(readAttempt(attempt, reference, RETURN)), { status: 'waiting' })

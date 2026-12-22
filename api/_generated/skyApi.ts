@@ -17686,8 +17686,7 @@ export const getGetApiPremiumPaymentsUrl = (params?: GetApiPremiumPaymentsParams
 }
 
 /**
- * @summary The most recent payment attempts of the logged-in user, newest first, so the website can explain what
-happened to a checkout (for example a rejected PayPal payment).
+ * @summary Lists the signed-in user's recent payment attempts, newest first.
  */
 export const getApiPremiumPayments = async (params?: GetApiPremiumPaymentsParams, options?: RequestInit): Promise<getApiPremiumPaymentsResponse> => {
 
@@ -17765,8 +17764,7 @@ export function useGetApiPremiumPayments<TData = Awaited<ReturnType<typeof getAp
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary The most recent payment attempts of the logged-in user, newest first, so the website can explain what
-happened to a checkout (for example a rejected PayPal payment).
+ * @summary Lists the signed-in user's recent payment attempts, newest first.
  */
 
 export function useGetApiPremiumPayments<TData = Awaited<ReturnType<typeof getApiPremiumPayments>>, TError = ProblemDetails | void>(
@@ -17870,7 +17868,7 @@ export const getGetApiPremiumPaymentsReferenceUrl = (reference: string,) => {
 }
 
 /**
- * @summary One payment attempt of the logged-in user.
+ * @summary Looks up a payment attempt belonging to the signed-in user.
  */
 export const getApiPremiumPaymentsReference = async (reference: string, options?: RequestInit): Promise<getApiPremiumPaymentsReferenceResponse> => {
 
@@ -17948,7 +17946,7 @@ export function useGetApiPremiumPaymentsReference<TData = Awaited<ReturnType<typ
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary One payment attempt of the logged-in user.
+ * @summary Looks up a payment attempt belonging to the signed-in user.
  */
 
 export function useGetApiPremiumPaymentsReference<TData = Awaited<ReturnType<typeof getApiPremiumPaymentsReference>>, TError = ProblemDetails | void>(

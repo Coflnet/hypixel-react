@@ -6,6 +6,7 @@ import type { PaymentAttemptStatus } from '../../api/_generated/skyApi.schemas'
 import { useGoogleToken } from '../../hooks/useGoogleToken'
 import { getAttemptOutcome, getAttemptText, getPaymentMethodLink, getStateLabel } from '../../utils/PaymentAttempts'
 import { parseServerTime } from '../../utils/PaymentConfirmation'
+import { getPlaySubscriptionLabel } from '../../utils/PlaySubscriptions'
 import { PREMIUM_TYPES } from '../../utils/PremiumTypeUtils'
 import { formatMoney } from '../../utils/PricingUtils'
 import { SupportContacts } from '../Premium/PaymentConfirmation/PaymentFailureDetails'
@@ -20,6 +21,8 @@ async function loadRecentPayments(token: string, signal: AbortSignal) {
 function getProductName(slug: PaymentAttemptStatus['productSlug']) {
     if (!slug) return '—'
     const [productId] = slug.split('-', 1)
+    if (productId === 'l_premium' || productId === 'l_prem_plus') return getPlaySubscriptionLabel(productId)
+    if (/^(?:s|p|l|c|ps)_cc_\d+$/.test(productId)) return 'CoflCoins'
     return PREMIUM_TYPES.find(type => type.productId === productId)?.label ?? slug
 }
 
@@ -51,7 +54,7 @@ function RenewalHelp({ provider }: Pick<PaymentAttemptStatus, 'provider'>) {
 
 function FailureDetails({ attempt }: { attempt: PaymentAttemptStatus }) {
     const outcome = getAttemptOutcome(attempt.state)
-    if (outcome !== 'rejected' && outcome !== 'refunding') return null
+    if (outcome !== 'rejected' && outcome !== 'refund') return null
     const { message, hint } = getAttemptText(attempt)
     return (
         <div className="small">

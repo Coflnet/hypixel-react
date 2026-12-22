@@ -3953,6 +3953,7 @@ export const PaymentAttemptState = {
   Expired: 'Expired',
   Canceled: 'Canceled',
   RefundPending: 'RefundPending',
+  Refunded: 'Refunded',
 } as const;
 
 export type PaymentFailureReason = typeof PaymentFailureReason[keyof typeof PaymentFailureReason];

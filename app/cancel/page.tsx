@@ -3,7 +3,6 @@ import React from 'react'
 import Search from '../../components/Search/Search'
 import { getHeadMetadata, getCanonicalUrl } from '../../utils/SSRUtils'
 import { Container, Card, CardHeader, CardTitle, CardBody } from 'react-bootstrap'
-import LastPaymentFailure from '../../components/Premium/PaymentConfirmation/LastPaymentFailure'
 import PlaySubscriptionResult from '../../components/Premium/PlaySubscriptionResult'
 
 export default function Page() {
@@ -17,7 +16,7 @@ export default function Page() {
                             <CardTitle style={{ color: 'firebrick' }}>You canceled the payment process</CardTitle>
                         </CardHeader>
                         <CardBody>
-                            <LastPaymentFailure />
+                            <p>It seems you decided to not buy premium. We are sorry to hear that. Maybe you will change your mind in the future :)</p>
                             <p>
                                 If you encountered a problem, feel free to contact us via the <Link href="/feedback">Feedback site</Link>
                             </p>
