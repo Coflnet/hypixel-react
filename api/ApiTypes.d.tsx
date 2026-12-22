@@ -28,6 +28,7 @@ export enum RequestType {
     SUBSCRIBE_FLIPS = 'subFlip',
     UNSUBSCRIBE_FLIPS = 'unsubFlip',
     SUBSCRIBE_UPDATES = 'subUpdates',
+    UNSUBSCRIBE_UPDATES = 'unsubUpdates',
     GET_FLIPS = 'getFlips',
     GET_FILTER = 'getFilter',
     NEW_AUCTIONS = 'newAuctions',
@@ -51,8 +52,6 @@ export enum RequestType {
     PLAYER_SEARCH = 'search/player',
     GET_PROFITABLE_CRAFTS = 'craft/profit',
     GET_CRAFT_ACQUISITION = 'craft/acquisition',
-    GET_BEST_MINIONS = 'minions/best',
-    GET_LOW_SUPPLY_ITEMS = 'auctions/supply/low',
     SEND_FEEDBACK = 'sendFeedback',
     TRIGGER_PLAYER_NAME_CHECK = 'triggerNameCheck',
     GET_PLAYER_PROFILES = 'profile',
@@ -156,6 +155,7 @@ export interface Connection {
 export interface WebsocketHelper extends Connection {
     subscribe(subscription: ApiSubscription): void
     removeOldSubscriptionByType(type: RequestType): void
+    sendWithoutReply(type: RequestType, data: any): void
     disconnect(): void
 }
 

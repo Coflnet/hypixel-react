@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { Card } from 'react-bootstrap'
 import api from '../../api/ApiHelper'
+import { orFallback } from '../../utils/PromiseUtils'
 import { getSetting, HIDE_RELATED_ITEMS, setSetting } from '../../utils/SettingsUtils'
 import Visibility from '@mui/icons-material/Visibility'
 import VisibilityOff from '@mui/icons-material/VisibilityOff'
@@ -15,13 +16,12 @@ interface Props {
 }
 
 function RelatedItems(props: Props) {
-    const [relatedItems, setRelatedItems] = useState<Item[]>([])
+    // null: the related items could not be loaded, the section is left out
+    const [relatedItems, setRelatedItems] = useState<Item[] | null>([])
     const [hide, setHide] = useState<boolean>(getSetting(HIDE_RELATED_ITEMS, 'false') === 'true')
 
     useEffect(() => {
-        api.getRelatedItems(props.tag).then(items => {
-            setRelatedItems(items)
-        })
+        orFallback(api.getRelatedItems(props.tag), null).then(setRelatedItems)
     }, [props.tag])
 
     function toggleHide() {

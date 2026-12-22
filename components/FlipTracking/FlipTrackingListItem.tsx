@@ -16,6 +16,7 @@ import api from '../../api/ApiHelper'
 
 interface Props {
     trackedFlip: FlipTrackingFlip
+    now: number
     isHighlighted: boolean
     onContextMenu: MouseEventHandler<HTMLElement> | undefined
     ignoreProfit: boolean
@@ -122,7 +123,7 @@ export function FlipTrackingListItem(props: Props) {
                                 type="hover"
                                 content={
                                     <span>
-                                        <span className={styles.label}></span>Sold {moment(props.trackedFlip.sellTime).fromNow()}
+                                        <span className={styles.label}></span>Sold {moment(props.trackedFlip.sellTime).from(props.now)}
                                     </span>
                                 }
                                 tooltipContent={

@@ -1,5 +1,7 @@
 /** Pure helpers of the active auction explorer (/auctions): URL (de)serialisation, chips, live insertion position. */
 
+import { isNonFilterParam } from './Parser/ItemFilterParams'
+
 export type ActiveAuctionOrder = 'LOWEST_PRICE' | 'HIGHEST_PRICE' | 'ENDING_SOON' | 'NEWEST'
 
 export const ACTIVE_AUCTION_ORDERS: { label: string; value: ActiveAuctionOrder }[] = [
@@ -110,7 +112,7 @@ export function cleanFilters(filters: { [key: string]: any } | undefined | null)
     const result: { [key: string]: string } = {}
     Object.keys(filters || {}).forEach(key => {
         const value = filters![key]
-        if (FILTER_UI_KEYS.includes(key) || RESERVED_QUERY_KEYS.includes(key) || key === 'apply') {
+        if (FILTER_UI_KEYS.includes(key) || RESERVED_QUERY_KEYS.includes(key) || isNonFilterParam(key)) {
             return
         }
         if (value === undefined || value === null || value === '') {

@@ -21,7 +21,7 @@ const confirmation = loadModule('../utils/PaymentConfirmation.ts')
 const attempts = loadModule('../utils/PaymentAttempts.ts')
 const { lookUpAttempt, lookUpCredit } = loadModule('../utils/PaymentLookup.ts')
 const { getAttemptReference, getPurchaseReturn, getServerNow, getServerReturnedAt, parseServerTime, getCreditKeys, hasRecentPaymentCredit, getPollDelay, RECENT_CREDIT_MS } = confirmation
-const { getFailureText, getAttemptText, getAttemptOutcome, getStateLabel, getPaymentMethodLink, canTryAgain, getCountryName } = attempts
+const { getFailureText, getAttemptText, getAttemptOutcome, getStateLabel, getPaymentMethodLink, getCountryName } = attempts
 
 const MINUTE = 60 * 1000
 // the PayPal subscription of the report: back on the page at 15:06:32 UTC, the period booked at 15:07:11
@@ -287,8 +287,6 @@ test('a payment that will be refunded never says the buyer was not charged', () 
         const { message, hint } = getFailureText(reason, 'PE')
         assert.doesNotMatch(`${message} ${hint}`, /not charged/i, reason)
     }
-    assert.equal(canTryAgain('RefundPending'), false)
-    assert.equal(canTryAgain('Failed'), true)
 })
 
 test('a canceled or expired attempt without a reason of its own says so instead of claiming a decline', () => {
@@ -325,6 +323,7 @@ test('a failure after the return is shown but not final: polling goes on and a l
     const reading = readAttempt(at(5000), 'cs_live_x', RETURN)
     assert.equal(reading.status, 'rejected')
     assert.equal(reading.rejection.final, false)
+    assert.equal(reading.rejection.canRetry, true)
     assert.equal(polls(reading), true)
     const paypal = readAttempt(at(-30000, { reference: 'I-ABCDE12345' }), 'I-ABCDE12345', RETURN)
     assert.equal(paypal.status, 'rejected', 'only a Stripe session is known to be retried past')
@@ -337,6 +336,7 @@ test('expired, canceled and refunded attempts of the named reference settle the 
         const reading = readAttempt(at(-60 * 1000, { state, reason: 'Unknown' }), 'cs_live_x', RETURN)
         assert.equal(reading.status, 'rejected', state)
         assert.equal(reading.rejection.final, true, state)
+        assert.equal(reading.rejection.canRetry, state !== 'RefundPending', state)
         assert.equal(polls(reading), false, state)
     }
     assert.equal(readAttempt(at(0, { state: 'RefundPending' }), 'cs_live_x', RETURN).rejection.title, 'Payment will be refunded')

@@ -70,7 +70,7 @@ test('bazaar summary leaves out manipulated items and sorts by profit per hour',
         entries.map(entry => entry.name),
         ['Figstone', 'Stone']
     )
-    assert.equal(entries[0].detail, 'buy 1.5M → sell 2M · ~52.6M/h profit · ~100 sales/h')
+    assert.equal(entries[0].detail, 'buy 1.5M → sell 2M · ~52.6M/h profit · ~14 sales/h')
 })
 
 test('the bazaar timestamp is the newest flip time', () => {

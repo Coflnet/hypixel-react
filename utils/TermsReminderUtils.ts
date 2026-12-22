@@ -1,4 +1,4 @@
-import { atobUnicode } from './Base64Utils'
+import { userFromToken } from './LoginTokenUtils'
 
 const STORAGE_KEY = 'skycoflTermsReminder'
 export const TERMS_REMINDER_DELAY_MS = 12 * 60 * 60 * 1000
@@ -7,15 +7,6 @@ interface TermsReminder {
     agreementHash: string
     user: string
     showAfter: number
-}
-
-function userFromToken(token: string) {
-    try {
-        const claims = JSON.parse(atobUnicode(token.split('.')[1]))
-        return String(claims.email ?? claims.sub ?? '').toLowerCase()
-    } catch {
-        return ''
-    }
 }
 
 export function postponeTermsReminder(agreementHash: string, token: string) {

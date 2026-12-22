@@ -9,10 +9,7 @@ We provide a free API for developers to access most of our data. You can check o
 ## Player Data
 We extract player-specific game data via our mod directly from SkyBlock to build features with.  
 Player-scoped endpoints live under `/api/player/` and use **player API keys** generated via `/cofl api` in the mod.  
-Those keys currently expire after 180 days and can be passed in any of these forms:
-* Via query parameter `?apiKey=YOUR_API_KEY`
-* Via query parameter `?apikey=YOUR_API_KEY` or `?key=YOUR_API_KEY`
-* Via header `X-Api-Key: YOUR_API_KEY` or `x-api-key: YOUR_API_KEY`
+Those keys currently expire after 180 days. Send them in the `X-Api-Key: YOUR_API_KEY` request header. Existing integrations can still use the legacy `apiKey`, `apikey`, or `key` query parameter.
 
 ### Attributes
 You can get the player's extracted in-game state via `/api/player/extracted`. That payload is reused for attributes, booster cookie state, composter data, and Heart of the Mountain / Heart of the Forest data whenever the mod syncs those screens in-game.
@@ -33,7 +30,7 @@ You can get the player's current composter upgrades and fill state via `/api/pla
 You can get the player's current Heart of the Forest and Heart of the Mountain state via `/api/player/extracted`.
 
 ### Missing any data?
-If you need any other data that is visible in game, please contact us via Discord or email. Alternatively open a pull request yourself in the [PlayerState repository](https://github.com/Coflnet/SkyPlayerState) which handles the data extraction and storage or the [API repository](https://github.com/Coflnet/SkyApi) which exposes the data.
+If you need any other data that is visible in game, please contact us via Discord or email. Alternatively open a pull request yourself in the [PlayerState repository](https://github.com/Coflnet/SkyUserState) which handles the data extraction and storage or the [API repository](https://github.com/Coflnet/SkyApi) which exposes the data.
 
 ## Bazaar
 
@@ -46,55 +43,47 @@ Get the current snapshot of bazaar prices for a specific item.
 **Endpoint:** `GET /api/bazaar/{itemTag}/snapshot`
 
 **Parameters:**
-- `itemTag` (path, required): The item tag to get bazaar data for (e.g., `GOLD_BLOCK`, `COPPER`)
+- `itemTag` (path, required): The item tag to get bazaar data for (e.g., `ENCHANTED_DIAMOND`, `ENCHANTED_MITHRIL`)
 - `timestamp` (query, optional): Specific timestamp to retrieve data at (defaults to now)
 
-**Response:**
+**Response excerpt** from a December 20, 2026 snapshot. Only the first level on each side is shown.
+
 ```json
 {
-  "productId": "GOLD_BLOCK",
-  "buyPrice": 10.5,
-  "buyVolume": 150000,
-  "buyMovingWeek": 2500000,
-  "buyOrdersCount": 12,
-  "sellPrice": 11.2,
-  "sellVolume": 200000,
-  "sellMovingWeek": 3000000,
-  "sellOrdersCount": 8,
-  "timeStamp": "2024-12-07T10:30:00Z",
-  "buyOrders": [
-    {
-      "amount": 500000,
-      "pricePerUnit": 10.5,
-      "orders": 3
-    }
-  ],
-  "sellOrders": [
-    {
-      "amount": 600000,
-      "pricePerUnit": 11.2,
-      "orders": 5
-    }
-  ]
+  "productId": "ENCHANTED_DIAMOND",
+  "buyPrice": 1351.6,
+  "buyVolume": 3424985,
+  "buyMovingWeek": 5335384,
+  "buyOrdersCount": 1796,
+  "sellPrice": 1201.4,
+  "sellVolume": 598737,
+  "sellMovingWeek": 17646211,
+  "sellOrdersCount": 20,
+  "timeStamp": "2026-12-20T18:36:26.447",
+  "buyOrders": [{ "amount": 19504, "pricePerUnit": 1351.6, "orders": 1 }],
+  "sellOrders": [{ "amount": 69308, "pricePerUnit": 1201.4, "orders": 1 }]
 }
 ```
 
+Read prices from the instant trader’s perspective. In this example, buying immediately costs 1,351.6 per unit at the first level. Selling immediately pays 1,201.4 before tax. To place a competitive **buy order**, compare with `sellPrice`. For a **sell offer**, compare with `buyPrice`. Larger instant trades can consume more than one price level. See the [Bazaar walkthrough](/wiki/bazaar-flips).
+
 **Example cURL:**
 ```bash
-curl -X GET "https://sky.coflnet.com/api/bazaar/GOLD_BLOCK/snapshot"
+curl -X GET "https://sky.coflnet.com/api/bazaar/ENCHANTED_DIAMOND/snapshot"
 ```
 
 **Example JavaScript:**
 ```javascript
 async function getBazaarPrice(itemTag) {
   const response = await fetch(`https://sky.coflnet.com/api/bazaar/${itemTag}/snapshot`);
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
   const data = await response.json();
   console.log(`${itemTag} - Buy: ${data.buyPrice}, Sell: ${data.sellPrice}`);
   return data;
 }
 
 // Usage
-getBazaarPrice('GOLD_BLOCK');
+getBazaarPrice('ENCHANTED_DIAMOND');
 ```
 
 ### Bazaar Price History
@@ -102,7 +91,7 @@ getBazaarPrice('GOLD_BLOCK');
 Get historical price data for bazaar items at different time intervals.
 
 **Endpoints:**
-- `GET /api/bazaar/{itemTag}/history/hour` - Last hour (1-minute intervals)
+- `GET /api/bazaar/{itemTag}/history/hour` - Last hour (approximately 20-second intervals)
 - `GET /api/bazaar/{itemTag}/history/day` - Last day (5-minute intervals)
 - `GET /api/bazaar/{itemTag}/history/week` - Last week (2-hour intervals)
 - `GET /api/bazaar/{itemTag}/history` - Custom date range
@@ -112,21 +101,23 @@ Get historical price data for bazaar items at different time intervals.
 - `start` (query, optional for custom range): Start timestamp (ISO 8601)
 - `end` (query, optional for custom range): End timestamp (ISO 8601)
 
-**Response:**
+For a custom range shorter than a day ending more than 365 days ago, use a Premium+ account token. The hour endpoint can omit min/max fields. History uses `timestamp`, while the snapshot response uses `timeStamp`.
+
+**Day response excerpt:**
 ```json
 [
   {
-    "minBuy": 10.2,
-    "maxBuy": 10.8,
-    "buy": 10.5,
-    "minSell": 11.0,
-    "maxSell": 11.5,
-    "sell": 11.2,
-    "buyVolume": 150000,
-    "sellVolume": 200000,
-    "buyMovingWeek": 2500000,
-    "sellMovingWeek": 3000000,
-    "timestamp": "2024-12-07T10:00:00Z"
+    "minBuy": 1322.6,
+    "maxBuy": 1322.6,
+    "buy": 1322.6,
+    "minSell": 1202.9,
+    "maxSell": 1203.0,
+    "sell": 1203.0,
+    "buyVolume": 3428691,
+    "sellVolume": 555327,
+    "buyMovingWeek": 5331267,
+    "sellMovingWeek": 17615421,
+    "timestamp": "2026-12-20T18:25:06.485"
   }
 ]
 ```
@@ -134,33 +125,34 @@ Get historical price data for bazaar items at different time intervals.
 **Example cURL:**
 ```bash
 # Last 24 hours
-curl -X GET "https://sky.coflnet.com/api/bazaar/GOLD_BLOCK/history/day"
+curl -X GET "https://sky.coflnet.com/api/bazaar/ENCHANTED_DIAMOND/history/day"
 
 # Custom date range
-curl -X GET "https://sky.coflnet.com/api/bazaar/GOLD_BLOCK/history?start=2024-12-01T00:00:00Z&end=2024-12-07T23:59:59Z"
+curl -X GET "https://sky.coflnet.com/api/bazaar/ENCHANTED_DIAMOND/history?start=2026-12-01T00:00:00Z&end=2026-12-07T23:59:59Z"
 ```
 
 **Example Python:**
 ```python
 import requests
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 def get_bazaar_history(item_tag, days=7):
     """Get bazaar price history for the last N days"""
-    end = datetime.utcnow()
+    end = datetime.now(timezone.utc)
     start = end - timedelta(days=days)
     
     url = f"https://sky.coflnet.com/api/bazaar/{item_tag}/history"
     params = {
-        "start": start.isoformat() + "Z",
-        "end": end.isoformat() + "Z"
+        "start": start.isoformat(),
+        "end": end.isoformat()
     }
     
-    response = requests.get(url, params=params)
+    response = requests.get(url, params=params, timeout=15)
+    response.raise_for_status()
     return response.json()
 
 # Usage
-history = get_bazaar_history('GOLD_BLOCK')
+history = get_bazaar_history('ENCHANTED_DIAMOND')
 for entry in history:
     print(f"{entry['timestamp']}: Buy {entry['buy']}, Sell {entry['sell']}")
 ```
@@ -189,11 +181,18 @@ Download raw bazaar snapshots for local analysis.
 - Without explicit `start` / `end`, the default export returns the last 14 days
 - Recent windows use 20-second bazaar snapshots; older windows fall back to coarser 5-minute data
 
-**Example cURL:**
+**Example cURL for the default 14-day window:**
 ```bash
-curl -L \
+curl -fL -o BOOSTER_COOKIE.zip \
   -H "Authorization: Bearer YOUR_TOKEN" \
-  "https://sky.coflnet.com/api/bazaar/BOOSTER_COOKIE/export?start=2026-04-01T00:00:00Z&end=2026-04-07T00:00:00Z"
+  "https://sky.coflnet.com/api/bazaar/BOOSTER_COOKIE/export"
+```
+
+**Example cURL for a custom date range:**
+```bash
+curl -fL -o BOOSTER_COOKIE.zip \
+  -H "Authorization: Bearer YOUR_TOKEN" \
+  "https://sky.coflnet.com/api/bazaar/BOOSTER_COOKIE/export?start=2026-12-01T00:00:00Z&end=2026-12-07T00:00:00Z"
 ```
 
 ## Item Price Analysis
@@ -227,7 +226,7 @@ curl "https://sky.coflnet.com/api/item/price/HYPERION/analysis?days=30&Tier=LEGE
 
 ## Auctions
 
-The Auctions API provides access to item listings on the Hypixel Auction House.
+The examples use a [Jumbo Backpack Upgrade](/item/JUMBO_BACKPACK_UPGRADE). Responses are abbreviated. For an active BIN, read the asking price from `startingBid`. For a sold auction, read `highestBidAmount`. Divide by `count` to compare prices per item.
 
 ### Get Lowest Bin Price
 
@@ -244,17 +243,17 @@ Get the lowest bin (Buy It Now) auctions for an item.
 [
   {
     "uuid": "auction-uuid-1",
-    "tag": "GOLD_BLOCK",
-    "itemName": "Gold Block",
+    "tag": "JUMBO_BACKPACK_UPGRADE",
+    "itemName": "Jumbo Backpack Upgrade",
     "startingBid": 10000,
-    "highestBidAmount": 10000,
+    "highestBidAmount": 0,
     "bin": true,
     "end": "2024-12-07T12:30:00Z",
     "auctioneerId": "player-uuid",
-    "count": 64,
-    "category": "BLOCKS",
-    "tier": "COMMON",
-    "reforge": "NONE",
+    "count": 1,
+    "category": "MISC",
+    "tier": "SPECIAL",
+    "reforge": null,
     "itemCreatedAt": "2024-12-07T10:30:00Z"
   }
 ]
@@ -281,7 +280,8 @@ async function getLowestBins(itemTag) {
 }
 
 // Usage
-getLowestBins('GOLD_BLOCK').then(auctions => {
+getLowestBins('JUMBO_BACKPACK_UPGRADE').then(auctions => {
+  if (!auctions) return;
   auctions.forEach(auction => {
     console.log(`${auction.itemName}: ${auction.startingBid} coins`);
   });
@@ -315,10 +315,10 @@ Get a preview of active auctions with sorting options.
 **Example cURL:**
 ```bash
 # Get cheapest auctions
-curl -X GET "https://sky.coflnet.com/api/auctions/tag/GOLD_BLOCK/active/overview"
+curl -X GET "https://sky.coflnet.com/api/auctions/tag/JUMBO_BACKPACK_UPGRADE/active/overview"
 
 # Get auctions ending soon
-curl -X GET "https://sky.coflnet.com/api/auctions/tag/GOLD_BLOCK/active/overview?orderBy=ENDING_SOON"
+curl -X GET "https://sky.coflnet.com/api/auctions/tag/JUMBO_BACKPACK_UPGRADE/active/overview?orderBy=ENDING_SOON"
 ```
 
 ### Recently Sold Auctions
@@ -338,13 +338,13 @@ Get auctions that sold recently for price statistics.
 [
   {
     "uuid": "auction-uuid",
-    "tag": "GOLD_BLOCK",
-    "itemName": "Gold Block",
-    "startingBid": 9500,
+    "tag": "JUMBO_BACKPACK_UPGRADE",
+    "itemName": "Jumbo Backpack Upgrade",
+    "startingBid": 10200,
     "highestBidAmount": 10200,
     "bin": true,
     "end": "2024-12-06T10:30:00Z",
-    "count": 64
+    "count": 1
   }
 ]
 ```
@@ -352,7 +352,7 @@ Get auctions that sold recently for price statistics.
 **Example cURL:**
 ```bash
 # Get first page of sold auctions
-curl -X GET "https://sky.coflnet.com/api/auctions/tag/GOLD_BLOCK/sold?page=0&pageSize=100"
+curl -X GET "https://sky.coflnet.com/api/auctions/tag/JUMBO_BACKPACK_UPGRADE/sold?page=0&pageSize=100"
 ```
 
 **Example PHP:**
@@ -375,7 +375,7 @@ function getSoldAuctions($itemTag, $page = 0, $pageSize = 100) {
 }
 
 // Usage
-$auctions = getSoldAuctions('GOLD_BLOCK');
+$auctions = getSoldAuctions('JUMBO_BACKPACK_UPGRADE');
 foreach ($auctions as $auction) {
     echo $auction['itemName'] . ' sold for ' . $auction['highestBidAmount'] . ' coins' . PHP_EOL;
 }
@@ -395,12 +395,12 @@ Get detailed information about a specific auction.
 ```json
 {
   "uuid": "auction-uuid",
-  "tag": "GOLD_BLOCK",
-  "itemName": "Gold Block",
-  "count": 64,
+  "tag": "JUMBO_BACKPACK_UPGRADE",
+  "itemName": "Jumbo Backpack Upgrade",
+  "count": 1,
   "startingBid": 10000,
   "highestBidAmount": 10500,
-  "bin": true,
+  "bin": false,
   "start": "2024-12-07T10:00:00Z",
   "end": "2024-12-07T12:30:00Z",
   "auctioneerId": "player-uuid",
@@ -418,9 +418,9 @@ Get detailed information about a specific auction.
     }
   ],
   "enchantments": [],
-  "category": "BLOCKS",
-  "tier": "COMMON",
-  "reforge": "NONE"
+  "category": "MISC",
+  "tier": "SPECIAL",
+  "reforge": null
 }
 ```
 
@@ -536,10 +536,13 @@ Premium+ users should still send a valid `Authorization: Bearer` token. That tok
 | Premium+ | Since 12 March 2020 | 20-second increments (last 2 weeks), 5-minute increments (older) |
 
 ### Auction Archive Rate Limits
+
+Supply `EndAfter` and `EndBefore` once each, in Unix **seconds**, with the earlier value first. Use query parameters for the overview and the `filters` object in the POST body for exports. Premium covers the last 30 days.
+
 | Endpoint | Rate Limit | Tier Required |
 |----------|-----------|---------------|
-| `/auctions/tag/{tag}/archive/overview` | 2-second delay per request | Premium (last 30 days), Premium+ (last 1,500 days) |
-| `/auctions/tag/{tag}/archive/export` | Max 4 queued jobs | Premium (last 30 days), Premium+ (no 30-day limit) |
+| `/auctions/tag/{tag}/archive/overview` | 2-second delay for uncached queries | Premium (last 30 days), Premium+ (last 1,500 days) |
+| `/auctions/tag/{tag}/archive/export` | Max 4 queued jobs | Premium (last 30 days), Premium+ (data since November 2019) |
 | `/auctions/tag/{tag}/recent/overview` | General API limits | Free |
 | `/auctions/tag/{tag}/active/overview` | General API limits | Free |
 

@@ -60,21 +60,26 @@
     display: block !important
 }
 
-.cancelContract {
+.contractLinks {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
     margin-top: auto;
     /* no wrapping while the sidebar widens on hover */
     white-space: nowrap;
     padding: 16px 24px 24px;
     font-size: 0.85rem;
+    font-weight: 400;
 }
 
-.cancelContractLink {
+.contractLink {
     color: #fff;
     text-decoration: none;
 }
 
-.cancelContractLink:hover,
-.cancelContractLink:focus-visible {
+.contractLink:hover,
+.contractLink:focus-visible {
     text-decoration: underline;
     text-underline-offset: 3px;
 }

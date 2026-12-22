@@ -9,7 +9,7 @@ import { hasFlag } from '../../../components/FilterElement/FilterType'
 import { getCachedItemInfo, ItemFlagsNumeric, hasItemFlag, parseFlags } from '../../../utils/ItemsCache'
 import type { CachedItemInfo } from '../../../utils/ItemsCache'
 import { normalizeItemFilter } from '../../../utils/Parser/URLParser'
-import { itemFilterFromEntries } from '../../../utils/Parser/ItemFilterParams'
+import { itemFilterFromEntries, keepKnownFilterKeys } from '../../../utils/Parser/ItemFilterParams'
 import { getResultNavigationUrl } from '../../../utils/Search/FilterResultId'
 import { getCustomItemRedirectPath } from '../../../utils/ItemRedirectUtils'
 import { getItemComponentEmbed } from '../../../utils/DiscordPageEmbeds'
@@ -84,14 +84,17 @@ async function loadItemData(searchParams, params): Promise<ItemPageData> {
     if (customItemRedirect) redirect(customItemRedirect)
 
     const api = initAPI(true)
-    const itemFilter = await normalizeServerItemFilter(tag, getItemFilterFromUrl(searchParams))
+    // the filter options, item info and item details are independent requests: start them together
+    const itemFilterPromise = normalizeServerItemFilter(tag, getItemFilterFromUrl(searchParams))
+    const itemDetailsPromise = startItemDetails(api, tag)
     try {
         const cachedInfo = await getCachedItemInfo(tag)
+        const itemFilter = await itemFilterPromise
         const isBazaarFromCache = cachedInfo?.isBazaar ?? null
 
         if (isBazaarFromCache !== null && range !== 'active') {
             const [itemDetails, prices] = await Promise.all([
-                api.getItemDetails(tag) as Promise<SkyblockItem>,
+                itemDetailsPromise,
                 fetchPricesOrNull(api, tag, range, isBazaarFromCache, itemFilter)
             ])
 
@@ -120,7 +123,7 @@ async function loadItemData(searchParams, params): Promise<ItemPageData> {
             }
         }
 
-        const itemDetails = (await api.getItemDetails(tag)) as SkyblockItem
+        const itemDetails = await itemDetailsPromise
 
         if (!itemDetails || !itemDetails.name) {
             const searchResults = await api.itemSearch(tag)
@@ -213,7 +216,7 @@ async function loadItemData(searchParams, params): Promise<ItemPageData> {
             item: { tag: tag, itemName: cachedInfo?.name, flags: cachedInfo?.flags },
             prices: [],
             range: range || null,
-            filter: itemFilter || null,
+            filter: (await itemFilterPromise) || null,
             itemFlags: cachedInfo,
             pricesLoadError: true
         }
@@ -228,14 +231,25 @@ function fetchPricesOrNull(api: API, tag: string, range: string, isBazaar: boole
     })
 }
 
+/** starts the details request; a failure is rethrown where the details are awaited, not as an unhandled rejection here */
+function startItemDetails(api: ReturnType<typeof initAPI>, tag: string): Promise<SkyblockItem> {
+    const details = api.getItemDetails(tag) as Promise<SkyblockItem>
+    details.catch(() => undefined)
+    return details
+}
+
+/**
+ * Keeps only the filter keys the item has options for (query params from extensions or tracking links would make
+ * the price request fail with `unknown_filter`) and fills in implied filters. Without options the filter stays as parsed.
+ */
 async function normalizeServerItemFilter(tag: string, itemFilter: ItemFilter | null): Promise<ItemFilter | null> {
-    if (!itemFilter || !itemFilter.PetLevel || itemFilter.Rarity) {
-        return itemFilter
+    if (!itemFilter) {
+        return null
     }
 
     try {
         const filterOptions = await getItemFilterOptions(tag)
-        const normalizedFilter = normalizeItemFilter(itemFilter, filterOptions)
+        const normalizedFilter = normalizeItemFilter(keepKnownFilterKeys(itemFilter, filterOptions), filterOptions)
         return Object.keys(normalizedFilter).length > 0 ? normalizedFilter : null
     } catch (error) {
         console.error('Error normalizing item filter:', error instanceof Error ? error.message : error)

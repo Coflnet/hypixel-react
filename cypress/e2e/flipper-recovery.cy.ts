@@ -1,3 +1,4 @@
+import { googleToken } from '../support/authenticatedWebSocket'
 import { recordHydrationErrors } from '../support/hydrationErrors'
 
 function visitFlipper(
@@ -88,10 +89,6 @@ function visitFlipper(
         }
     })
     cy.wait('@updateTime')
-    if (options.failCountdown) {
-        cy.get('.Toastify__close-button').click()
-        cy.get('.Toastify__toast').should('not.exist')
-    }
     cy.contains('Clear flips!').click()
 }
 
@@ -167,6 +164,7 @@ describe('Flipper recovery', () => {
 
     it('requests published configs once the login is done', () => {
         visitFlipper({ authenticated: true })
+        expectSubscriptionCount(1, 'subFlip')
         cy.contains('span', /^Settings$/).click()
         cy.contains('.modal-title', 'Customize the style of flips', { timeout: 15000 }).should('be.visible')
         cy.window().should(window => {
@@ -185,6 +183,20 @@ describe('Flipper recovery', () => {
         emitFlip('Reconnected Test Flip')
         cy.contains('Reconnected Test Flip').should('be.visible')
         cy.contains('Waiting for new auctions').should('not.exist')
+        // Both countdown requests failed long before the flip showed; the countdown shows "..." instead of an error toast.
+        cy.contains('.Toastify__toast', 'Request-Type: flip/update/when').should('not.exist')
+    })
+
+    it('keeps an anonymous tab open when another tab signs in', () => {
+        visitFlipper({ filter: {} })
+        expectSubscriptionCount(1)
+        cy.window().then(window => {
+            window.localStorage.setItem('googleId', googleToken)
+            window.dispatchEvent(new window.StorageEvent('storage', { key: 'googleId', newValue: googleToken, storageArea: window.localStorage }))
+            expect((window as any).websocket.readyState).to.equal(1)
+        })
+        emitFlip('Still connected')
+        cy.contains('Still connected').should('be.visible')
     })
 
     it('replaces the server subscription when anonymous filters are cleared', () => {
@@ -334,6 +346,13 @@ describe('Flipper recovery', () => {
     it('restores only the authenticated feed after reconnecting', () => {
         visitFlipper({ authenticated: true, filter: {} })
         expectSubscriptionCount(1, 'subFlip')
+        cy.window().then(window => {
+            const oldValue = window.sessionStorage.getItem('googleId')!
+            const newValue = oldValue + '-rotated'
+            window.localStorage.setItem('googleId', newValue)
+            window.dispatchEvent(new window.StorageEvent('storage', { key: 'googleId', oldValue, newValue, storageArea: window.localStorage }))
+            expect(window.sessionStorage.getItem('googleId')).to.equal(newValue)
+        })
         cy.window().then(window => (window as any).websocket.close())
         cy.window().its('flipSockets', { timeout: 10000 }).should('have.length', 2)
         expectSubscriptionCount(1, 'subFlip')
@@ -344,6 +363,26 @@ describe('Flipper recovery', () => {
         })
         emitFlip('Authenticated Reconnected Flip')
         cy.contains('Authenticated Reconnected Flip').should('be.visible')
+    })
+
+    it('uses the rotated token when reconnecting before the storage event arrives', () => {
+        visitFlipper({ authenticated: true, filter: {} })
+        expectSubscriptionCount(1, 'subFlip')
+        const rotatedToken = googleToken + '-rotated'
+        cy.window().then(window => {
+            window.localStorage.setItem('googleId', rotatedToken)
+            expect(window.sessionStorage.getItem('googleId')).to.equal(googleToken)
+            ;(window as any).websocket.close()
+        })
+        cy.window().its('flipSockets', { timeout: 10000 }).should('have.length', 2)
+        expectSubscriptionCount(1, 'subFlip')
+        expectSubscriptionCount(0)
+        cy.window().should(window => {
+            const sent = (window as any).websocket.sent
+            const loginIndex = sent.findIndex(request => request.type === 'loginWithToken')
+            expect(loginIndex).to.be.at.least(0).and.lessThan(sent.findIndex(request => request.type === 'subFlip'))
+            expect(sent[loginIndex].data).to.equal(rotatedToken)
+        })
     })
 
     it('retries a lost login reply before restoring the account subscription', () => {

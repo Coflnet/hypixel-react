@@ -45,6 +45,9 @@ export default async function Page() {
                 what SkyCofl mod users actually collect. Looking for an overview of every method? Read the{' '}
                 <Link href="/guides/money-making-methods">money making methods guide</Link>.
             </p>
+            <p>
+                <Link href="/advisor">Open your SkyBlock Advisor</Link> for a personalized plan based on your player.
+            </p>
             <TaskContent tasks={tasks} />
             <TaskModCta />
             <TaskDataNote />

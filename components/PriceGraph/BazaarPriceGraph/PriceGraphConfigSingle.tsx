@@ -99,7 +99,7 @@ function getPriceGraphConfigSingle() {
                 name: 'Number of traded items',
                 position: 'right',
                 axisLabel: {
-                    formatter: numberWithThousandsSeparators
+                    formatter: (value: number) => numberWithThousandsSeparators(value)
                 }
             }
         ],

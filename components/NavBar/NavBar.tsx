@@ -16,6 +16,7 @@ import React, { useEffect, useState } from 'react'
 import { Menu, MenuItem, Sidebar } from 'react-pro-sidebar'
 import { useReferralRewardsEligibility } from '../../utils/Hooks'
 import CancelContractLink from '../Legal/CancelContractLink'
+import WithdrawContractLink from '../Legal/WithdrawContractLink'
 import { useBottomOverlayHeight } from '../../hooks/useBottomOverlayHeight'
 import styles from './NavBar.module.css'
 import { ShowChart } from '@mui/icons-material'
@@ -142,7 +143,7 @@ function NavBar(props: Props) {
                                 Flipping hub
                             </MenuItem>
                             <MenuItem className={styles.menuItem} component={<Link href={'/flipper'} />} icon={<StorefrontIcon />}>
-                                Item Flipper
+                                Auction Flipper
                             </MenuItem>
                             <MenuItem className={styles.menuItem} component={<Link href={'/tasks'} />} icon={<PaidIcon />}>
                                 Money Making
@@ -181,8 +182,9 @@ function NavBar(props: Props) {
                         </Menu>
                         {/* like YouTube's sidebar: the cancellation link is at hand in the menu, mainly for phones */}
                         {!collapsed ? (
-                            <div className={styles.cancelContract} style={{ paddingBottom: 24 + coveredHeight }}>
-                                <CancelContractLink className={styles.cancelContractLink} />
+                            <div className={styles.contractLinks} style={{ paddingBottom: 24 + coveredHeight }}>
+                                <CancelContractLink className={styles.contractLink} />
+                                <WithdrawContractLink className={styles.contractLink} />
                             </div>
                         ) : null}
                     </div>

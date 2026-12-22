@@ -1,12 +1,10 @@
 ---
 title: "Mod settings reference"
-description: "Complete reference guide for all SkyCofl mod settings with detailed explanations"
+description: "SkyCofl mod settings, their defaults, and examples"
 order: 11
 ---
 
-# Mod Settings Reference
-
-This guide documents every available setting in the SkyCofl mod. Settings are organized by category and include detailed explanations of what each option does, acceptable values, and usage tips.
+Defaults below describe the server settings used for a new mod account and after `/cofl configs reset`. Run `/cofl set` to see your saved values.
 
 Access settings with `/cofl set` or `/cl s` to see interactive options, or use `/cofl set <setting> <value>` to change a specific setting directly.
 
@@ -18,9 +16,8 @@ These settings control the core flip-finding behavior and filtering rules.
 
 ### filters
 - **Type:** Dictionary (key-value pairs)
-- **Default:** Empty
-- **Description:** Advanced filter dictionary for custom flip matching rules. Most users should use blacklist/whitelist commands instead.
-- **Usage:** Configured automatically through `/cofl bl` and `/cofl wl` commands.
+- **Default:** Unset
+- **Description:** Advanced filter dictionary. Use `/cofl bl` and `/cofl wl` to manage separate blacklist and whitelist rules.
 
 ### lbin (BasedOnLBin)
 - **Type:** Boolean
@@ -34,29 +31,30 @@ These settings control the core flip-finding behavior and filtering rules.
 
 ### finders (AllowedFinders)
 - **Type:** FinderType flags
-- **Default:** `FLIPPER_AND_SNIPERS` (119)
+- **Default:** `FLIPPER_AND_SNIPERS` (Flipper, Sniper, and Sniper Median)
 - **Description:** Controls which flip-finding algorithms are enabled.
 - **Options:**
   - `SNIPER` – Lowest BIN-based flips (fast, accurate for instant sales)
-  - `FLIPPER` / `FLIPPER_AND_SNIPERS` – Median-based flips (balanced, higher volume)
+  - `FLIPPER` – Historical auction-based flips
   - `SNIPER_MEDIAN` – Median sniper (alternative median algorithm)
   - `STONKS` – Risky/experimental flips (high competition, low success rate)
   - `USER` – Whitelist-only flips (custom tracked items)
   - `AI` – AI-predicted flips
   - `CraftCost` – Craft-cost flips
+  - `Bazaar` – Continuous Bazaar recommendations
 - **Tip:** Use `sniper` alone for maximum speed; use `FLIPPER_AND_SNIPERS` for broader coverage.
 
 ### onlyBin (OnlyBin)
 - **Type:** Boolean
-- **Default:** `true`
+- **Default:** `false`
 - **Description:** Hide all regular auctions and only show **BIN** (Buy It Now) auctions.
-- **Reason:** Non-BIN auctions require bidding and waiting, making them impractical for fast flipping.
+- **Use case:** Enable this if you want to skip auctions that require placing a bid and waiting.
 
 ### whitelistAftermain (WhitelistAfterMain)
 - **Type:** Boolean
 - **Default:** `false`
 - **Description:** Whitelisted items must **also** pass main filters (minProfit, minVolume, etc.).
-- **When `false`:** Whitelist bypasses all other filters (recommended for specific targets).
+- **When `false`:** A matching whitelist rule normally bypasses the main filters and the regular blacklist. Finder selection, BIN-only mode, and forced blacklist rules still apply. Use `AfterMainFilter` to make a particular whitelist rule respect the main filters.
 - **When `true`:** Whitelist acts as a "priority" filter that still respects profit/volume thresholds.
 
 ### DisableFlips
@@ -80,28 +78,28 @@ These settings control the core flip-finding behavior and filtering rules.
 
 ### minProfit (MinProfit)
 - **Type:** Long (coins)
-- **Default:** `2,500,000` (2.5m)
+- **Default:** `100,000`
 - **Description:** Minimum **absolute profit** (after taxes) a flip must have to be displayed.
 - **Format:** Accepts shorthand like `2.5m`, `500k`, `1b`.
 - **Example:** `/cofl set minProfit 5m` to only see flips with at least 5 million profit.
 
 ### minProfitPercent (MinProfitPercent)
 - **Type:** Integer (percent)
-- **Default:** `20`
-- **Description:** Minimum **profit percentage** ((sell - cost) / cost × 100) required.
+- **Default:** `5`
+- **Description:** Minimum **profit percentage** (estimated profit after fees divided by purchase cost × 100). See the [worked example](/wiki/filters#profitpercentage).
 - **Note:** Flips must pass **both** minProfit and minProfitPercent checks.
 - **Auto-flip clients:** Percentage is increased to at least 9% when AH slots are nearly full (< 2 open).
 
 ### minVolume (MinVolume)
 - **Type:** Double (sales per day)
-- **Default:** `0.1`
+- **Default:** `3`
 - **Description:** Minimum average **daily sales volume** (how many times the item sells per 24 hours).
 - **Low volume risk:** Items with &lt;1 sale/day may take longer to resell.
 - **Decimal values:** `0.1` means roughly 1 sale every 10 days.
 
 ### maxCost (MaxCost)
 - **Type:** Long (coins)
-- **Default:** `1,000,000,000` (1 billion)
+- **Default:** `0` (no additional cost limit)
 - **Description:** Maximum **purchase price** you're willing to spend on a single flip.
 - **Interaction:** Also respects `modmaxPercentOfPurse` (see Mod Settings).
 - **Example:** `/cofl set maxCost 50m` to cap flips at 50 million coins.
@@ -114,13 +112,13 @@ These settings control the **in-game mod behavior**, including UI, sounds, notif
 
 ### modjustProfit (DisplayJustProfit)
 - **Type:** Boolean
-- **Default:** `true`
+- **Default:** `false`
 - **Description:** Show **only profit** in flip messages instead of full price breakdown.
 - **When `false`:** Displays cost → sell price → profit.
 
 ### modsoundOnFlip (PlaySoundOnFlip)
 - **Type:** Boolean
-- **Default:** `true`
+- **Default:** `false`
 - **Description:** Play a notification sound when a new flip arrives.
 - **Disabled in:** Streamer mode (`modstreamerMode`).
 
@@ -129,6 +127,14 @@ These settings control the **in-game mod behavior**, including UI, sounds, notif
 - **Default:** `false`
 - **Description:** Play a sound when your **bazaar order** is outbid.
 - **Use case:** Helpful for active bazaar flipping.
+
+### Bazaar plan preferences
+
+| Setting | Default | Description |
+|---|---|---|
+| `modbazaarMode` (`bzmode`) | `Active` | Choose `Active`, `Investing`, or `Both` for `/cofl bz` plans. |
+| `modbazaarHorizonHours` (`bzhours`) | `0` (use 24 hours) | Set an investing horizon from 1 to 48 hours. |
+| `modbazaarBudget` (`bzbudget`) | `0` (use two thirds of your purse) | Cap the coins committed to Bazaar plans across modes. |
 
 ### modshortNumbers (ShortNumbers)
 - **Type:** Boolean
@@ -149,15 +155,21 @@ These settings control the **in-game mod behavior**, including UI, sounds, notif
 
 ### modformat (Format)
 - **Type:** String (format template)
-- **Default:** `(FLIP) {0}: {1}{2} {3}{4}  -> {5} Volume: {10}`
+- **Default:** Unset (use the built-in format)
 - **Description:** Custom flip message format using placeholders:
   - `{0}` – Finder type (FLIP, SNIPE, USER, etc.)
   - `{1}` – Rarity color code
   - `{2}` – Item name
   - `{3}` – Profit color
-  - `{4}` – Profit amount
+  - `{4}` – Purchase cost
   - `{5}` – Target price
+  - `{6}` – Estimated profit
+  - `{7}` – Profit percentage
+  - `{8}` – Median price
+  - `{9}` – Lowest BIN
   - `{10}` – Volume
+  - `{11}` – Source label
+  - `{12}` – Reason a flip was blocked (in `modblockedFormat`)
 - **Advanced:** Edit to customize flip notification appearance.
 
 ### modblockedFormat (BlockedFormat)
@@ -173,7 +185,7 @@ These settings control the **in-game mod behavior**, including UI, sounds, notif
 
 ### modcountdown (DisplayTimer)
 - **Type:** Boolean
-- **Default:** `true`
+- **Default:** `false`
 - **Description:** Show the **countdown timer** until the next Hypixel auction update.
 - **Position:** Customizable with `modtimerX` and `modtimerY`.
 
@@ -214,14 +226,14 @@ These settings control the **in-game mod behavior**, including UI, sounds, notif
 - **Description:** Number of decimal places for timer display (e.g., `3` = `12.345s`).
 
 ### modblockedMsg (MinutesBetweenBlocked)
-- **Type:** Byte (minutes, 0-127)
+- **Type:** Whole minutes, up to 127
 - **Default:** `0` (show every time)
 - **Description:** Minimum minutes between "X flips blocked" summary messages.
 - **Example:** Set to `5` to reduce spam when many flips are blocked.
 
 ### modmaxPercentOfPurse (MaxPercentOfPurse)
 - **Type:** Short (percent, 0-100)
-- **Default:** `0` (disabled)
+- **Default:** `0` (use 100% of the known purse)
 - **Description:** Maximum **percentage of your purse** to spend on a single flip.
 - **Example:** Set to `50` to never spend more than 50% of your coins on one item.
 - **Interaction:** Works alongside `maxCost` (stricter limit wins).
@@ -229,8 +241,7 @@ These settings control the **in-game mod behavior**, including UI, sounds, notif
 ### modnoBedDelay (NoBedDelay)
 - **Type:** Boolean
 - **Default:** `false`
-- **Description:** Send **bed flips immediately** without fairness delay.
-- **Use case:** Premium feature for beds (applies bed-specific rules).
+- **Description:** Skip the mod's wait for the auction's opening grace period when sending an eligible flip. Tier restrictions and fairness delays still apply.
 
 ### modstreamerMode (StreamerMode)
 - **Type:** Boolean
@@ -268,19 +279,19 @@ These settings control the **in-game mod behavior**, including UI, sounds, notif
 ### modquickSell (QuickSell)
 - **Type:** Boolean
 - **Default:** `false`
-- **Description:** Automatically list flips at **lowest possible price** to sell ASAP.
-- **Warning:** Reduces profit for speed.
+- **Description:** Use the quick-sell target in clients that support automatic relisting.
+- **Trade-off:** A lower asking price can sell faster and reduce your profit.
 
 ### modmaxItemsInInventory (MaxFlipItemsInInventory)
 - **Type:** Integer (item count)
 - **Default:** `0` (when full minus 2 spare slots)
-- **Description:** Stop receiving flips when **X flip items** are already in inventory. If set to 101 or higher buying won't be stopped completely but be slowed down a bit.
-- **Use case:** Prevent inventory clutter; forces you to sell before buying more.
+- **Description:** Limit purchases based on how many flip items are in inventory in clients that support automatic buying.
+- **Values of 100 or higher:** The client waits briefly when fewer than three inventory slots are free and can keep buying.
 
 ### moddisableSpamProtection (DisableSpamProtection)
 - **Type:** Boolean
 - **Default:** `false`
-- **Description:** Disable the **5-flip limit per update**—show ALL matching flips.
+- **Description:** Disable the limit that normally prioritizes a small number of matching flips per update. Other delivery checks still apply.
 - **CAUTION:** Can flood chat with dozens of flips; only enable if you have strict filters.
 
 ### modtempBlacklistThreshold (TempBlacklistThreshold)
@@ -298,12 +309,12 @@ Control which data fields are **shown in flip messages**.
 
 ### showcost (Cost)
 - **Type:** Boolean
-- **Default:** `true`
+- **Default:** `false`
 - **Description:** Display the **purchase cost** of the flip.
 
 ### showestProfit (EstimatedProfit)
 - **Type:** Boolean
-- **Default:** `true`
+- **Default:** `false`
 - **Description:** Show **profit after AH tax** (estimated sell price - cost - fees).
 
 ### showlbin (LowestBin)
@@ -326,25 +337,25 @@ Control which data fields are **shown in flip messages**.
 
 ### showseller (Seller)
 - **Type:** Boolean
-- **Default:** `true`
+- **Default:** `false`
 - **Description:** Show the **auction seller's username**.
 - **Performance:** Adds a few milliseconds to look up seller name.
 - **Privacy:** Disable to reduce data fetching.
 
 ### showvolume (Volume)
 - **Type:** Boolean
-- **Default:** `true`
+- **Default:** `false`
 - **Description:** Display **average sales per 24 hours**.
 
 ### showextraFields (ExtraInfoMax)
 - **Type:** Integer (number of lines)
-- **Default:** `0`
+- **Default:** `3`
 - **Description:** How many **extra info lines** to display below the flip (e.g., enchantments, reforge, modifiers).
 - **Example:** Set to `3` to show up to 3 detail lines.
 
 ### showprofitPercent (ProfitPercentage)
 - **Type:** Boolean
-- **Default:** `true`
+- **Default:** `false`
 - **Description:** Show **profit percentage** (%).
 
 ### showprofit (Profit)
@@ -402,6 +413,11 @@ Control what data the mod **collects and uploads** for tracking/features.
 - **Type:** Boolean
 - **Default:** `false`
 - **Description:** Stop tracking **Kuudra run profit** calculations.
+
+### privacyDisableBazaarTracking (DisableBazaarTracking)
+- **Type:** Boolean
+- **Default:** `false`
+- **Description:** Stop tracking Bazaar profits on your account.
 
 ### privacyCollectTab (CollectTab)
 - **Type:** Boolean
@@ -666,13 +682,12 @@ The backend does not validate these strings as color codes, so use one valid Min
 
 ### Reducing Chat Spam
 - Increase `minProfit` and `minProfitPercent`.
-- Enable `modblockedMsg 5` to reduce blocked flip summaries.
+- Run `/cofl set modblockedMsg 5` to limit blocked flip summaries to one every five minutes.
 - Keep `moddisableSpamProtection false` (default).
 
-### Maximizing Profit
-- Use `FLIPPER_AND_SNIPERS` finders for broader coverage.
+### Broadening coverage
 - Lower `minVolume` to `0.1` to see rare high-profit items.
-- Enable `/cofl set finders flipper,sniper,median` for all algorithms.
+- Use `/cofl set finders FLIPPER_AND_SNIPERS` to enable Flipper, Sniper, and Sniper Median together.
 
 ### Safety & Fairness
 - Never disable `blockHighCompetition` (risks wasted clicks).
@@ -691,21 +706,21 @@ The backend does not validate these strings as color codes, so use one valid Min
 | Setting | Category | Type | Default | Description |
 |---------|----------|------|---------|-------------|
 | `lbin` | General | Boolean | `false` | Use lbin for profit calculation |
-| `finders` | General | FinderType | `119` | Which flip algorithms to use |
-| `onlyBin` | General | Boolean | `true` | Show only BIN auctions |
-| `minProfit` | General | Long | `2500000` | Minimum profit (coins) |
-| `minProfitPercent` | General | Integer | `20` | Minimum profit (%) |
-| `minVolume` | General | Double | `0.1` | Minimum sales/day |
-| `maxCost` | General | Long | `1000000000` | Maximum purchase price |
+| `finders` | General | FinderType | `FLIPPER_AND_SNIPERS` | Which flip algorithms to use |
+| `onlyBin` | General | Boolean | `false` | Show only BIN auctions |
+| `minProfit` | General | Long | `100000` | Minimum profit (coins) |
+| `minProfitPercent` | General | Integer | `5` | Minimum profit (%) |
+| `minVolume` | General | Double | `3` | Minimum sales/day |
+| `maxCost` | General | Long | `0` | Optional maximum purchase price |
 | `blockHighCompetition` | General | Boolean | `true` | Hide impossible flips |
-| `modsoundOnFlip` | Mod | Boolean | `true` | Play flip sound |
-| `modcountdown` | Mod | Boolean | `true` | Show timer |
+| `modsoundOnFlip` | Mod | Boolean | `false` | Play flip sound |
+| `modcountdown` | Mod | Boolean | `false` | Show timer |
 | `modautoStartFlipper` | Mod | Boolean | `false` | Auto-start on join |
 | `modstreamerMode` | Mod | Boolean | `false` | Hide personal data |
-| `showcost` | Visibility | Boolean | `true` | Show cost |
-| `showestProfit` | Visibility | Boolean | `true` | Show profit |
-| `showvolume` | Visibility | Boolean | `true` | Show volume |
-| `showseller` | Visibility | Boolean | `true` | Show seller name |
+| `showcost` | Visibility | Boolean | `false` | Show cost |
+| `showestProfit` | Visibility | Boolean | `false` | Show profit |
+| `showvolume` | Visibility | Boolean | `false` | Show volume |
+| `showseller` | Visibility | Boolean | `false` | Show seller name |
 | `privacyCollectChat` | Privacy | Boolean | `true` | Track chat for events |
 | `privacyCollectInventory` | Privacy | Boolean | `true` | Upload inventory |
 | `privacyExtendDescriptions` | Privacy | Boolean | `true` | Enable lore overlay |
@@ -742,9 +757,8 @@ A: Run `/cofl delay` to check your current delay. Reduce it by:
 - Solving captchas with `/cofl captcha`
 
 **Q: How do I reset settings to default?**  
-A: Use `/cofl backup add default` to save current settings, then manually change each setting back to documented defaults, or load a fresh config from `/cofl configs`.
+A: Save your current flip settings with `/cofl backup add before-reset`. Then run `/cofl configs reset` to reset flip settings to their defaults.
 
 ---
 
-**Last Updated:** October 2025  
-For more help, join the [Coflnet Discord](https://discord.gg/wvKXfTgCfb) or check the [full command reference](/wiki/docs/mod-commands).
+For more help, join the [Coflnet Discord](https://discord.gg/wvKXfTgCfb) or check the [command reference](/wiki/mod-commands).

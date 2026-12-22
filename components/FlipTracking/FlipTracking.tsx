@@ -4,7 +4,7 @@ import Image from 'next/image'
 import { ChangeEvent, useEffect, useState } from 'react'
 import { Button, Form, ListGroup } from 'react-bootstrap'
 import { Item, Menu, useContextMenu } from 'react-contexify'
-import { useForceUpdate, useQueryParamState, useWasAlreadyLoggedIn } from '../../utils/Hooks'
+import { useForceUpdate, useIsMounted, useQueryParamState, useWasAlreadyLoggedIn } from '../../utils/Hooks'
 import { getSettingsObject, IGNORE_FLIP_TRACKING_PROFIT, setSetting } from '../../utils/SettingsUtils'
 import { isClientSideRendering } from '../../utils/SSRUtils'
 import styles from './FlipTracking.module.css'
@@ -18,18 +18,21 @@ import { FlipTrackingTotalProfitCalculation } from './FlipTrackingTotalProfitCal
 import { FlipTrackingListItem } from './FlipTrackingListItem'
 import ShowMoreText from '../ShowMoreText/ShowMoreText'
 import { NumericFormat } from 'react-number-format'
-import { getDecimalSeparator, getThousandSeparator } from '../../utils/Formatter'
+import { getDecimalSeparator, getThousandSeparator, removeMinecraftColorCoding } from '../../utils/Formatter'
+import { getBestFlip } from '../../utils/EmbedUtils'
+import NumberElement from '../Number/Number'
 import ApiSearchField from '../Search/ApiSearchField'
 import Tooltip from '../Tooltip/Tooltip'
 import { splitSearchResultId } from '../../utils/Search/FilterResultId'
 import InfoIcon from '@mui/icons-material/Info'
 
 interface Props {
-    totalProfit?: number
-    trackedFlips?: FlipTrackingFlip[]
+    initialData: FlipTrackingResponse
+    playerName?: string
     highlightedFlipUid?: string
     playerUUID: string
     loadError?: string
+    renderedAt: number
 }
 
 interface SortOption {
@@ -97,10 +100,12 @@ const PREMIUM_PLUS_TIME_FILTER_RANGE = 1000 * 60 * 60 * 24 * 365 * 3 // 3 years 
 const MAX_RANGE_AT_ONCE = 1000 * 60 * 60 * 24 * 30 * 12 // 12 months
 
 export function FlipTracking(props: Props) {
-    const [trackedFlips, setTrackedFlips] = useState<FlipTrackingFlip[]>(props.trackedFlips || [])
-    const [ignoreProfitMap, setIgnoreProfitMap] = useState(getSettingsObject(IGNORE_FLIP_TRACKING_PROFIT, {}))
-    const [rangeEndDate, setRangeEndDate] = useState(new Date())
-    const [rangeStartDate, setRangeStartDate] = useState(new Date(rangeEndDate.getTime() - DEFAULT_TIME_FILTER_RANGE))
+    const [{ flips: trackedFlips, totalProfit }, setTrackingData] = useState(props.initialData)
+    const bestFlip = trackedFlips.length ? getBestFlip(trackedFlips) : null
+    const [ignoreProfitMap, setIgnoreProfitMap] = useState<Record<string, boolean>>({})
+    const [rangeEndDate, setRangeEndDate] = useState(() => new Date(props.renderedAt))
+    const [rangeStartDate, setRangeStartDate] = useState(() => new Date(props.renderedAt - DEFAULT_TIME_FILTER_RANGE))
+    const [hasCustomRange, setHasCustomRange] = useState(false)
     const [loadError, setLoadError] = useState(props.loadError)
     const [hasPremium, setHasPremium] = useState(false)
     const [hasPremiumPlus, setHasPremiumPlus] = useState(false)
@@ -110,18 +115,22 @@ export function FlipTracking(props: Props) {
     const [showRangeWarning, setShowRangeWarning] = useState(false)
     const [showPremiumPlusWarning, setShowPremiumPlusWarning] = useState(false)
     const wasAlreadyLoggedIn = useWasAlreadyLoggedIn()
+    const isMounted = useIsMounted()
+    const now = isMounted ? Date.now() : props.renderedAt
     const forceUpdate = useForceUpdate()
 
     // Filters
     const [_orderBy, _setOrderBy] = useQueryParamState<string>('order', SORT_OPTIONS[0].value)
     const [_filterBy, _setFilterBy] = useQueryParamState<string>('filter', FILTER_OPTIONS[0].value)
-    const [minProfit, setMinProfit] = useQueryParamState<string | undefined>('minProfit', undefined)
-    const [maxProfit, setMaxProfit] = useQueryParamState<string | undefined>('maxProfit', undefined)
+    const [_minProfit, setMinProfit] = useQueryParamState<string | undefined>('minProfit', undefined)
+    const [_maxProfit, setMaxProfit] = useQueryParamState<string | undefined>('maxProfit', undefined)
     const [_item, _setItem] = useQueryParamState<string | undefined>('item', undefined)
 
-    const orderBy = SORT_OPTIONS.find(o => o.value === _orderBy)!
-    const filterBy = FILTER_OPTIONS.find(f => f.value === _filterBy)!
-    const item = _item ? (JSON.parse(_item) as SearchResultItem) : undefined
+    const orderBy = (isMounted && SORT_OPTIONS.find(o => o.value === _orderBy)) || SORT_OPTIONS[0]
+    const filterBy = (isMounted && FILTER_OPTIONS.find(f => f.value === _filterBy)) || FILTER_OPTIONS[0]
+    const minProfit = isMounted ? _minProfit : undefined
+    const maxProfit = isMounted ? _maxProfit : undefined
+    const item = isMounted && _item ? (JSON.parse(_item) as SearchResultItem) : undefined
 
     const setOrderBy = (newValue: SortOption) => {
         _setOrderBy(newValue.value)
@@ -144,9 +153,7 @@ export function FlipTracking(props: Props) {
     useEffect(() => {
         if (props.highlightedFlipUid && isClientSideRendering()) {
             const element = document.getElementById(props.highlightedFlipUid) as HTMLElement
-            window.scrollTo({
-                top: element.offsetTop
-            })
+            if (element) window.scrollTo({ top: element.offsetTop })
         }
         refreshIgnoredFlipsInLocalstorage()
     }, [])
@@ -155,9 +162,10 @@ export function FlipTracking(props: Props) {
      * Checks if flips are marked to be ignored for this player, but aren't there anymore, they are removed from the localStorage
      */
     function refreshIgnoredFlipsInLocalstorage() {
+        const storedIgnoreMap = getSettingsObject<Record<string, boolean>>(IGNORE_FLIP_TRACKING_PROFIT, {})
         const newIgnoreMap = {}
         trackedFlips.forEach(flip => {
-            if (ignoreProfitMap[flip.uId.toString(16)]) {
+            if (storedIgnoreMap[flip.uId.toString(16)]) {
                 newIgnoreMap[flip.uId.toString(16)] = true
             }
         })
@@ -206,13 +214,26 @@ export function FlipTracking(props: Props) {
         setIsLoading(true)
         setLoadError(undefined)
         try {
-            const newFlips = await api.getTrackedFlipsForPlayer(props.playerUUID, from, to)
-            setTrackedFlips(newFlips.flips)
+            setTrackingData(await api.getTrackedFlipsForPlayer(props.playerUUID, from, to))
         } catch (error) {
             setLoadError(error instanceof Error ? error.message : 'Could not load tracked flips. Please try again.')
         } finally {
             setIsLoading(false)
         }
+    }
+
+    function refreshFlips() {
+        if (hasCustomRange) {
+            if (checkAndSetRangeWarning(rangeStartDate, rangeEndDate)) {
+                loadFlipsForTimespan(rangeStartDate, rangeEndDate)
+            }
+            return
+        }
+        const end = new Date()
+        const start = new Date(end.getTime() - DEFAULT_TIME_FILTER_RANGE)
+        setRangeStartDate(start)
+        setRangeEndDate(end)
+        loadFlipsForTimespan(start, end)
     }
 
     function onAfterLogin() {
@@ -228,11 +249,7 @@ export function FlipTracking(props: Props) {
         })
     }
 
-    let flipsToDisplay = [...trackedFlips]
-    if (orderBy) {
-        const sortOption = SORT_OPTIONS.find(option => option.value === orderBy.value)
-        flipsToDisplay = sortOption?.sortFunction(trackedFlips)
-    }
+    let flipsToDisplay = orderBy.sortFunction([...trackedFlips])
 
     const currentItemContextMenuElement = (
         <div>
@@ -268,6 +285,7 @@ export function FlipTracking(props: Props) {
             <FlipTrackingListItem
                 key={trackedFlip.uId + ' - ' + trackedFlip.sellTime.getTime() + '-' + (ignoreProfitMap[trackedFlip.uId.toString(16)] || '')}
                 trackedFlip={trackedFlip}
+                now={now}
                 isHighlighted={props.highlightedFlipUid === trackedFlip.uId.toString(16)}
                 onContextMenu={handleContextMenuForTrackedFlip}
                 ignoreProfit={ignoreProfitMap[trackedFlip.uId.toString(16)] || false}
@@ -291,6 +309,8 @@ export function FlipTracking(props: Props) {
             </div>
             <div className={styles.topContainer}>
                 <ShowMoreText
+                    // Reapply the uncontrolled inputs' defaults once the browser's URL filters are available.
+                    key={String(isMounted)}
                     allowShowLess
                     initialHeight={60}
                     content={
@@ -382,6 +402,7 @@ export function FlipTracking(props: Props) {
                             <DatePicker
                                 onChange={e => {
                                     const newDate = e ?? new Date()
+                                    setHasCustomRange(true)
                                     setRangeStartDate(newDate)
                                     if (checkAndSetRangeWarning(newDate, rangeEndDate)) {
                                         loadFlipsForTimespan(newDate, rangeEndDate)
@@ -390,7 +411,8 @@ export function FlipTracking(props: Props) {
                                 className={'form-control'}
                                 minDate={new Date(new Date().getTime() - (hasPremiumPlus ? PREMIUM_PLUS_TIME_FILTER_RANGE : hasPremium ? PREMIUM_TIME_FILTER_RANGE : DEFAULT_TIME_FILTER_RANGE))}
                                 maxDate={new Date()}
-                                selected={rangeStartDate}
+                                disabled={isLoading}
+                                selected={isMounted ? rangeStartDate : null}
                             />
                         </div>
                         <label style={{ marginRight: 15 }}>To: </label>
@@ -398,6 +420,7 @@ export function FlipTracking(props: Props) {
                             className={'form-control'}
                             onChange={e => {
                                 const newDate = e ?? new Date()
+                                setHasCustomRange(true)
                                 setRangeEndDate(newDate)
                                 if (checkAndSetRangeWarning(rangeStartDate, newDate)) {
                                     loadFlipsForTimespan(rangeStartDate, newDate)
@@ -405,9 +428,15 @@ export function FlipTracking(props: Props) {
                             }}
                             minDate={new Date(new Date().getTime() - (hasPremiumPlus ? PREMIUM_PLUS_TIME_FILTER_RANGE : hasPremium ? PREMIUM_TIME_FILTER_RANGE : DEFAULT_TIME_FILTER_RANGE))}
                             maxDate={new Date()}
-                            selected={rangeEndDate}
+                            disabled={isLoading}
+                            selected={isMounted ? rangeEndDate : null}
                         />
                     </div>
+                    {!loadError && (
+                        <Button variant="outline-primary" onClick={refreshFlips} disabled={isLoading || showRangeWarning || showPremiumPlusWarning}>
+                            Refresh flips
+                        </Button>
+                    )}
                     {showRangeWarning && (hasPremium || hasPremiumPlus) && (
                         <Tooltip
                             type="hover"
@@ -468,6 +497,12 @@ export function FlipTracking(props: Props) {
                     />
                 </div>
             </div>
+            {props.playerName && totalProfit > 0 && bestFlip && (
+                <p>
+                    In this period, <b>{props.playerName}</b> made <b><NumberElement number={totalProfit} /></b> coins profit.
+                    Their best flip was <b>{removeMinecraftColorCoding(bestFlip.item.name)}</b> for <b><NumberElement number={bestFlip.profit} /></b> profit.
+                </p>
+            )}
             {currentItemContextMenuElement}
         </div>
     )

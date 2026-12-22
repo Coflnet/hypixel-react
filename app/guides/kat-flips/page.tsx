@@ -3,12 +3,12 @@ import Link from 'next/link'
 import { getCanonicalUrl, getHeadMetadata } from '../../../utils/SSRUtils'
 import { JsonLd } from '../../../components/JsonLd/JsonLd'
 
-const LAST_UPDATED_ISO = '2026-11-28'
-const LAST_UPDATED_LABEL = 'November 28, 2026'
+const LAST_UPDATED_ISO = '2026-12-20'
+const LAST_UPDATED_LABEL = 'December 20, 2026'
 
 const TITLE = 'Is Kat Upgrading Profitable? Kat Flips Guide (Hypixel Skyblock)'
 const DESCRIPTION =
-    'Is Kat upgrading profitable in Hypixel Skyblock? Learn how Kat flips work, how to calculate pet upgrade profit per hour, and which pets are best right now.'
+    'Is Kat upgrading profitable in Hypixel Skyblock? Learn how Kat flips work, how to calculate pet upgrade profit per hour, and compare historical examples with live buy and resale prices.'
 const KEYWORDS = [
     'kat flips',
     'is kat upgrading profitable',
@@ -16,7 +16,7 @@ const KEYWORDS = [
     'kat flower',
     'kat bouquet',
     'epic to legendary pet upgrade profit',
-    'hypixel skyblock kat flips 2026'
+    'hypixel skyblock kat flips'
 ]
 
 export const metadata: Metadata = getHeadMetadata(TITLE, DESCRIPTION, undefined, KEYWORDS, TITLE, getCanonicalUrl('/guides/kat-flips'))
@@ -44,21 +44,21 @@ const LONG_EXAMPLES: Example[] = [
     { tag: 'PET_GLACITE_GOLEM', name: 'Glacite Golem', upgrade: 'Epic to Legendary', days: '5 days', purchase: '~12M', resale: '~37.8M', profit: '~5.9M', perHour: '~49k', volume: '~158' },
     { tag: 'PET_TURTLE', name: 'Turtle', upgrade: 'Epic to Legendary', days: '10 days', purchase: '~2.4M', resale: '~25.9M', profit: '~12.5M', perHour: '~52k', volume: '~22' },
     { tag: 'PET_GIRAFFE', name: 'Giraffe', upgrade: 'Epic to Legendary', days: '12 days', purchase: '~3.5M', resale: '~20M', profit: '~11M', perHour: '~38k', volume: '~36' },
-    { tag: 'PET_PARROT', name: 'Parrot', upgrade: 'Epic to Legendary', days: '14 days', purchase: '~21M', resale: '~50M', profit: '~11.9M', perHour: '~35k', volume: '~34' }
+    { tag: 'PET_PARROT', name: 'Parrot', upgrade: 'Epic to Legendary', days: '10 days', purchase: '~21M', resale: '~50M', profit: '~11.9M', perHour: '~50k', volume: '~34' }
 ]
 
 const FAQ: { question: string; answer: string }[] = [
     {
         question: 'Is Kat upgrading profitable in Hypixel Skyblock?',
-        answer: 'It can be. Profit comes from buying a lower-rarity pet, paying Kat and then selling it at the higher rarity for more than everything you spent. At the time of writing (November 2026) several Epic to Legendary upgrades show multi-million coin margins on the live Kat flips page, but margins change daily and low-volume pets are risky.'
+        answer: 'It can be. Profit comes from buying a lower-rarity pet, paying Kat and then selling it at the higher rarity for more than everything you spent. In the November 2026 snapshot, several Epic to Legendary upgrades showed multi-million coin margins on the live Kat flips page, but margins change daily and low-volume pets are risky.'
     },
     {
         question: 'What are the best Kat flips right now?',
-        answer: 'The ranking changes with the market, so check the live Kat flips page at sky.coflnet.com/kat and sort by profit or profit per time. At the time of writing, Epic to Legendary upgrades such as Crow, Turtle, Giraffe and Parrot topped the list, while Endermite and Sheep were fast options.'
+        answer: 'The ranking changes with the market, so check the live Kat flips page at sky.coflnet.com/kat and sort by profit or profit per time. In the November 2026 snapshot, Epic to Legendary upgrades such as Crow, Turtle, Giraffe and Parrot topped the list, while Endermite and Sheep were fast options.'
     },
     {
         question: 'How do I calculate a Kat flip?',
-        answer: 'Add the pet purchase price, Kat’s coin cost, the materials and the Auction House fees, then subtract that from the price the pet sells for at the target rarity. Divide the result by the upgrade time in hours to compare long and short upgrades.'
+        answer: 'Add the pet purchase price, Kat’s coin cost, the materials, any time skips and the Auction House fees, then subtract that from the price the pet sells for at the target rarity. Divide the result by the upgrade time in hours to compare long and short upgrades.'
     },
     {
         question: 'What does a Kat Flower do?',
@@ -70,7 +70,7 @@ const FAQ: { question: string; answer: string }[] = [
     },
     {
         question: 'How does pet level change the Kat cost?',
-        answer: 'According to the wiki, each pet level removes 0.3% of the upgrade cost, so a higher level pet is cheaper to upgrade. Pet items and rarity do not change that discount, and Kat will not upgrade a pet that holds a Tier Boost.'
+        answer: 'Each pet level reduces the coin cost by 0.3%, up to 30% at level 100. Materials are required in full. Pet items and rarity do not change that discount, and Kat will not upgrade a pet that holds a Tier Boost.'
     },
     {
         question: 'What Taming level do I need to use Kat?',
@@ -95,11 +95,11 @@ function ExampleTable({ examples }: { examples: Example[] }) {
                 <thead>
                     <tr>
                         <th>Pet</th>
-                        <th>Upgrade time</th>
+                        <th>Base upgrade time</th>
                         <th>Buy price (best listing)</th>
                         <th>Median sale price (context only)</th>
                         <th>Profit shown on /kat</th>
-                        <th>Profit/hour</th>
+                        <th>Estimated profit per Kat hour</th>
                         <th>Volume</th>
                     </tr>
                 </thead>
@@ -136,18 +136,18 @@ export default function KatFlipsGuidePage() {
                 <p>
                     Kat flips turn the pet upgrade service at the Hub&apos;s Pet Care area into a flip: buy a pet at a lower rarity, let Kat upgrade it, and
                     sell it at the higher rarity. This guide explains how to judge a Kat flip, how to calculate profit per hour of waiting, when a Kat Flower or
-                    Kat Bouquet is worth using, and which pets stood out at the time of writing. The live list is on the <Link href="/kat">Kat flips page</Link>.
+                    Kat Bouquet is worth using, and which pets stood out in the November 2026 snapshot. The live list is on the <Link href="/kat">Kat flips page</Link>.
                 </p>
 
                 <div className="alert alert-info my-4" role="note">
-                    <strong>Numbers in this guide are a snapshot.</strong> Prices are rounded and taken at the time of writing (November 2026). Pet prices move
-                    every day, so treat the <Link href="/kat">live Kat flips</Link> and the linked item pages as the source of truth.
+                    <strong>Market numbers are from November 2026.</strong> The rounded prices, profits and volumes illustrate what the tool showed then. Upgrade
+                    durations use the listed base timers. Use the <Link href="/kat">live Kat flips</Link> and recent sales on the linked item pages before buying.
                 </div>
 
                 <h2>Short answer: is Kat upgrading profitable?</h2>
                 <p>
                     Yes, when the resale price at the higher rarity is clearly above the purchase price plus Kat&apos;s cost, the materials and the Auction House
-                    fees, and the pet actually sells. At the time of writing, several Epic to Legendary upgrades showed profits in the millions of coins. Kat
+                    fees, and the pet actually sells. In the November 2026 snapshot, several Epic to Legendary upgrades showed profits in the millions of coins. Kat
                     flipping is not a quick cycle though: your only upgrade slot is blocked for the whole upgrade time, so the best flip is the one with the best
                     profit per hour of waiting that still has enough sales to exit.
                 </p>
@@ -156,7 +156,7 @@ export default function KatFlipsGuidePage() {
                 <ol>
                     <li>Buy a pet at a lower rarity from the Auction House.</li>
                     <li>Give it to Kat and pay her coins and the required materials.</li>
-                    <li>Wait for the upgrade to finish. Kat works in real time, not SkyBlock time.</li>
+                    <li>Wait for the real-time upgrade timer to finish.</li>
                     <li>Collect the pet at the higher rarity and sell it on the Auction House.</li>
                 </ol>
                 <p>
@@ -169,13 +169,24 @@ export default function KatFlipsGuidePage() {
                     by Kat at all.
                 </p>
 
-                <h2>How to calculate Kat flip profit </h2>
+                <p>
+                    In one recorded Hire Kat offer, a level 23 Epic Snail cost 232,750 coins, 128 Enchanted Red Sand, and 64 Burning Eye. The 6.9%
+                    level discount applies to the base 250,000 coin fee. Kat keeps the pet&apos;s total XP and recalculates its level for the new rarity.
+                    Compare the timer in your own offer with the base duration in the{' '}
+                    <a href="https://hypixelskyblock.minecraft.wiki/w/Snail_Pet#Pet_Sitting">Snail upgrade table</a>.
+                </p>
+
+                <h2>How to calculate Kat flip profit</h2>
                 <p>You can do the maths yourself in a minute:</p>
                 <div className="alert alert-info my-4" role="note">
-                    <strong>Profit</strong> = resale price at target rarity - (pet purchase price + Kat coin cost + materials + Auction House fees)
+                    <strong>Profit</strong> = resale price at target rarity - (pet purchase price + Kat coin cost + materials + Auction House fees + any time skips)
                     <br />
                     <strong>Profit per hour</strong> = profit / upgrade time in hours
                 </div>
+                <p>
+                    Suppose the pet costs 4M, Kat charges 50k, materials cost 500k, and Auction House fees total 150k. At a 5M sale, you would net 300k
+                    without a time skip. A 30-minute upgrade would be 600k per Kat hour, and selling may take additional time.
+                </p>
                 <ul>
                     <li>
                         <strong>Purchase price:</strong> the lowest price for the pet at its current rarity. A higher level costs more to buy, but Kat&apos;s fee
@@ -197,8 +208,8 @@ export default function KatFlipsGuidePage() {
                 <p>
                     The <Link href="/kat">Kat flips page</Link> does a shortened version of this for you and lets you sort by profit, time or profit per time. Its
                     profit is the lowest Buy It Now price at the target rarity, minus the pet purchase price, minus Kat&apos;s upgrade cost, minus the material
-                    cost. It does not use the median price and it does not subtract Auction House fees, so take the fees off the shown profit yourself. The lowest
-                    Buy It Now can also be a single listing, so check recent sold prices for the target rarity before you buy.
+                    cost. The median is shown separately. Deduct Auction House fees and time skips yourself. The lowest
+                    Buy It Now can also be a single listing, so check recent sold prices for the target rarity and comparable post-upgrade level before you buy.
                 </p>
 
                 <h2>Fast flips versus long upgrades</h2>
@@ -211,23 +222,28 @@ export default function KatFlipsGuidePage() {
                 <ExampleTable examples={FAST_EXAMPLES} />
                 <p>
                     A huge profit per hour is not meaningful for a 30 minute upgrade: you still need to buy, collect and sell, and the number of sales limits how
-                    often you can repeat it. The Sheep sells much more often than the Endermite, which makes the smaller Sheep margin easier to realise.
+                    often you can repeat it. Sheep traded more often than Endermite in the snapshot. Their base Epic to Legendary upgrades both take
+                    30 minutes. See the <a href="https://hypixelskyblock.minecraft.wiki/w/Sheep_Pet#Pet_Sitting">Sheep</a> and{' '}
+                    <a href="https://hypixelskyblock.minecraft.wiki/w/Endermite_Pet#Pet_Sitting">Endermite</a> upgrade tables.
                 </p>
 
-                <h3>Long upgrades (days)</h3>
+                <h3>Long upgrades (12 hours or more)</h3>
                 <ExampleTable examples={LONG_EXAMPLES} />
                 <p>
                     The profit per hour column divides the shown profit by the upgrade time. Mooshroom Cow has the best rate here because it needs only 12
                     hours, but its profit per upgrade is small. Among the multi-day upgrades, Crow and Glacite Golem both take 5 days, and Crow&apos;s bigger profit
                     gives it the better rate, even though its volume is lower. Check <Link href="/item/PET_CROW">the Crow item page</Link> or any of the linked pet pages for the
-                    current price history before you commit.
+                    current price history before you commit. Check the <a href="https://hypixelskyblock.minecraft.wiki/w/Crow_Pet#Pet_Sitting">Crow upgrade table</a> and{' '}
+                    <a href="https://hypixelskyblock.minecraft.wiki/w/Parrot_Pet#Pet_Sitting">Parrot upgrade table</a> for their base timers.
                 </p>
 
                 <h2>Kat Flower and Kat Bouquet: when do time skips pay off?</h2>
                 <p>
-                    According to the wiki, a Kat Flower skips 1 day of upgrade time and a Kat Bouquet skips 5 days. At the time of writing the{' '}
-                    <Link href="/item/KAT_FLOWER">Kat Flower</Link> cost about 700k coins and the <Link href="/item/KAT_BOUQUET">Kat Bouquet</Link> about 3.0M,
-                    which is roughly 600k to 700k per day skipped.
+                    A Kat Flower skips one day and a Kat Bouquet skips five days. Elizabeth sells them for 500 and 2,500 Bits respectively. In the
+                    November 2026 snapshot the <Link href="/item/KAT_FLOWER">Kat Flower</Link> cost about 700k coins and the{' '}
+                    <Link href="/item/KAT_BOUQUET">Kat Bouquet</Link> about 3.0M, or 600k to 700k per day if you use the full skip. See the{' '}
+                    <a href="https://hypixelskyblock.minecraft.wiki/w/Kat_Flower">Kat Flower</a> and{' '}
+                    <a href="https://hypixelskyblock.minecraft.wiki/w/Kat_Bouquet">Kat Bouquet</a> shop entries.
                 </p>
                 <p>Compare the skip cost with what a day of your slot is worth:</p>
                 <ul>
@@ -240,10 +256,15 @@ export default function KatFlipsGuidePage() {
                         movement.
                     </li>
                     <li>
-                        Skips only pay off if the freed slot gets used. If you cannot start a new profitable upgrade, skipping is just a cost.
+                        A skip can increase earnings if you can use the freed slot for a profitable upgrade. Finishing earlier can also free your coins
+                        sooner, so weigh that benefit against the skip cost.
                     </li>
                 </ul>
-                <p>Also recheck both item prices before buying: they are Auction House items with very low supply.</p>
+                <p>
+                    Check both items&apos; Auction House prices before buying and compare only the time you will actually save. Kat&apos;s Favorite
+                    from the Kiwi Shard can already reduce the timer by up to 10%. See{' '}
+                    <a href="https://hypixelskyblock.minecraft.wiki/w/Kat#Duration">Kat&apos;s duration modifiers</a>.
+                </p>
 
                 <h2>Mayor and minister perks</h2>
                 <p>
@@ -251,14 +272,13 @@ export default function KatFlipsGuidePage() {
                     <a href="https://hypixelskyblock.minecraft.wiki/w/Candidate_Aura" target="_blank" rel="noopener noreferrer">
                         Candidate Aura wiki page
                     </a>
-                    ). No current mayor or minister perk is confirmed to change Kat cost or upgrade time, so check the in-game perk descriptions of the current
-                    mayor.
+                    ). Check the sitting mayor&apos;s and minister&apos;s in-game perks, and use the actual Hire Kat quote for your budget.
                 </p>
 
                 <h2>Best Kat flips at the time of writing (November 2026)</h2>
                 <p>
-                    Epic to Legendary upgrades dominated the live list, which fits the large gap between the two rarities. Mooshroom Cow had the best profit per hour but a small profit per upgrade, Crow led the multi-day upgrades on rate,
-                    Turtle, Giraffe and Parrot had the largest profits for long waits, and Glacite Golem had the most sales among the high-profit pets. Rare to
+                    Epic to Legendary upgrades dominated the November 2026 sample, which fits the large gap between the two rarities. Mooshroom Cow had the best profit per hour but a small profit per upgrade, Crow led the multi-day upgrades on rate,
+                    Turtle, Giraffe and Parrot showed large profits for long waits, and Glacite Golem had the highest volume among the long upgrades shown. Rare to
                     Epic flips such as Blue Whale and Tiger also showed margins in the millions at the time. Open the{' '}
                     <Link href="/kat">live Kat flips</Link> for today&apos;s order, and read{' '}
                     <Link href="/guides/best-item-to-flip-right-now">the best item to flip right now</Link> to compare with other flips.
@@ -283,7 +303,7 @@ export default function KatFlipsGuidePage() {
                 </ul>
                 <div className="alert alert-info my-4" role="note">
                     <strong>Stay within the rules:</strong> Hypixel prohibits macros and automation such as auto buying or auto relisting. Buy and list pets
-                    yourself.
+                    yourself. See <a href="https://support.hypixel.net/hc/en-us/articles/4508088842898-Hypixel-SkyBlock-Rules">Hypixel&apos;s SkyBlock rules</a>.
                 </div>
 
                 <h2>FAQ</h2>

@@ -20,3 +20,13 @@ export function isUsableStoredToken(token?: string | null): boolean {
         return false
     }
 }
+
+/** For comparing browser sessions only. The API verifies credentials. */
+export function userFromToken(token: string) {
+    try {
+        const claims = JSON.parse(atobUnicode(token.split('.')[1]))
+        return String(claims.email ?? claims.sub ?? '').toLowerCase()
+    } catch {
+        return ''
+    }
+}

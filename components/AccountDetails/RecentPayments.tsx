@@ -9,7 +9,7 @@ import { parseServerTime } from '../../utils/PaymentConfirmation'
 import { getPlaySubscriptionLabel } from '../../utils/PlaySubscriptions'
 import { PREMIUM_TYPES } from '../../utils/PremiumTypeUtils'
 import { formatMoney } from '../../utils/PricingUtils'
-import { SupportContacts } from '../Premium/PaymentConfirmation/PaymentFailureDetails'
+import { CopyableReference, SupportContacts } from '../Premium/PaymentConfirmation/PaymentFailureDetails'
 
 async function loadRecentPayments(token: string, signal: AbortSignal) {
     const response = await getApiPremiumPayments({ limit: 10 }, { headers: { GoogleToken: token }, signal })
@@ -59,6 +59,7 @@ function FailureDetails({ attempt }: { attempt: PaymentAttemptStatus }) {
     return (
         <div className="small">
             <div>{message} {hint}</div>
+            {attempt.reference && <div>Reference <CopyableReference reference={attempt.reference} /></div>}
             {attempt.kind === 'SubscriptionRenewal' && attempt.state === 'Failed' && <RenewalHelp provider={attempt.provider} />}
         </div>
     )

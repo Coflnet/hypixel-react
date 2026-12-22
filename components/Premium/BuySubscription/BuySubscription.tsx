@@ -55,6 +55,7 @@ import { trackPremiumFunnelEvent } from '../../../utils/PremiumTracking'
 import checkoutStyles from '../Checkout/Checkout.module.css'
 import { useBackForwardRestore } from '../Checkout/useBackForwardRestore'
 import CountrySelect from '../../CountrySelect/CountrySelect'
+import BillingPostcode, { useBillingPostcode } from '../../BillingPostcode/BillingPostcode'
 import {
     CheckoutButton,
     CheckoutError,
@@ -149,10 +150,11 @@ function BuySubscription(props: Props) {
     const tier = props.selectedTier
     const duration = props.selectedDuration || Duration.MONTHLY
     const buyerCountry = props.countryCode
+    const postcode = useBillingPostcode(buyerCountry)
     const billingWeeks = getBillingWeeks(props.selectedDuration)
     const productSlug = getTierApiProductId(tier, duration)
     const pricing = useSubscriptionPricing(productSlug, buyerCountry, props.initialCreatorCode)
-    const offer = useCheckoutOffer(buyerCountry, productSlug)
+    const offer = useCheckoutOffer(buyerCountry, productSlug, postcode.northernIreland || undefined)
     const discount = useDiscountCode(props.initialDiscountCode, {
         weeks: billingWeeks,
         validateInitial: true,
@@ -277,6 +279,7 @@ function BuySubscription(props: Props) {
         const params = getCheckoutParams({
             provider: choice,
             country: buyerCountry,
+            northernIreland: postcode.northernIreland,
             creatorCode: pricing.appliedCreatorCode,
             discountCode: validatedDiscount?.code,
             promotion: offer.promotion
@@ -513,7 +516,15 @@ function BuySubscription(props: Props) {
     }
 
     return (
-        <CheckoutLayout summary={renderSummary()} actions={renderActions()}>
+        <CheckoutLayout
+            summary={renderSummary()}
+            actions={
+                <>
+                    <BillingPostcode state={postcode} subscription />
+                    {renderActions()}
+                </>
+            }
+        >
             <div className={discountStyles.featuresRow}>
                 <TierFeatures tier={tier} />
                 <TierUpsellPanel

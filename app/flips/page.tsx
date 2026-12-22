@@ -11,6 +11,8 @@ export default function FlippingHubPage() {
                 <Search />
 
                 <h1>Flipping Hub</h1>
+                <FlippingHub />
+
                 <p>
                     Explore every major Hypixel SkyBlock flipping method in one place. This hub groups the core SkyCofl trading tools by market type so you
                     can choose the right workflow for your capital, risk tolerance, and available playtime.
@@ -25,7 +27,7 @@ export default function FlippingHubPage() {
                 <ul>
                     <li>Use <Link href="/bazaar">Bazaar Flips</Link> or <Link href="/npc">NPC Flips</Link> when you want simple, repeatable profit with smaller bankrolls.</li>
                     <li>Use <Link href="/crafts">Craft Flips</Link>, <Link href="/bookFlips">Book Flips</Link>, or <Link href="/forge">Forge Flips</Link> when value comes from turning inputs into a more expensive output.</li>
-                    <li>Use <Link href="/flipper">Item Flipper</Link>, <Link href="/attributeFlips">Attribute Flips</Link>, or <Link href="/kat">Kat Flips</Link> when you understand item quality and are comfortable with longer holds.</li>
+                    <li>Use <Link href="/flipper">Auction Flipper</Link>, <Link href="/attributeFlips">Attribute Flips</Link>, or <Link href="/kat">Kat Flips</Link> when you understand item quality and are comfortable with longer holds.</li>
                     <li>Use <Link href="/topMovers">Top Movers</Link>, <Link href="/lowSupply">Low Supply Items</Link>, and <Link href="/recentFlips">Recent Flips</Link> as research tools that improve timing and market validation.</li>
                 </ul>
 
@@ -33,7 +35,6 @@ export default function FlippingHubPage() {
                     Let us know if you are missing any strategy on our Discord and we will add it. For the best in-game workflow we also recommend using the{' '}
                     <Link href="/mod">SkyCofl mod</Link> so you can move between research and execution faster.
                 </p>
-                <FlippingHub />
 
                 <h2 className="mt-4">The core metrics every flipper should compare</h2>
                 <ul>

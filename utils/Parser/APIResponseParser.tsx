@@ -171,11 +171,12 @@ export function parseSearchResultItem(item: any): SearchResultItem {
     }
 }
 
+// Accepts a player object, a bare player uuid or nothing (unknown player).
 export function parsePlayer(player: any): Player {
-    if (typeof player === 'string') {
+    if (!player || typeof player === 'string') {
         player = {
-            uuid: player,
-            name: player
+            uuid: player || '',
+            name: player || ''
         }
     }
     return {
@@ -197,14 +198,15 @@ export function parseAuctionDetails(auctionDetails: any): AuctionDetails {
         },
         start: parseDate(auctionDetails.start),
         anvilUses: auctionDetails.anvilUses,
-        auctioneer: parsePlayer(auctionDetails.auctioneer),
-        bids: auctionDetails.bids.map(bid => {
+        // live `auctionUpdate` messages carry the raw auction with only `auctioneerId`, not the resolved `auctioneer`
+        auctioneer: parsePlayer(auctionDetails.auctioneer ?? auctionDetails.auctioneerId),
+        bids: (auctionDetails.bids ?? []).map(bid => {
             return parseItemBid(bid)
         }),
         claimed: auctionDetails.claimed,
         coop: auctionDetails.coop,
         count: auctionDetails.count,
-        enchantments: auctionDetails.enchantments.map(enchantment => {
+        enchantments: (auctionDetails.enchantments ?? []).map(enchantment => {
             return parseEnchantment(enchantment)
         }),
         profileId: auctionDetails.profileId,
@@ -424,7 +426,7 @@ export function parseDate(dateString: string) {
     if (typeof dateString === 'object' && typeof (dateString as any).getTime === 'function') {
         dateString = (dateString as Date).toISOString()
     }
-    if (dateString.slice(-1) === 'Z') {
+    if (/(?:Z|[+-]\d{2}:?\d{2})$/i.test(dateString)) {
         return new Date(dateString)
     }
     return new Date(dateString + 'Z')

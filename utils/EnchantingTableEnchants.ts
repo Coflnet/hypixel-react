@@ -44,6 +44,13 @@ const enchantingTableEnchants: Record<string, EnchantingTableEnchant> = {
         appliesTo: ['Swords', 'Fishing Weapons', 'Longswords', 'Gauntlets'],
         discount: { collection: 'Spider Eye', tier: 5 }
     },
+    // Current Looting books list I–V as table levels. Keep LOOTING for historical item pages.
+    LOOTING_NEW: {
+        name: 'Looting',
+        experienceLevels: [15, 30, 45, 100, 200],
+        appliesTo: ['Fishing Rods', 'Swords', 'Pickaxes', 'Drills', 'Axes', 'Longswords', 'Gauntlets', 'Bows'],
+        discount: null
+    },
     LOOTING: {
         name: 'Looting',
         experienceLevels: [15, 30, 45],

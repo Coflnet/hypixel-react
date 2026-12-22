@@ -29,6 +29,8 @@ import type {
   AccountDeletionResult,
   ActiveAuctionQueryResult,
   AdvancedAnalysisResult,
+  AdvisorPreferenceUpdate,
+  AdvisorView,
   AiChatRequest,
   AiChatResponse,
   ArchiveExportSummary,
@@ -55,9 +57,13 @@ import type {
   CompletedBazaarFlip,
   CopperFlip,
   CountryResponse,
+  CraftAcquisitionPlan,
   CraftInstruction,
   CurrentPrice,
+  DeleteApiAdvisorPreferencesKindParams,
+  DeleteApiAdvisorPreferencesParams,
   DeleteApiLowballOfferOfferId401One,
+  DeleteApiModGoalsId401One,
   DeleteApiNotificationsListeners401One,
   DeleteApiNotificationsSubscriptions401One,
   DeleteApiNotificationsTargets401One,
@@ -77,6 +83,8 @@ import type {
   FlipSumary,
   ForgeFlip,
   FuseFlip,
+  GearResaleItem,
+  GearResaleQuote,
   GetApiAuctionRandomParams,
   GetApiAuctionsActiveFilterParams,
   GetApiAuctionsActiveResolveParams,
@@ -124,7 +132,7 @@ import type {
   GetApiLowballOwnParams,
   GetApiMayorParams,
   GetApiMinionsBestParams,
-  GetApiModItemUuidParams,
+  GetApiModGoals401One,
   GetApiNotificationsListeners401One,
   GetApiNotificationsSubscriptions401One,
   GetApiNotificationsTargets401One,
@@ -187,6 +195,8 @@ import type {
   MayorDiffFlip,
   Member,
   MinionRankingResponse,
+  MinionSetupEvaluationResponse,
+  MinionSetupRequest,
   ModExecuteRequest,
   ModExecuteResponse,
   ModGoalCreateRequest,
@@ -208,7 +218,6 @@ import type {
   PostApiDataPlayerNameParams,
   PostApiDataPlayerNamesParams,
   PostApiFlipTrackFoundAuctionIdParams,
-  PostApiFlipTrackPurchaseAuctionIdParams,
   PostApiItemFilters200One,
   PostApiItemFilters200Three,
   PostApiItemFilters200Two,
@@ -217,10 +226,18 @@ import type {
   PostApiItemsNames200Two,
   PostApiModAuth401One,
   PostApiModAuthParams,
+  PostApiModExecute401One,
+  PostApiModGoals401One,
+  PostApiModGoalsIdFocus401One,
+  PostApiModGoalsIdReset401One,
   PostApiNotificationsListeners401One,
   PostApiNotificationsSubscriptions401One,
   PostApiNotificationsTargets401One,
   PostApiNotificationsTargetsTest401One,
+  PostApiOauthAuthorize401One,
+  PostApiOauthAuthorizeBody,
+  PostApiOauthClientBody,
+  PostApiOauthTokenBody,
   PostApiPlayerNames200One,
   PostApiPlayerNames200Three,
   PostApiPlayerNames200Two,
@@ -263,6 +280,7 @@ import type {
   PublicTaskSetups,
   PurchaseArgs,
   PurchaseableProduct,
+  PutApiAdvisorPreferencesKindParams,
   PutApiNotificationsSubscriptions401One,
   PutApiNotificationsTargets401One,
   PutApiPremiumSlotsIdAssignment401One,
@@ -271,6 +289,7 @@ import type {
   PutApiPremiumSubscriptionExternalIdSwitchParams,
   RatCheckingResponse,
   Recipe,
+  RecommendationPreferences,
   ReferralInfo,
   ReferredBy,
   ResidualEntryDto,
@@ -334,6 +353,770 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
+export type getApiAdvisorResponse200TextPlain = {
+  data: AdvisorView
+  status: 200
+}
+
+export type getApiAdvisorResponse200ApplicationJson = {
+  data: AdvisorView
+  status: 200
+}
+
+export type getApiAdvisorResponse200TextJson = {
+  data: AdvisorView
+  status: 200
+}
+
+export type getApiAdvisorResponse401TextPlain = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type getApiAdvisorResponse401ApplicationJson = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type getApiAdvisorResponse401TextJson = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type getApiAdvisorResponse403TextPlain = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type getApiAdvisorResponse403ApplicationJson = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type getApiAdvisorResponse403TextJson = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type getApiAdvisorResponse404TextPlain = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getApiAdvisorResponse404ApplicationJson = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getApiAdvisorResponse404TextJson = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getApiAdvisorResponse409TextPlain = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type getApiAdvisorResponse409ApplicationJson = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type getApiAdvisorResponse409TextJson = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type getApiAdvisorResponse503TextPlain = {
+  data: ErrorResponse
+  status: 503
+}
+
+export type getApiAdvisorResponse503ApplicationJson = {
+  data: ErrorResponse
+  status: 503
+}
+
+export type getApiAdvisorResponse503TextJson = {
+  data: ErrorResponse
+  status: 503
+}
+
+export type getApiAdvisorResponseSuccess = (getApiAdvisorResponse200TextPlain | getApiAdvisorResponse200ApplicationJson | getApiAdvisorResponse200TextJson) & {
+  headers: Headers;
+};
+export type getApiAdvisorResponseError = (getApiAdvisorResponse401TextPlain | getApiAdvisorResponse401ApplicationJson | getApiAdvisorResponse401TextJson | getApiAdvisorResponse403TextPlain | getApiAdvisorResponse403ApplicationJson | getApiAdvisorResponse403TextJson | getApiAdvisorResponse404TextPlain | getApiAdvisorResponse404ApplicationJson | getApiAdvisorResponse404TextJson | getApiAdvisorResponse409TextPlain | getApiAdvisorResponse409ApplicationJson | getApiAdvisorResponse409TextJson | getApiAdvisorResponse503TextPlain | getApiAdvisorResponse503ApplicationJson | getApiAdvisorResponse503TextJson) & {
+  headers: Headers;
+};
+
+export type getApiAdvisorResponse = (getApiAdvisorResponseSuccess | getApiAdvisorResponseError)
+
+export const getGetApiAdvisorUrl = () => {
+
+
+
+
+  return `https://sky.coflnet.com/api/advisor`
+}
+
+/**
+ * @summary A partial plan can have pending providers. Read again for their results.
+ */
+export const getApiAdvisor = async ( options?: RequestInit): Promise<getApiAdvisorResponse> => {
+
+  const res = await fetch(getGetApiAdvisorUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getApiAdvisorResponse['data'] = parseGeneratedResponseBody(body)
+  return { data, status: res.status, headers: res.headers } as getApiAdvisorResponse
+}
+
+
+
+
+
+export const getGetApiAdvisorQueryKey = () => {
+    return [
+    `https://sky.coflnet.com/api/advisor`
+    ] as const;
+    }
+
+
+export const getGetApiAdvisorQueryOptions = <TData = Awaited<ReturnType<typeof getApiAdvisor>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAdvisor>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetApiAdvisorQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiAdvisor>>> = ({ signal }) => getApiAdvisor({ signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiAdvisor>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetApiAdvisorQueryResult = NonNullable<Awaited<ReturnType<typeof getApiAdvisor>>>
+export type GetApiAdvisorQueryError = ErrorResponse
+
+
+export function useGetApiAdvisor<TData = Awaited<ReturnType<typeof getApiAdvisor>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAdvisor>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiAdvisor>>,
+          TError,
+          Awaited<ReturnType<typeof getApiAdvisor>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetApiAdvisor<TData = Awaited<ReturnType<typeof getApiAdvisor>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAdvisor>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiAdvisor>>,
+          TError,
+          Awaited<ReturnType<typeof getApiAdvisor>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetApiAdvisor<TData = Awaited<ReturnType<typeof getApiAdvisor>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAdvisor>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary A partial plan can have pending providers. Read again for their results.
+ */
+
+export function useGetApiAdvisor<TData = Awaited<ReturnType<typeof getApiAdvisor>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAdvisor>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetApiAdvisorQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type putApiAdvisorPreferencesKindResponse200TextPlain = {
+  data: RecommendationPreferences
+  status: 200
+}
+
+export type putApiAdvisorPreferencesKindResponse200ApplicationJson = {
+  data: RecommendationPreferences
+  status: 200
+}
+
+export type putApiAdvisorPreferencesKindResponse200TextJson = {
+  data: RecommendationPreferences
+  status: 200
+}
+
+export type putApiAdvisorPreferencesKindResponse401TextPlain = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type putApiAdvisorPreferencesKindResponse401ApplicationJson = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type putApiAdvisorPreferencesKindResponse401TextJson = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type putApiAdvisorPreferencesKindResponse403TextPlain = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type putApiAdvisorPreferencesKindResponse403ApplicationJson = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type putApiAdvisorPreferencesKindResponse403TextJson = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type putApiAdvisorPreferencesKindResponse404TextPlain = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type putApiAdvisorPreferencesKindResponse404ApplicationJson = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type putApiAdvisorPreferencesKindResponse404TextJson = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type putApiAdvisorPreferencesKindResponse409TextPlain = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type putApiAdvisorPreferencesKindResponse409ApplicationJson = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type putApiAdvisorPreferencesKindResponse409TextJson = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type putApiAdvisorPreferencesKindResponse503TextPlain = {
+  data: ErrorResponse
+  status: 503
+}
+
+export type putApiAdvisorPreferencesKindResponse503ApplicationJson = {
+  data: ErrorResponse
+  status: 503
+}
+
+export type putApiAdvisorPreferencesKindResponse503TextJson = {
+  data: ErrorResponse
+  status: 503
+}
+
+export type putApiAdvisorPreferencesKindResponseSuccess = (putApiAdvisorPreferencesKindResponse200TextPlain | putApiAdvisorPreferencesKindResponse200ApplicationJson | putApiAdvisorPreferencesKindResponse200TextJson) & {
+  headers: Headers;
+};
+export type putApiAdvisorPreferencesKindResponseError = (putApiAdvisorPreferencesKindResponse401TextPlain | putApiAdvisorPreferencesKindResponse401ApplicationJson | putApiAdvisorPreferencesKindResponse401TextJson | putApiAdvisorPreferencesKindResponse403TextPlain | putApiAdvisorPreferencesKindResponse403ApplicationJson | putApiAdvisorPreferencesKindResponse403TextJson | putApiAdvisorPreferencesKindResponse404TextPlain | putApiAdvisorPreferencesKindResponse404ApplicationJson | putApiAdvisorPreferencesKindResponse404TextJson | putApiAdvisorPreferencesKindResponse409TextPlain | putApiAdvisorPreferencesKindResponse409ApplicationJson | putApiAdvisorPreferencesKindResponse409TextJson | putApiAdvisorPreferencesKindResponse503TextPlain | putApiAdvisorPreferencesKindResponse503ApplicationJson | putApiAdvisorPreferencesKindResponse503TextJson) & {
+  headers: Headers;
+};
+
+export type putApiAdvisorPreferencesKindResponse = (putApiAdvisorPreferencesKindResponseSuccess | putApiAdvisorPreferencesKindResponseError)
+
+export const getPutApiAdvisorPreferencesKindUrl = (kind: string,
+    params: PutApiAdvisorPreferencesKindParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `https://sky.coflnet.com/api/advisor/preferences/${kind}?${stringifiedParams}` : `https://sky.coflnet.com/api/advisor/preferences/${kind}`
+}
+
+/**
+ * @summary Update one kind or item for the player shown in the plan.
+ */
+export const putApiAdvisorPreferencesKind = async (kind: string,
+    advisorPreferenceUpdate: AdvisorPreferenceUpdate,
+    params: PutApiAdvisorPreferencesKindParams, options?: RequestInit): Promise<putApiAdvisorPreferencesKindResponse> => {
+
+  const res = await fetch(getPutApiAdvisorPreferencesKindUrl(kind,params),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json-patch+json', ...options?.headers },
+    body: JSON.stringify(advisorPreferenceUpdate)
+  }
+)
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: putApiAdvisorPreferencesKindResponse['data'] = parseGeneratedResponseBody(body)
+  return { data, status: res.status, headers: res.headers } as putApiAdvisorPreferencesKindResponse
+}
+
+
+
+
+
+export const getPutApiAdvisorPreferencesKindMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putApiAdvisorPreferencesKind>>, TError,{kind: string;data: AdvisorPreferenceUpdate;params: PutApiAdvisorPreferencesKindParams}, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof putApiAdvisorPreferencesKind>>, TError,{kind: string;data: AdvisorPreferenceUpdate;params: PutApiAdvisorPreferencesKindParams}, TContext> => {
+
+const mutationKey = ['putApiAdvisorPreferencesKind'];
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putApiAdvisorPreferencesKind>>, {kind: string;data: AdvisorPreferenceUpdate;params: PutApiAdvisorPreferencesKindParams}> = (props) => {
+          const {kind,data,params} = props ?? {};
+
+          return  putApiAdvisorPreferencesKind(kind,data,params,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PutApiAdvisorPreferencesKindMutationResult = NonNullable<Awaited<ReturnType<typeof putApiAdvisorPreferencesKind>>>
+    export type PutApiAdvisorPreferencesKindMutationBody = AdvisorPreferenceUpdate
+    export type PutApiAdvisorPreferencesKindMutationError = ErrorResponse
+
+    /**
+ * @summary Update one kind or item for the player shown in the plan.
+ */
+export const usePutApiAdvisorPreferencesKind = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putApiAdvisorPreferencesKind>>, TError,{kind: string;data: AdvisorPreferenceUpdate;params: PutApiAdvisorPreferencesKindParams}, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof putApiAdvisorPreferencesKind>>,
+        TError,
+        {kind: string;data: AdvisorPreferenceUpdate;params: PutApiAdvisorPreferencesKindParams},
+        TContext
+      > => {
+      return useMutation(getPutApiAdvisorPreferencesKindMutationOptions(options), queryClient);
+    }
+
+export type deleteApiAdvisorPreferencesKindResponse200TextPlain = {
+  data: RecommendationPreferences
+  status: 200
+}
+
+export type deleteApiAdvisorPreferencesKindResponse200ApplicationJson = {
+  data: RecommendationPreferences
+  status: 200
+}
+
+export type deleteApiAdvisorPreferencesKindResponse200TextJson = {
+  data: RecommendationPreferences
+  status: 200
+}
+
+export type deleteApiAdvisorPreferencesKindResponse401TextPlain = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type deleteApiAdvisorPreferencesKindResponse401ApplicationJson = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type deleteApiAdvisorPreferencesKindResponse401TextJson = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type deleteApiAdvisorPreferencesKindResponse403TextPlain = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type deleteApiAdvisorPreferencesKindResponse403ApplicationJson = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type deleteApiAdvisorPreferencesKindResponse403TextJson = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type deleteApiAdvisorPreferencesKindResponse404TextPlain = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type deleteApiAdvisorPreferencesKindResponse404ApplicationJson = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type deleteApiAdvisorPreferencesKindResponse404TextJson = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type deleteApiAdvisorPreferencesKindResponse409TextPlain = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type deleteApiAdvisorPreferencesKindResponse409ApplicationJson = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type deleteApiAdvisorPreferencesKindResponse409TextJson = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type deleteApiAdvisorPreferencesKindResponse503TextPlain = {
+  data: ErrorResponse
+  status: 503
+}
+
+export type deleteApiAdvisorPreferencesKindResponse503ApplicationJson = {
+  data: ErrorResponse
+  status: 503
+}
+
+export type deleteApiAdvisorPreferencesKindResponse503TextJson = {
+  data: ErrorResponse
+  status: 503
+}
+
+export type deleteApiAdvisorPreferencesKindResponseSuccess = (deleteApiAdvisorPreferencesKindResponse200TextPlain | deleteApiAdvisorPreferencesKindResponse200ApplicationJson | deleteApiAdvisorPreferencesKindResponse200TextJson) & {
+  headers: Headers;
+};
+export type deleteApiAdvisorPreferencesKindResponseError = (deleteApiAdvisorPreferencesKindResponse401TextPlain | deleteApiAdvisorPreferencesKindResponse401ApplicationJson | deleteApiAdvisorPreferencesKindResponse401TextJson | deleteApiAdvisorPreferencesKindResponse403TextPlain | deleteApiAdvisorPreferencesKindResponse403ApplicationJson | deleteApiAdvisorPreferencesKindResponse403TextJson | deleteApiAdvisorPreferencesKindResponse404TextPlain | deleteApiAdvisorPreferencesKindResponse404ApplicationJson | deleteApiAdvisorPreferencesKindResponse404TextJson | deleteApiAdvisorPreferencesKindResponse409TextPlain | deleteApiAdvisorPreferencesKindResponse409ApplicationJson | deleteApiAdvisorPreferencesKindResponse409TextJson | deleteApiAdvisorPreferencesKindResponse503TextPlain | deleteApiAdvisorPreferencesKindResponse503ApplicationJson | deleteApiAdvisorPreferencesKindResponse503TextJson) & {
+  headers: Headers;
+};
+
+export type deleteApiAdvisorPreferencesKindResponse = (deleteApiAdvisorPreferencesKindResponseSuccess | deleteApiAdvisorPreferencesKindResponseError)
+
+export const getDeleteApiAdvisorPreferencesKindUrl = (kind: string,
+    params: DeleteApiAdvisorPreferencesKindParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `https://sky.coflnet.com/api/advisor/preferences/${kind}?${stringifiedParams}` : `https://sky.coflnet.com/api/advisor/preferences/${kind}`
+}
+
+/**
+ * @summary Restore defaults for one item or a kind and all its items.
+ */
+export const deleteApiAdvisorPreferencesKind = async (kind: string,
+    params: DeleteApiAdvisorPreferencesKindParams, options?: RequestInit): Promise<deleteApiAdvisorPreferencesKindResponse> => {
+
+  const res = await fetch(getDeleteApiAdvisorPreferencesKindUrl(kind,params),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+)
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: deleteApiAdvisorPreferencesKindResponse['data'] = parseGeneratedResponseBody(body)
+  return { data, status: res.status, headers: res.headers } as deleteApiAdvisorPreferencesKindResponse
+}
+
+
+
+
+
+export const getDeleteApiAdvisorPreferencesKindMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteApiAdvisorPreferencesKind>>, TError,{kind: string;params: DeleteApiAdvisorPreferencesKindParams}, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteApiAdvisorPreferencesKind>>, TError,{kind: string;params: DeleteApiAdvisorPreferencesKindParams}, TContext> => {
+
+const mutationKey = ['deleteApiAdvisorPreferencesKind'];
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteApiAdvisorPreferencesKind>>, {kind: string;params: DeleteApiAdvisorPreferencesKindParams}> = (props) => {
+          const {kind,params} = props ?? {};
+
+          return  deleteApiAdvisorPreferencesKind(kind,params,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteApiAdvisorPreferencesKindMutationResult = NonNullable<Awaited<ReturnType<typeof deleteApiAdvisorPreferencesKind>>>
+
+    export type DeleteApiAdvisorPreferencesKindMutationError = ErrorResponse
+
+    /**
+ * @summary Restore defaults for one item or a kind and all its items.
+ */
+export const useDeleteApiAdvisorPreferencesKind = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteApiAdvisorPreferencesKind>>, TError,{kind: string;params: DeleteApiAdvisorPreferencesKindParams}, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteApiAdvisorPreferencesKind>>,
+        TError,
+        {kind: string;params: DeleteApiAdvisorPreferencesKindParams},
+        TContext
+      > => {
+      return useMutation(getDeleteApiAdvisorPreferencesKindMutationOptions(options), queryClient);
+    }
+
+export type deleteApiAdvisorPreferencesResponse200TextPlain = {
+  data: RecommendationPreferences
+  status: 200
+}
+
+export type deleteApiAdvisorPreferencesResponse200ApplicationJson = {
+  data: RecommendationPreferences
+  status: 200
+}
+
+export type deleteApiAdvisorPreferencesResponse200TextJson = {
+  data: RecommendationPreferences
+  status: 200
+}
+
+export type deleteApiAdvisorPreferencesResponse401TextPlain = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type deleteApiAdvisorPreferencesResponse401ApplicationJson = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type deleteApiAdvisorPreferencesResponse401TextJson = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type deleteApiAdvisorPreferencesResponse403TextPlain = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type deleteApiAdvisorPreferencesResponse403ApplicationJson = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type deleteApiAdvisorPreferencesResponse403TextJson = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type deleteApiAdvisorPreferencesResponse404TextPlain = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type deleteApiAdvisorPreferencesResponse404ApplicationJson = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type deleteApiAdvisorPreferencesResponse404TextJson = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type deleteApiAdvisorPreferencesResponse409TextPlain = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type deleteApiAdvisorPreferencesResponse409ApplicationJson = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type deleteApiAdvisorPreferencesResponse409TextJson = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type deleteApiAdvisorPreferencesResponse503TextPlain = {
+  data: ErrorResponse
+  status: 503
+}
+
+export type deleteApiAdvisorPreferencesResponse503ApplicationJson = {
+  data: ErrorResponse
+  status: 503
+}
+
+export type deleteApiAdvisorPreferencesResponse503TextJson = {
+  data: ErrorResponse
+  status: 503
+}
+
+export type deleteApiAdvisorPreferencesResponseSuccess = (deleteApiAdvisorPreferencesResponse200TextPlain | deleteApiAdvisorPreferencesResponse200ApplicationJson | deleteApiAdvisorPreferencesResponse200TextJson) & {
+  headers: Headers;
+};
+export type deleteApiAdvisorPreferencesResponseError = (deleteApiAdvisorPreferencesResponse401TextPlain | deleteApiAdvisorPreferencesResponse401ApplicationJson | deleteApiAdvisorPreferencesResponse401TextJson | deleteApiAdvisorPreferencesResponse403TextPlain | deleteApiAdvisorPreferencesResponse403ApplicationJson | deleteApiAdvisorPreferencesResponse403TextJson | deleteApiAdvisorPreferencesResponse404TextPlain | deleteApiAdvisorPreferencesResponse404ApplicationJson | deleteApiAdvisorPreferencesResponse404TextJson | deleteApiAdvisorPreferencesResponse409TextPlain | deleteApiAdvisorPreferencesResponse409ApplicationJson | deleteApiAdvisorPreferencesResponse409TextJson | deleteApiAdvisorPreferencesResponse503TextPlain | deleteApiAdvisorPreferencesResponse503ApplicationJson | deleteApiAdvisorPreferencesResponse503TextJson) & {
+  headers: Headers;
+};
+
+export type deleteApiAdvisorPreferencesResponse = (deleteApiAdvisorPreferencesResponseSuccess | deleteApiAdvisorPreferencesResponseError)
+
+export const getDeleteApiAdvisorPreferencesUrl = (params: DeleteApiAdvisorPreferencesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `https://sky.coflnet.com/api/advisor/preferences?${stringifiedParams}` : `https://sky.coflnet.com/api/advisor/preferences`
+}
+
+/**
+ * @summary Restore all advisor defaults.
+ */
+export const deleteApiAdvisorPreferences = async (params: DeleteApiAdvisorPreferencesParams, options?: RequestInit): Promise<deleteApiAdvisorPreferencesResponse> => {
+
+  const res = await fetch(getDeleteApiAdvisorPreferencesUrl(params),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+)
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: deleteApiAdvisorPreferencesResponse['data'] = parseGeneratedResponseBody(body)
+  return { data, status: res.status, headers: res.headers } as deleteApiAdvisorPreferencesResponse
+}
+
+
+
+
+
+export const getDeleteApiAdvisorPreferencesMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteApiAdvisorPreferences>>, TError,{params: DeleteApiAdvisorPreferencesParams}, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteApiAdvisorPreferences>>, TError,{params: DeleteApiAdvisorPreferencesParams}, TContext> => {
+
+const mutationKey = ['deleteApiAdvisorPreferences'];
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteApiAdvisorPreferences>>, {params: DeleteApiAdvisorPreferencesParams}> = (props) => {
+          const {params} = props ?? {};
+
+          return  deleteApiAdvisorPreferences(params,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteApiAdvisorPreferencesMutationResult = NonNullable<Awaited<ReturnType<typeof deleteApiAdvisorPreferences>>>
+
+    export type DeleteApiAdvisorPreferencesMutationError = ErrorResponse
+
+    /**
+ * @summary Restore all advisor defaults.
+ */
+export const useDeleteApiAdvisorPreferences = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteApiAdvisorPreferences>>, TError,{params: DeleteApiAdvisorPreferencesParams}, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteApiAdvisorPreferences>>,
+        TError,
+        {params: DeleteApiAdvisorPreferencesParams},
+        TContext
+      > => {
+      return useMutation(getDeleteApiAdvisorPreferencesMutationOptions(options), queryClient);
+    }
+
 export type getApiAuctionAuctionUuidResponse200TextPlain = {
   data: ColorSaveAuction
   status: 200
@@ -349,12 +1132,44 @@ export type getApiAuctionAuctionUuidResponse200TextJson = {
   status: 200
 }
 
+export type getApiAuctionAuctionUuidResponse400TextPlain = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getApiAuctionAuctionUuidResponse400ApplicationJson = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getApiAuctionAuctionUuidResponse400TextJson = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getApiAuctionAuctionUuidResponse404TextPlain = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getApiAuctionAuctionUuidResponse404ApplicationJson = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getApiAuctionAuctionUuidResponse404TextJson = {
+  data: ErrorResponse
+  status: 404
+}
+
 export type getApiAuctionAuctionUuidResponseSuccess = (getApiAuctionAuctionUuidResponse200TextPlain | getApiAuctionAuctionUuidResponse200ApplicationJson | getApiAuctionAuctionUuidResponse200TextJson) & {
   headers: Headers;
 };
-;
+export type getApiAuctionAuctionUuidResponseError = (getApiAuctionAuctionUuidResponse400TextPlain | getApiAuctionAuctionUuidResponse400ApplicationJson | getApiAuctionAuctionUuidResponse400TextJson | getApiAuctionAuctionUuidResponse404TextPlain | getApiAuctionAuctionUuidResponse404ApplicationJson | getApiAuctionAuctionUuidResponse404TextJson) & {
+  headers: Headers;
+};
 
-export type getApiAuctionAuctionUuidResponse = (getApiAuctionAuctionUuidResponseSuccess)
+export type getApiAuctionAuctionUuidResponse = (getApiAuctionAuctionUuidResponseSuccess | getApiAuctionAuctionUuidResponseError)
 
 export const getGetApiAuctionAuctionUuidUrl = (auctionUuid: string,) => {
 
@@ -396,7 +1211,7 @@ export const getGetApiAuctionAuctionUuidQueryKey = (auctionUuid: string,) => {
     }
 
 
-export const getGetApiAuctionAuctionUuidQueryOptions = <TData = Awaited<ReturnType<typeof getApiAuctionAuctionUuid>>, TError = unknown>(auctionUuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAuctionAuctionUuid>>, TError, TData>>, fetch?: RequestInit}
+export const getGetApiAuctionAuctionUuidQueryOptions = <TData = Awaited<ReturnType<typeof getApiAuctionAuctionUuid>>, TError = ErrorResponse>(auctionUuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAuctionAuctionUuid>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions} = options ?? {};
@@ -415,10 +1230,10 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 }
 
 export type GetApiAuctionAuctionUuidQueryResult = NonNullable<Awaited<ReturnType<typeof getApiAuctionAuctionUuid>>>
-export type GetApiAuctionAuctionUuidQueryError = unknown
+export type GetApiAuctionAuctionUuidQueryError = ErrorResponse
 
 
-export function useGetApiAuctionAuctionUuid<TData = Awaited<ReturnType<typeof getApiAuctionAuctionUuid>>, TError = unknown>(
+export function useGetApiAuctionAuctionUuid<TData = Awaited<ReturnType<typeof getApiAuctionAuctionUuid>>, TError = ErrorResponse>(
  auctionUuid: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAuctionAuctionUuid>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getApiAuctionAuctionUuid>>,
@@ -428,7 +1243,7 @@ export function useGetApiAuctionAuctionUuid<TData = Awaited<ReturnType<typeof ge
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiAuctionAuctionUuid<TData = Awaited<ReturnType<typeof getApiAuctionAuctionUuid>>, TError = unknown>(
+export function useGetApiAuctionAuctionUuid<TData = Awaited<ReturnType<typeof getApiAuctionAuctionUuid>>, TError = ErrorResponse>(
  auctionUuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAuctionAuctionUuid>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getApiAuctionAuctionUuid>>,
@@ -438,7 +1253,7 @@ export function useGetApiAuctionAuctionUuid<TData = Awaited<ReturnType<typeof ge
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiAuctionAuctionUuid<TData = Awaited<ReturnType<typeof getApiAuctionAuctionUuid>>, TError = unknown>(
+export function useGetApiAuctionAuctionUuid<TData = Awaited<ReturnType<typeof getApiAuctionAuctionUuid>>, TError = ErrorResponse>(
  auctionUuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAuctionAuctionUuid>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
@@ -446,7 +1261,7 @@ export function useGetApiAuctionAuctionUuid<TData = Awaited<ReturnType<typeof ge
  * @summary Retrieve details of a specific auction
  */
 
-export function useGetApiAuctionAuctionUuid<TData = Awaited<ReturnType<typeof getApiAuctionAuctionUuid>>, TError = unknown>(
+export function useGetApiAuctionAuctionUuid<TData = Awaited<ReturnType<typeof getApiAuctionAuctionUuid>>, TError = ErrorResponse>(
  auctionUuid: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAuctionAuctionUuid>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
@@ -1742,7 +2557,9 @@ export const getGetApiAuctionsTagItemTagArchiveOverviewUrl = (itemTag: string,
 }
 
 /**
- * @summary Longer time overview of auctions
+ * @summary Longer time overview of auctions.
+Premium plus can search any date, premium only if EndAfter is within the last 30 days (older: premplus_required).
+Every other user gets premplus_required. Pages above 10 need premium plus (max_page_exceeded).
  */
 export const getApiAuctionsTagItemTagArchiveOverview = async (itemTag: string,
     params?: GetApiAuctionsTagItemTagArchiveOverviewParams, options?: RequestInit): Promise<getApiAuctionsTagItemTagArchiveOverviewResponse> => {
@@ -1826,7 +2643,9 @@ export function useGetApiAuctionsTagItemTagArchiveOverview<TData = Awaited<Retur
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Longer time overview of auctions
+ * @summary Longer time overview of auctions.
+Premium plus can search any date, premium only if EndAfter is within the last 30 days (older: premplus_required).
+Every other user gets premplus_required. Pages above 10 need premium plus (max_page_exceeded).
  */
 
 export function useGetApiAuctionsTagItemTagArchiveOverview<TData = Awaited<ReturnType<typeof getApiAuctionsTagItemTagArchiveOverview>>, TError = unknown>(
@@ -1881,6 +2700,8 @@ export const getPostApiAuctionsTagItemTagArchiveExportUrl = (itemTag: string,) =
 /**
  * @summary Request an export of auction data to discord webhook
 Export can contain contact details and inventory checks, access will be revoked if missuse is reported.
+Premium plus can export any date, premium only if EndAfter is within the last 30 days (older: premplus_required).
+Every other user gets premplus_required.
  */
 export const postApiAuctionsTagItemTagArchiveExport = async (itemTag: string,
     exportRequestCreate?: ExportRequestCreate, options?: RequestInit): Promise<postApiAuctionsTagItemTagArchiveExportResponse> => {
@@ -1939,6 +2760,8 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
     /**
  * @summary Request an export of auction data to discord webhook
 Export can contain contact details and inventory checks, access will be revoked if missuse is reported.
+Premium plus can export any date, premium only if EndAfter is within the last 30 days (older: premplus_required).
+Every other user gets premplus_required.
  */
 export const usePostApiAuctionsTagItemTagArchiveExport = <TError = unknown,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiAuctionsTagItemTagArchiveExport>>, TError,{itemTag: string;data?: ExportRequestCreate}, TContext>, fetch?: RequestInit}
@@ -1949,6 +2772,228 @@ export const usePostApiAuctionsTagItemTagArchiveExport = <TError = unknown,
         TContext
       > => {
       return useMutation(getPostApiAuctionsTagItemTagArchiveExportMutationOptions(options), queryClient);
+    }
+
+export type getApiAuctionsArchiveExportsResponse200TextPlain = {
+  data: ArchiveExportSummary[]
+  status: 200
+}
+
+export type getApiAuctionsArchiveExportsResponse200ApplicationJson = {
+  data: ArchiveExportSummary[]
+  status: 200
+}
+
+export type getApiAuctionsArchiveExportsResponse200TextJson = {
+  data: ArchiveExportSummary[]
+  status: 200
+}
+
+export type getApiAuctionsArchiveExportsResponseSuccess = (getApiAuctionsArchiveExportsResponse200TextPlain | getApiAuctionsArchiveExportsResponse200ApplicationJson | getApiAuctionsArchiveExportsResponse200TextJson) & {
+  headers: Headers;
+};
+;
+
+export type getApiAuctionsArchiveExportsResponse = (getApiAuctionsArchiveExportsResponseSuccess)
+
+export const getGetApiAuctionsArchiveExportsUrl = () => {
+
+
+
+
+  return `https://sky.coflnet.com/api/auctions/archive/exports`
+}
+
+/**
+ * @summary The archive exports of the signed-in user, newest first: waiting and running ones, and finished ones for 7 days, with a download
+link while the file is available. Needs a login, no premium (an export stays downloadable after premium ran out).
+ */
+export const getApiAuctionsArchiveExports = async ( options?: RequestInit): Promise<getApiAuctionsArchiveExportsResponse> => {
+
+  const res = await fetch(getGetApiAuctionsArchiveExportsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getApiAuctionsArchiveExportsResponse['data'] = parseGeneratedResponseBody(body)
+  return { data, status: res.status, headers: res.headers } as getApiAuctionsArchiveExportsResponse
+}
+
+
+
+
+
+export const getGetApiAuctionsArchiveExportsQueryKey = () => {
+    return [
+    `https://sky.coflnet.com/api/auctions/archive/exports`
+    ] as const;
+    }
+
+
+export const getGetApiAuctionsArchiveExportsQueryOptions = <TData = Awaited<ReturnType<typeof getApiAuctionsArchiveExports>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAuctionsArchiveExports>>, TError, TData>>, fetch?: RequestInit}
+) => {
+
+const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetApiAuctionsArchiveExportsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiAuctionsArchiveExports>>> = ({ signal }) => getApiAuctionsArchiveExports({ signal, ...fetchOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiAuctionsArchiveExports>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetApiAuctionsArchiveExportsQueryResult = NonNullable<Awaited<ReturnType<typeof getApiAuctionsArchiveExports>>>
+export type GetApiAuctionsArchiveExportsQueryError = unknown
+
+
+export function useGetApiAuctionsArchiveExports<TData = Awaited<ReturnType<typeof getApiAuctionsArchiveExports>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAuctionsArchiveExports>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiAuctionsArchiveExports>>,
+          TError,
+          Awaited<ReturnType<typeof getApiAuctionsArchiveExports>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetApiAuctionsArchiveExports<TData = Awaited<ReturnType<typeof getApiAuctionsArchiveExports>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAuctionsArchiveExports>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getApiAuctionsArchiveExports>>,
+          TError,
+          Awaited<ReturnType<typeof getApiAuctionsArchiveExports>>
+        > , 'initialData'
+      >, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetApiAuctionsArchiveExports<TData = Awaited<ReturnType<typeof getApiAuctionsArchiveExports>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAuctionsArchiveExports>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary The archive exports of the signed-in user, newest first: waiting and running ones, and finished ones for 7 days, with a download
+link while the file is available. Needs a login, no premium (an export stays downloadable after premium ran out).
+ */
+
+export function useGetApiAuctionsArchiveExports<TData = Awaited<ReturnType<typeof getApiAuctionsArchiveExports>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAuctionsArchiveExports>>, TError, TData>>, fetch?: RequestInit}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetApiAuctionsArchiveExportsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type postApiAuctionsArchiveExportsJobIdAbortResponse200 = {
+  data: void
+  status: 200
+}
+
+export type postApiAuctionsArchiveExportsJobIdAbortResponseSuccess = (postApiAuctionsArchiveExportsJobIdAbortResponse200) & {
+  headers: Headers;
+};
+;
+
+export type postApiAuctionsArchiveExportsJobIdAbortResponse = (postApiAuctionsArchiveExportsJobIdAbortResponseSuccess)
+
+export const getPostApiAuctionsArchiveExportsJobIdAbortUrl = (jobId: string,) => {
+
+
+
+
+  return `https://sky.coflnet.com/api/auctions/archive/exports/${jobId}/abort`
+}
+
+/**
+ * @summary Stops a waiting or running archive export of the signed-in user.
+ */
+export const postApiAuctionsArchiveExportsJobIdAbort = async (jobId: string, options?: RequestInit): Promise<postApiAuctionsArchiveExportsJobIdAbortResponse> => {
+
+  const res = await fetch(getPostApiAuctionsArchiveExportsJobIdAbortUrl(jobId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: postApiAuctionsArchiveExportsJobIdAbortResponse['data'] = parseGeneratedResponseBody(body)
+  return { data, status: res.status, headers: res.headers } as postApiAuctionsArchiveExportsJobIdAbortResponse
+}
+
+
+
+
+
+export const getPostApiAuctionsArchiveExportsJobIdAbortMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiAuctionsArchiveExportsJobIdAbort>>, TError,{jobId: string}, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof postApiAuctionsArchiveExportsJobIdAbort>>, TError,{jobId: string}, TContext> => {
+
+const mutationKey = ['postApiAuctionsArchiveExportsJobIdAbort'];
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postApiAuctionsArchiveExportsJobIdAbort>>, {jobId: string}> = (props) => {
+          const {jobId} = props ?? {};
+
+          return  postApiAuctionsArchiveExportsJobIdAbort(jobId,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostApiAuctionsArchiveExportsJobIdAbortMutationResult = NonNullable<Awaited<ReturnType<typeof postApiAuctionsArchiveExportsJobIdAbort>>>
+
+    export type PostApiAuctionsArchiveExportsJobIdAbortMutationError = unknown
+
+    /**
+ * @summary Stops a waiting or running archive export of the signed-in user.
+ */
+export const usePostApiAuctionsArchiveExportsJobIdAbort = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiAuctionsArchiveExportsJobIdAbort>>, TError,{jobId: string}, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postApiAuctionsArchiveExportsJobIdAbort>>,
+        TError,
+        {jobId: string},
+        TContext
+      > => {
+      return useMutation(getPostApiAuctionsArchiveExportsJobIdAbortMutationOptions(options), queryClient);
     }
 
 export type getApiAuctionsTagItemTagActiveOverviewResponse200TextPlain = {
@@ -2447,12 +3492,44 @@ export type getApiAuctionsSupplyLowResponse200TextJson = {
   status: 200
 }
 
+export type getApiAuctionsSupplyLowResponse401TextPlain = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type getApiAuctionsSupplyLowResponse401ApplicationJson = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type getApiAuctionsSupplyLowResponse401TextJson = {
+  data: ErrorResponse
+  status: 401
+}
+
+export type getApiAuctionsSupplyLowResponse403TextPlain = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type getApiAuctionsSupplyLowResponse403ApplicationJson = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type getApiAuctionsSupplyLowResponse403TextJson = {
+  data: ErrorResponse
+  status: 403
+}
+
 export type getApiAuctionsSupplyLowResponseSuccess = (getApiAuctionsSupplyLowResponse200TextPlain | getApiAuctionsSupplyLowResponse200ApplicationJson | getApiAuctionsSupplyLowResponse200TextJson) & {
   headers: Headers;
 };
-;
+export type getApiAuctionsSupplyLowResponseError = (getApiAuctionsSupplyLowResponse401TextPlain | getApiAuctionsSupplyLowResponse401ApplicationJson | getApiAuctionsSupplyLowResponse401TextJson | getApiAuctionsSupplyLowResponse403TextPlain | getApiAuctionsSupplyLowResponse403ApplicationJson | getApiAuctionsSupplyLowResponse403TextJson) & {
+  headers: Headers;
+};
 
-export type getApiAuctionsSupplyLowResponse = (getApiAuctionsSupplyLowResponseSuccess)
+export type getApiAuctionsSupplyLowResponse = (getApiAuctionsSupplyLowResponseSuccess | getApiAuctionsSupplyLowResponseError)
 
 export const getGetApiAuctionsSupplyLowUrl = () => {
 
@@ -2463,7 +3540,7 @@ export const getGetApiAuctionsSupplyLowUrl = () => {
 }
 
 /**
- * @summary Get items that are in low supply
+ * @summary Get items that are in low supply. Requires an account token with Premium or Premium+.
  */
 export const getApiAuctionsSupplyLow = async ( options?: RequestInit): Promise<getApiAuctionsSupplyLowResponse> => {
 
@@ -2494,7 +3571,7 @@ export const getGetApiAuctionsSupplyLowQueryKey = () => {
     }
 
 
-export const getGetApiAuctionsSupplyLowQueryOptions = <TData = Awaited<ReturnType<typeof getApiAuctionsSupplyLow>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAuctionsSupplyLow>>, TError, TData>>, fetch?: RequestInit}
+export const getGetApiAuctionsSupplyLowQueryOptions = <TData = Awaited<ReturnType<typeof getApiAuctionsSupplyLow>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAuctionsSupplyLow>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions} = options ?? {};
@@ -2513,10 +3590,10 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 }
 
 export type GetApiAuctionsSupplyLowQueryResult = NonNullable<Awaited<ReturnType<typeof getApiAuctionsSupplyLow>>>
-export type GetApiAuctionsSupplyLowQueryError = unknown
+export type GetApiAuctionsSupplyLowQueryError = ErrorResponse
 
 
-export function useGetApiAuctionsSupplyLow<TData = Awaited<ReturnType<typeof getApiAuctionsSupplyLow>>, TError = unknown>(
+export function useGetApiAuctionsSupplyLow<TData = Awaited<ReturnType<typeof getApiAuctionsSupplyLow>>, TError = ErrorResponse>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAuctionsSupplyLow>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getApiAuctionsSupplyLow>>,
@@ -2526,7 +3603,7 @@ export function useGetApiAuctionsSupplyLow<TData = Awaited<ReturnType<typeof get
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiAuctionsSupplyLow<TData = Awaited<ReturnType<typeof getApiAuctionsSupplyLow>>, TError = unknown>(
+export function useGetApiAuctionsSupplyLow<TData = Awaited<ReturnType<typeof getApiAuctionsSupplyLow>>, TError = ErrorResponse>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAuctionsSupplyLow>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getApiAuctionsSupplyLow>>,
@@ -2536,15 +3613,15 @@ export function useGetApiAuctionsSupplyLow<TData = Awaited<ReturnType<typeof get
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiAuctionsSupplyLow<TData = Awaited<ReturnType<typeof getApiAuctionsSupplyLow>>, TError = unknown>(
+export function useGetApiAuctionsSupplyLow<TData = Awaited<ReturnType<typeof getApiAuctionsSupplyLow>>, TError = ErrorResponse>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAuctionsSupplyLow>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Get items that are in low supply
+ * @summary Get items that are in low supply. Requires an account token with Premium or Premium+.
  */
 
-export function useGetApiAuctionsSupplyLow<TData = Awaited<ReturnType<typeof getApiAuctionsSupplyLow>>, TError = unknown>(
+export function useGetApiAuctionsSupplyLow<TData = Awaited<ReturnType<typeof getApiAuctionsSupplyLow>>, TError = ErrorResponse>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiAuctionsSupplyLow>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
@@ -3136,6 +4213,7 @@ export const getGetApiBazaarItemTagSnapshotUrl = (itemTag: string,
 }
 
 /**
+ * Past snapshots are cached for 6 minutes, the current one (no timestamp or one within 30 seconds of now) for a second.
  * @summary Gets a snapshot of a specific item at a specific time
  */
 export const getApiBazaarItemTagSnapshot = async (itemTag: string,
@@ -3685,17 +4763,44 @@ export function useGetApiCraftRecipeItemTag<TData = Awaited<ReturnType<typeof ge
 
 
 
-export type getApiCraftAcquisitionItemTagResponse200 = {
-  data: void
+export type getApiCraftAcquisitionItemTagResponse200TextPlain = {
+  data: CraftAcquisitionPlan
   status: 200
 }
 
-export type getApiCraftAcquisitionItemTagResponseSuccess = (getApiCraftAcquisitionItemTagResponse200) & {
+export type getApiCraftAcquisitionItemTagResponse200ApplicationJson = {
+  data: CraftAcquisitionPlan
+  status: 200
+}
+
+export type getApiCraftAcquisitionItemTagResponse200TextJson = {
+  data: CraftAcquisitionPlan
+  status: 200
+}
+
+export type getApiCraftAcquisitionItemTagResponse404TextPlain = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getApiCraftAcquisitionItemTagResponse404ApplicationJson = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getApiCraftAcquisitionItemTagResponse404TextJson = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getApiCraftAcquisitionItemTagResponseSuccess = (getApiCraftAcquisitionItemTagResponse200TextPlain | getApiCraftAcquisitionItemTagResponse200ApplicationJson | getApiCraftAcquisitionItemTagResponse200TextJson) & {
   headers: Headers;
 };
-;
+export type getApiCraftAcquisitionItemTagResponseError = (getApiCraftAcquisitionItemTagResponse404TextPlain | getApiCraftAcquisitionItemTagResponse404ApplicationJson | getApiCraftAcquisitionItemTagResponse404TextJson) & {
+  headers: Headers;
+};
 
-export type getApiCraftAcquisitionItemTagResponse = (getApiCraftAcquisitionItemTagResponseSuccess)
+export type getApiCraftAcquisitionItemTagResponse = (getApiCraftAcquisitionItemTagResponseSuccess | getApiCraftAcquisitionItemTagResponseError)
 
 export const getGetApiCraftAcquisitionItemTagUrl = (itemTag: string,
     params?: GetApiCraftAcquisitionItemTagParams,) => {
@@ -3728,7 +4833,7 @@ export const getApiCraftAcquisitionItemTag = async (itemTag: string,
   }
 )
 
-
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
   const body = [204, 205, 304].includes(res.status) ? null : await res.text();
 
   const data: getApiCraftAcquisitionItemTagResponse['data'] = parseGeneratedResponseBody(body)
@@ -3747,7 +4852,7 @@ export const getGetApiCraftAcquisitionItemTagQueryKey = (itemTag: string,
     }
 
 
-export const getGetApiCraftAcquisitionItemTagQueryOptions = <TData = Awaited<ReturnType<typeof getApiCraftAcquisitionItemTag>>, TError = unknown>(itemTag: string,
+export const getGetApiCraftAcquisitionItemTagQueryOptions = <TData = Awaited<ReturnType<typeof getApiCraftAcquisitionItemTag>>, TError = ErrorResponse>(itemTag: string,
     params?: GetApiCraftAcquisitionItemTagParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiCraftAcquisitionItemTag>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
@@ -3767,10 +4872,10 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 }
 
 export type GetApiCraftAcquisitionItemTagQueryResult = NonNullable<Awaited<ReturnType<typeof getApiCraftAcquisitionItemTag>>>
-export type GetApiCraftAcquisitionItemTagQueryError = unknown
+export type GetApiCraftAcquisitionItemTagQueryError = ErrorResponse
 
 
-export function useGetApiCraftAcquisitionItemTag<TData = Awaited<ReturnType<typeof getApiCraftAcquisitionItemTag>>, TError = unknown>(
+export function useGetApiCraftAcquisitionItemTag<TData = Awaited<ReturnType<typeof getApiCraftAcquisitionItemTag>>, TError = ErrorResponse>(
  itemTag: string,
     params: undefined |  GetApiCraftAcquisitionItemTagParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiCraftAcquisitionItemTag>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -3781,7 +4886,7 @@ export function useGetApiCraftAcquisitionItemTag<TData = Awaited<ReturnType<type
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiCraftAcquisitionItemTag<TData = Awaited<ReturnType<typeof getApiCraftAcquisitionItemTag>>, TError = unknown>(
+export function useGetApiCraftAcquisitionItemTag<TData = Awaited<ReturnType<typeof getApiCraftAcquisitionItemTag>>, TError = ErrorResponse>(
  itemTag: string,
     params?: GetApiCraftAcquisitionItemTagParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiCraftAcquisitionItemTag>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -3792,7 +4897,7 @@ export function useGetApiCraftAcquisitionItemTag<TData = Awaited<ReturnType<type
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiCraftAcquisitionItemTag<TData = Awaited<ReturnType<typeof getApiCraftAcquisitionItemTag>>, TError = unknown>(
+export function useGetApiCraftAcquisitionItemTag<TData = Awaited<ReturnType<typeof getApiCraftAcquisitionItemTag>>, TError = ErrorResponse>(
  itemTag: string,
     params?: GetApiCraftAcquisitionItemTagParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiCraftAcquisitionItemTag>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
@@ -3801,7 +4906,7 @@ export function useGetApiCraftAcquisitionItemTag<TData = Awaited<ReturnType<type
  * @summary Returns the live quantity-specific acquisition plan for an item.
  */
 
-export function useGetApiCraftAcquisitionItemTag<TData = Awaited<ReturnType<typeof getApiCraftAcquisitionItemTag>>, TError = unknown>(
+export function useGetApiCraftAcquisitionItemTag<TData = Awaited<ReturnType<typeof getApiCraftAcquisitionItemTag>>, TError = ErrorResponse>(
  itemTag: string,
     params?: GetApiCraftAcquisitionItemTagParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiCraftAcquisitionItemTag>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
@@ -3951,106 +5056,6 @@ export function useGetApiCraftItemTagInstructions<TData = Awaited<ReturnType<typ
 
 
 
-
-export type postApiDataProxyResponse200TextPlain = {
-  data: string
-  status: 200
-}
-
-export type postApiDataProxyResponse200ApplicationJson = {
-  data: string
-  status: 200
-}
-
-export type postApiDataProxyResponse200TextJson = {
-  data: string
-  status: 200
-}
-
-export type postApiDataProxyResponseSuccess = (postApiDataProxyResponse200TextPlain | postApiDataProxyResponse200ApplicationJson | postApiDataProxyResponse200TextJson) & {
-  headers: Headers;
-};
-;
-
-export type postApiDataProxyResponse = (postApiDataProxyResponseSuccess)
-
-export const getPostApiDataProxyUrl = () => {
-
-
-
-
-  return `https://sky.coflnet.com/api/data/proxy`
-}
-
-/**
- * @summary Endpoint to upload proxied data
- */
-export const postApiDataProxy = async ( options?: RequestInit): Promise<postApiDataProxyResponse> => {
-
-  const res = await fetch(getPostApiDataProxyUrl(),
-  {
-    ...options,
-    method: 'POST'
-
-
-  }
-)
-
-  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
-  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
-
-  const data: postApiDataProxyResponse['data'] = parseGeneratedResponseBody(body)
-  return { data, status: res.status, headers: res.headers } as postApiDataProxyResponse
-}
-
-
-
-
-
-export const getPostApiDataProxyMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiDataProxy>>, TError,void, TContext>, fetch?: RequestInit}
-): UseMutationOptions<Awaited<ReturnType<typeof postApiDataProxy>>, TError,void, TContext> => {
-
-const mutationKey = ['postApiDataProxy'];
-const {mutation: mutationOptions, fetch: fetchOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, fetch: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postApiDataProxy>>, void> = () => {
-
-
-          return  postApiDataProxy(fetchOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type PostApiDataProxyMutationResult = NonNullable<Awaited<ReturnType<typeof postApiDataProxy>>>
-
-    export type PostApiDataProxyMutationError = unknown
-
-    /**
- * @summary Endpoint to upload proxied data
- */
-export const usePostApiDataProxy = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiDataProxy>>, TError,void, TContext>, fetch?: RequestInit}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof postApiDataProxy>>,
-        TError,
-        void,
-        TContext
-      > => {
-      return useMutation(getPostApiDataProxyMutationOptions(options), queryClient);
-    }
 
 export type postApiDataPlayerNameResponse200TextPlain = {
   data: Int32Int64ValueTuple
@@ -4707,6 +5712,11 @@ export type postApiFlipBazaarPlanTrackItemResponse401TextJson = {
   status: 401
 }
 
+export type postApiFlipBazaarPlanTrackItemResponse403 = {
+  data: void
+  status: 403
+}
+
 export type postApiFlipBazaarPlanTrackItemResponse409TextPlain = {
   data: ProblemDetails
   status: 409
@@ -4730,7 +5740,7 @@ export type postApiFlipBazaarPlanTrackItemResponse503 = {
 export type postApiFlipBazaarPlanTrackItemResponseSuccess = (postApiFlipBazaarPlanTrackItemResponse200TextPlain | postApiFlipBazaarPlanTrackItemResponse200ApplicationJson | postApiFlipBazaarPlanTrackItemResponse200TextJson) & {
   headers: Headers;
 };
-export type postApiFlipBazaarPlanTrackItemResponseError = (postApiFlipBazaarPlanTrackItemResponse400TextPlain | postApiFlipBazaarPlanTrackItemResponse400ApplicationJson | postApiFlipBazaarPlanTrackItemResponse400TextJson | postApiFlipBazaarPlanTrackItemResponse401TextPlain | postApiFlipBazaarPlanTrackItemResponse401ApplicationJson | postApiFlipBazaarPlanTrackItemResponse401TextJson | postApiFlipBazaarPlanTrackItemResponse409TextPlain | postApiFlipBazaarPlanTrackItemResponse409ApplicationJson | postApiFlipBazaarPlanTrackItemResponse409TextJson | postApiFlipBazaarPlanTrackItemResponse503) & {
+export type postApiFlipBazaarPlanTrackItemResponseError = (postApiFlipBazaarPlanTrackItemResponse400TextPlain | postApiFlipBazaarPlanTrackItemResponse400ApplicationJson | postApiFlipBazaarPlanTrackItemResponse400TextJson | postApiFlipBazaarPlanTrackItemResponse401TextPlain | postApiFlipBazaarPlanTrackItemResponse401ApplicationJson | postApiFlipBazaarPlanTrackItemResponse401TextJson | postApiFlipBazaarPlanTrackItemResponse403 | postApiFlipBazaarPlanTrackItemResponse409TextPlain | postApiFlipBazaarPlanTrackItemResponse409ApplicationJson | postApiFlipBazaarPlanTrackItemResponse409TextJson | postApiFlipBazaarPlanTrackItemResponse503) & {
   headers: Headers;
 };
 
@@ -4831,12 +5841,19 @@ export type getApiFlipUpdateWhenResponse200TextJson = {
   status: 200
 }
 
+export type getApiFlipUpdateWhenResponse503 = {
+  data: void
+  status: 503
+}
+
 export type getApiFlipUpdateWhenResponseSuccess = (getApiFlipUpdateWhenResponse200TextPlain | getApiFlipUpdateWhenResponse200ApplicationJson | getApiFlipUpdateWhenResponse200TextJson) & {
   headers: Headers;
 };
-;
+export type getApiFlipUpdateWhenResponseError = (getApiFlipUpdateWhenResponse503) & {
+  headers: Headers;
+};
 
-export type getApiFlipUpdateWhenResponse = (getApiFlipUpdateWhenResponseSuccess)
+export type getApiFlipUpdateWhenResponse = (getApiFlipUpdateWhenResponseSuccess | getApiFlipUpdateWhenResponseError)
 
 export const getGetApiFlipUpdateWhenUrl = () => {
 
@@ -4847,7 +5864,7 @@ export const getGetApiFlipUpdateWhenUrl = () => {
 }
 
 /**
- * @summary The last time an update was loaded (cached for 30min)
+ * @summary The next time the hypixel auction api updates
 You should only look at the second part
  */
 export const getApiFlipUpdateWhen = async ( options?: RequestInit): Promise<getApiFlipUpdateWhenResponse> => {
@@ -4879,7 +5896,7 @@ export const getGetApiFlipUpdateWhenQueryKey = () => {
     }
 
 
-export const getGetApiFlipUpdateWhenQueryOptions = <TData = Awaited<ReturnType<typeof getApiFlipUpdateWhen>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiFlipUpdateWhen>>, TError, TData>>, fetch?: RequestInit}
+export const getGetApiFlipUpdateWhenQueryOptions = <TData = Awaited<ReturnType<typeof getApiFlipUpdateWhen>>, TError = void>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiFlipUpdateWhen>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions} = options ?? {};
@@ -4898,10 +5915,10 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 }
 
 export type GetApiFlipUpdateWhenQueryResult = NonNullable<Awaited<ReturnType<typeof getApiFlipUpdateWhen>>>
-export type GetApiFlipUpdateWhenQueryError = unknown
+export type GetApiFlipUpdateWhenQueryError = void
 
 
-export function useGetApiFlipUpdateWhen<TData = Awaited<ReturnType<typeof getApiFlipUpdateWhen>>, TError = unknown>(
+export function useGetApiFlipUpdateWhen<TData = Awaited<ReturnType<typeof getApiFlipUpdateWhen>>, TError = void>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiFlipUpdateWhen>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getApiFlipUpdateWhen>>,
@@ -4911,7 +5928,7 @@ export function useGetApiFlipUpdateWhen<TData = Awaited<ReturnType<typeof getApi
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiFlipUpdateWhen<TData = Awaited<ReturnType<typeof getApiFlipUpdateWhen>>, TError = unknown>(
+export function useGetApiFlipUpdateWhen<TData = Awaited<ReturnType<typeof getApiFlipUpdateWhen>>, TError = void>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiFlipUpdateWhen>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getApiFlipUpdateWhen>>,
@@ -4921,16 +5938,16 @@ export function useGetApiFlipUpdateWhen<TData = Awaited<ReturnType<typeof getApi
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiFlipUpdateWhen<TData = Awaited<ReturnType<typeof getApiFlipUpdateWhen>>, TError = unknown>(
+export function useGetApiFlipUpdateWhen<TData = Awaited<ReturnType<typeof getApiFlipUpdateWhen>>, TError = void>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiFlipUpdateWhen>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary The last time an update was loaded (cached for 30min)
+ * @summary The next time the hypixel auction api updates
 You should only look at the second part
  */
 
-export function useGetApiFlipUpdateWhen<TData = Awaited<ReturnType<typeof getApiFlipUpdateWhen>>, TError = unknown>(
+export function useGetApiFlipUpdateWhen<TData = Awaited<ReturnType<typeof getApiFlipUpdateWhen>>, TError = void>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiFlipUpdateWhen>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
@@ -6905,105 +7922,6 @@ export function useGetApiFlipSettingsOptions<TData = Awaited<ReturnType<typeof g
 
 
 
-
-export type postApiFlipTrackPurchaseAuctionIdResponse200 = {
-  data: void
-  status: 200
-}
-
-export type postApiFlipTrackPurchaseAuctionIdResponseSuccess = (postApiFlipTrackPurchaseAuctionIdResponse200) & {
-  headers: Headers;
-};
-;
-
-export type postApiFlipTrackPurchaseAuctionIdResponse = (postApiFlipTrackPurchaseAuctionIdResponseSuccess)
-
-export const getPostApiFlipTrackPurchaseAuctionIdUrl = (auctionId: string,
-    params?: PostApiFlipTrackPurchaseAuctionIdParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `https://sky.coflnet.com/api/flip/track/purchase/${auctionId}?${stringifiedParams}` : `https://sky.coflnet.com/api/flip/track/purchase/${auctionId}`
-}
-
-/**
- * @summary Callback for external flip finders to be included in tracking
- */
-export const postApiFlipTrackPurchaseAuctionId = async (auctionId: string,
-    params?: PostApiFlipTrackPurchaseAuctionIdParams, options?: RequestInit): Promise<postApiFlipTrackPurchaseAuctionIdResponse> => {
-
-  const res = await fetch(getPostApiFlipTrackPurchaseAuctionIdUrl(auctionId,params),
-  {
-    ...options,
-    method: 'POST'
-
-
-  }
-)
-
-
-  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
-
-  const data: postApiFlipTrackPurchaseAuctionIdResponse['data'] = parseGeneratedResponseBody(body)
-  return { data, status: res.status, headers: res.headers } as postApiFlipTrackPurchaseAuctionIdResponse
-}
-
-
-
-
-
-export const getPostApiFlipTrackPurchaseAuctionIdMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiFlipTrackPurchaseAuctionId>>, TError,{auctionId: string;params?: PostApiFlipTrackPurchaseAuctionIdParams}, TContext>, fetch?: RequestInit}
-): UseMutationOptions<Awaited<ReturnType<typeof postApiFlipTrackPurchaseAuctionId>>, TError,{auctionId: string;params?: PostApiFlipTrackPurchaseAuctionIdParams}, TContext> => {
-
-const mutationKey = ['postApiFlipTrackPurchaseAuctionId'];
-const {mutation: mutationOptions, fetch: fetchOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, fetch: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postApiFlipTrackPurchaseAuctionId>>, {auctionId: string;params?: PostApiFlipTrackPurchaseAuctionIdParams}> = (props) => {
-          const {auctionId,params} = props ?? {};
-
-          return  postApiFlipTrackPurchaseAuctionId(auctionId,params,fetchOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type PostApiFlipTrackPurchaseAuctionIdMutationResult = NonNullable<Awaited<ReturnType<typeof postApiFlipTrackPurchaseAuctionId>>>
-
-    export type PostApiFlipTrackPurchaseAuctionIdMutationError = unknown
-
-    /**
- * @summary Callback for external flip finders to be included in tracking
- */
-export const usePostApiFlipTrackPurchaseAuctionId = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiFlipTrackPurchaseAuctionId>>, TError,{auctionId: string;params?: PostApiFlipTrackPurchaseAuctionIdParams}, TContext>, fetch?: RequestInit}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof postApiFlipTrackPurchaseAuctionId>>,
-        TError,
-        {auctionId: string;params?: PostApiFlipTrackPurchaseAuctionIdParams},
-        TContext
-      > => {
-      return useMutation(getPostApiFlipTrackPurchaseAuctionIdMutationOptions(options), queryClient);
-    }
 
 export type postApiFlipTrackFoundAuctionIdResponse200 = {
   data: void
@@ -9963,6 +10881,142 @@ export function useGetApiMinionsBest<TData = Awaited<ReturnType<typeof getApiMin
 
 
 
+export type postApiMinionsEvaluateResponse200TextPlain = {
+  data: MinionSetupEvaluationResponse
+  status: 200
+}
+
+export type postApiMinionsEvaluateResponse200ApplicationJson = {
+  data: MinionSetupEvaluationResponse
+  status: 200
+}
+
+export type postApiMinionsEvaluateResponse200TextJson = {
+  data: MinionSetupEvaluationResponse
+  status: 200
+}
+
+export type postApiMinionsEvaluateResponse400TextPlain = {
+  data: string
+  status: 400
+}
+
+export type postApiMinionsEvaluateResponse400ApplicationJson = {
+  data: string
+  status: 400
+}
+
+export type postApiMinionsEvaluateResponse400TextJson = {
+  data: string
+  status: 400
+}
+
+export type postApiMinionsEvaluateResponse503TextPlain = {
+  data: string
+  status: 503
+}
+
+export type postApiMinionsEvaluateResponse503ApplicationJson = {
+  data: string
+  status: 503
+}
+
+export type postApiMinionsEvaluateResponse503TextJson = {
+  data: string
+  status: 503
+}
+
+export type postApiMinionsEvaluateResponseSuccess = (postApiMinionsEvaluateResponse200TextPlain | postApiMinionsEvaluateResponse200ApplicationJson | postApiMinionsEvaluateResponse200TextJson) & {
+  headers: Headers;
+};
+export type postApiMinionsEvaluateResponseError = (postApiMinionsEvaluateResponse400TextPlain | postApiMinionsEvaluateResponse400ApplicationJson | postApiMinionsEvaluateResponse400TextJson | postApiMinionsEvaluateResponse503TextPlain | postApiMinionsEvaluateResponse503ApplicationJson | postApiMinionsEvaluateResponse503TextJson) & {
+  headers: Headers;
+};
+
+export type postApiMinionsEvaluateResponse = (postApiMinionsEvaluateResponseSuccess | postApiMinionsEvaluateResponseError)
+
+export const getPostApiMinionsEvaluateUrl = () => {
+
+
+
+
+  return `https://sky.coflnet.com/api/minions/evaluate`
+}
+
+/**
+ * @summary Evaluates placed minions: the coins per hour of each setup and the single changes that would raise it (another fuel,
+an upgrade, a hopper, or a different minion at the same tier), each with the item cost and the gain.
+A pure calculation on current prices, the same for every caller. At most 64 setups per request.
+ */
+export const postApiMinionsEvaluate = async (minionSetupRequest?: MinionSetupRequest, options?: RequestInit): Promise<postApiMinionsEvaluateResponse> => {
+
+  const res = await fetch(getPostApiMinionsEvaluateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json-patch+json', ...options?.headers },
+    body: JSON.stringify(minionSetupRequest)
+  }
+)
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: postApiMinionsEvaluateResponse['data'] = parseGeneratedResponseBody(body)
+  return { data, status: res.status, headers: res.headers } as postApiMinionsEvaluateResponse
+}
+
+
+
+
+
+export const getPostApiMinionsEvaluateMutationOptions = <TError = string,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiMinionsEvaluate>>, TError,{data?: MinionSetupRequest}, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof postApiMinionsEvaluate>>, TError,{data?: MinionSetupRequest}, TContext> => {
+
+const mutationKey = ['postApiMinionsEvaluate'];
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postApiMinionsEvaluate>>, {data?: MinionSetupRequest}> = (props) => {
+          const {data} = props ?? {};
+
+          return  postApiMinionsEvaluate(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostApiMinionsEvaluateMutationResult = NonNullable<Awaited<ReturnType<typeof postApiMinionsEvaluate>>>
+    export type PostApiMinionsEvaluateMutationBody = MinionSetupRequest | undefined
+    export type PostApiMinionsEvaluateMutationError = string
+
+    /**
+ * @summary Evaluates placed minions: the coins per hour of each setup and the single changes that would raise it (another fuel,
+an upgrade, a hopper, or a different minion at the same tier), each with the item cost and the gain.
+A pure calculation on current prices, the same for every caller. At most 64 setups per request.
+ */
+export const usePostApiMinionsEvaluate = <TError = string,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiMinionsEvaluate>>, TError,{data?: MinionSetupRequest}, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postApiMinionsEvaluate>>,
+        TError,
+        {data?: MinionSetupRequest},
+        TContext
+      > => {
+      return useMutation(getPostApiMinionsEvaluateMutationOptions(options), queryClient);
+    }
+
 export type postApiModAuthResponse200 = {
   data: void
   status: 200
@@ -10315,153 +11369,6 @@ export function useGetApiModOpenSearch<TData = Awaited<ReturnType<typeof getApiM
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetApiModOpenSearchQueryOptions(search,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-
-export type getApiModItemUuidResponse200TextPlain = {
-  data: string
-  status: 200
-}
-
-export type getApiModItemUuidResponse200ApplicationJson = {
-  data: string
-  status: 200
-}
-
-export type getApiModItemUuidResponse200TextJson = {
-  data: string
-  status: 200
-}
-
-export type getApiModItemUuidResponseSuccess = (getApiModItemUuidResponse200TextPlain | getApiModItemUuidResponse200ApplicationJson | getApiModItemUuidResponse200TextJson) & {
-  headers: Headers;
-};
-;
-
-export type getApiModItemUuidResponse = (getApiModItemUuidResponseSuccess)
-
-export const getGetApiModItemUuidUrl = (uuid: string,
-    params?: GetApiModItemUuidParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `https://sky.coflnet.com/api/mod/item/${uuid}?${stringifiedParams}` : `https://sky.coflnet.com/api/mod/item/${uuid}`
-}
-
-/**
- * @deprecated
- * @summary Returns extra information for an item
- */
-export const getApiModItemUuid = async (uuid: string,
-    params?: GetApiModItemUuidParams, options?: RequestInit): Promise<getApiModItemUuidResponse> => {
-
-  const res = await fetch(getGetApiModItemUuidUrl(uuid,params),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-)
-
-  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
-  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
-
-  const data: getApiModItemUuidResponse['data'] = parseGeneratedResponseBody(body)
-  return { data, status: res.status, headers: res.headers } as getApiModItemUuidResponse
-}
-
-
-
-
-
-export const getGetApiModItemUuidQueryKey = (uuid: string,
-    params?: GetApiModItemUuidParams,) => {
-    return [
-    `https://sky.coflnet.com/api/mod/item/${uuid}`, ...(params ? [params] : [])
-    ] as const;
-    }
-
-
-export const getGetApiModItemUuidQueryOptions = <TData = Awaited<ReturnType<typeof getApiModItemUuid>>, TError = unknown>(uuid: string,
-    params?: GetApiModItemUuidParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiModItemUuid>>, TError, TData>>, fetch?: RequestInit}
-) => {
-
-const {query: queryOptions, fetch: fetchOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getGetApiModItemUuidQueryKey(uuid,params);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiModItemUuid>>> = ({ signal }) => getApiModItemUuid(uuid,params, { signal, ...fetchOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, enabled: uuid !== null && uuid !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiModItemUuid>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type GetApiModItemUuidQueryResult = NonNullable<Awaited<ReturnType<typeof getApiModItemUuid>>>
-export type GetApiModItemUuidQueryError = unknown
-
-
-export function useGetApiModItemUuid<TData = Awaited<ReturnType<typeof getApiModItemUuid>>, TError = unknown>(
- uuid: string,
-    params: undefined |  GetApiModItemUuidParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiModItemUuid>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getApiModItemUuid>>,
-          TError,
-          Awaited<ReturnType<typeof getApiModItemUuid>>
-        > , 'initialData'
-      >, fetch?: RequestInit}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiModItemUuid<TData = Awaited<ReturnType<typeof getApiModItemUuid>>, TError = unknown>(
- uuid: string,
-    params?: GetApiModItemUuidParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiModItemUuid>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getApiModItemUuid>>,
-          TError,
-          Awaited<ReturnType<typeof getApiModItemUuid>>
-        > , 'initialData'
-      >, fetch?: RequestInit}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiModItemUuid<TData = Awaited<ReturnType<typeof getApiModItemUuid>>, TError = unknown>(
- uuid: string,
-    params?: GetApiModItemUuidParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiModItemUuid>>, TError, TData>>, fetch?: RequestInit}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @deprecated
- * @summary Returns extra information for an item
- */
-
-export function useGetApiModItemUuid<TData = Awaited<ReturnType<typeof getApiModItemUuid>>, TError = unknown>(
- uuid: string,
-    params?: GetApiModItemUuidParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiModItemUuid>>, TError, TData>>, fetch?: RequestInit}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getGetApiModItemUuidQueryOptions(uuid,params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -11021,12 +11928,29 @@ export type postApiModExecuteResponse200TextJson = {
   status: 200
 }
 
+export type postApiModExecuteResponse401ApplicationJson = {
+  data: PostApiModExecute401One
+  status: 401
+}
+
+export type postApiModExecuteResponse401TextPlain = {
+  data: string
+  status: 401
+}
+
+export type postApiModExecuteResponse403 = {
+  data: void
+  status: 403
+}
+
 export type postApiModExecuteResponseSuccess = (postApiModExecuteResponse200TextPlain | postApiModExecuteResponse200ApplicationJson | postApiModExecuteResponse200TextJson) & {
   headers: Headers;
 };
-;
+export type postApiModExecuteResponseError = (postApiModExecuteResponse401ApplicationJson | postApiModExecuteResponse401TextPlain | postApiModExecuteResponse403) & {
+  headers: Headers;
+};
 
-export type postApiModExecuteResponse = (postApiModExecuteResponseSuccess)
+export type postApiModExecuteResponse = (postApiModExecuteResponseSuccess | postApiModExecuteResponseError)
 
 export const getPostApiModExecuteUrl = () => {
 
@@ -11062,7 +11986,7 @@ export const postApiModExecute = async (modExecuteRequest?: ModExecuteRequest, o
 
 
 
-export const getPostApiModExecuteMutationOptions = <TError = unknown,
+export const getPostApiModExecuteMutationOptions = <TError = PostApiModExecute401One | string | void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiModExecute>>, TError,{data?: ModExecuteRequest}, TContext>, fetch?: RequestInit}
 ): UseMutationOptions<Awaited<ReturnType<typeof postApiModExecute>>, TError,{data?: ModExecuteRequest}, TContext> => {
 
@@ -11091,13 +12015,13 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
 
     export type PostApiModExecuteMutationResult = NonNullable<Awaited<ReturnType<typeof postApiModExecute>>>
     export type PostApiModExecuteMutationBody = ModExecuteRequest | undefined
-    export type PostApiModExecuteMutationError = unknown
+    export type PostApiModExecuteMutationError = PostApiModExecute401One | string | void
 
     /**
  * @summary Executes an allowlisted chat command in the minecraft mod of the authenticated user.
 Requires a google login or an api key. Without a booster cookie `/bz item` becomes a queued bazaar search.
  */
-export const usePostApiModExecute = <TError = unknown,
+export const usePostApiModExecute = <TError = PostApiModExecute401One | string | void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiModExecute>>, TError,{data?: ModExecuteRequest}, TContext>, fetch?: RequestInit}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof postApiModExecute>>,
@@ -11123,12 +12047,29 @@ export type getApiModGoalsResponse200TextJson = {
   status: 200
 }
 
+export type getApiModGoalsResponse401ApplicationJson = {
+  data: GetApiModGoals401One
+  status: 401
+}
+
+export type getApiModGoalsResponse401TextPlain = {
+  data: string
+  status: 401
+}
+
+export type getApiModGoalsResponse403 = {
+  data: void
+  status: 403
+}
+
 export type getApiModGoalsResponseSuccess = (getApiModGoalsResponse200TextPlain | getApiModGoalsResponse200ApplicationJson | getApiModGoalsResponse200TextJson) & {
   headers: Headers;
 };
-;
+export type getApiModGoalsResponseError = (getApiModGoalsResponse401ApplicationJson | getApiModGoalsResponse401TextPlain | getApiModGoalsResponse403) & {
+  headers: Headers;
+};
 
-export type getApiModGoalsResponse = (getApiModGoalsResponseSuccess)
+export type getApiModGoalsResponse = (getApiModGoalsResponseSuccess | getApiModGoalsResponseError)
 
 export const getGetApiModGoalsUrl = () => {
 
@@ -11170,7 +12111,7 @@ export const getGetApiModGoalsQueryKey = () => {
     }
 
 
-export const getGetApiModGoalsQueryOptions = <TData = Awaited<ReturnType<typeof getApiModGoals>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiModGoals>>, TError, TData>>, fetch?: RequestInit}
+export const getGetApiModGoalsQueryOptions = <TData = Awaited<ReturnType<typeof getApiModGoals>>, TError = GetApiModGoals401One | string | void>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiModGoals>>, TError, TData>>, fetch?: RequestInit}
 ) => {
 
 const {query: queryOptions, fetch: fetchOptions} = options ?? {};
@@ -11189,10 +12130,10 @@ const {query: queryOptions, fetch: fetchOptions} = options ?? {};
 }
 
 export type GetApiModGoalsQueryResult = NonNullable<Awaited<ReturnType<typeof getApiModGoals>>>
-export type GetApiModGoalsQueryError = unknown
+export type GetApiModGoalsQueryError = GetApiModGoals401One | string | void
 
 
-export function useGetApiModGoals<TData = Awaited<ReturnType<typeof getApiModGoals>>, TError = unknown>(
+export function useGetApiModGoals<TData = Awaited<ReturnType<typeof getApiModGoals>>, TError = GetApiModGoals401One | string | void>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiModGoals>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getApiModGoals>>,
@@ -11202,7 +12143,7 @@ export function useGetApiModGoals<TData = Awaited<ReturnType<typeof getApiModGoa
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiModGoals<TData = Awaited<ReturnType<typeof getApiModGoals>>, TError = unknown>(
+export function useGetApiModGoals<TData = Awaited<ReturnType<typeof getApiModGoals>>, TError = GetApiModGoals401One | string | void>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiModGoals>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getApiModGoals>>,
@@ -11212,7 +12153,7 @@ export function useGetApiModGoals<TData = Awaited<ReturnType<typeof getApiModGoa
       >, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetApiModGoals<TData = Awaited<ReturnType<typeof getApiModGoals>>, TError = unknown>(
+export function useGetApiModGoals<TData = Awaited<ReturnType<typeof getApiModGoals>>, TError = GetApiModGoals401One | string | void>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiModGoals>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
@@ -11220,7 +12161,7 @@ export function useGetApiModGoals<TData = Awaited<ReturnType<typeof getApiModGoa
  * @summary Lists the goals of the authenticated user with their current progress.
  */
 
-export function useGetApiModGoals<TData = Awaited<ReturnType<typeof getApiModGoals>>, TError = unknown>(
+export function useGetApiModGoals<TData = Awaited<ReturnType<typeof getApiModGoals>>, TError = GetApiModGoals401One | string | void>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getApiModGoals>>, TError, TData>>, fetch?: RequestInit}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
@@ -11253,12 +12194,29 @@ export type postApiModGoalsResponse200TextJson = {
   status: 200
 }
 
+export type postApiModGoalsResponse401ApplicationJson = {
+  data: PostApiModGoals401One
+  status: 401
+}
+
+export type postApiModGoalsResponse401TextPlain = {
+  data: string
+  status: 401
+}
+
+export type postApiModGoalsResponse403 = {
+  data: void
+  status: 403
+}
+
 export type postApiModGoalsResponseSuccess = (postApiModGoalsResponse200TextPlain | postApiModGoalsResponse200ApplicationJson | postApiModGoalsResponse200TextJson) & {
   headers: Headers;
 };
-;
+export type postApiModGoalsResponseError = (postApiModGoalsResponse401ApplicationJson | postApiModGoalsResponse401TextPlain | postApiModGoalsResponse403) & {
+  headers: Headers;
+};
 
-export type postApiModGoalsResponse = (postApiModGoalsResponseSuccess)
+export type postApiModGoalsResponse = (postApiModGoalsResponseSuccess | postApiModGoalsResponseError)
 
 export const getPostApiModGoalsUrl = () => {
 
@@ -11293,7 +12251,7 @@ export const postApiModGoals = async (modGoalCreateRequest?: ModGoalCreateReques
 
 
 
-export const getPostApiModGoalsMutationOptions = <TError = unknown,
+export const getPostApiModGoalsMutationOptions = <TError = PostApiModGoals401One | string | void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiModGoals>>, TError,{data?: ModGoalCreateRequest}, TContext>, fetch?: RequestInit}
 ): UseMutationOptions<Awaited<ReturnType<typeof postApiModGoals>>, TError,{data?: ModGoalCreateRequest}, TContext> => {
 
@@ -11322,12 +12280,12 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
 
     export type PostApiModGoalsMutationResult = NonNullable<Awaited<ReturnType<typeof postApiModGoals>>>
     export type PostApiModGoalsMutationBody = ModGoalCreateRequest | undefined
-    export type PostApiModGoalsMutationError = unknown
+    export type PostApiModGoalsMutationError = PostApiModGoals401One | string | void
 
     /**
  * @summary Creates a goal for crafting or forging an item. The first goal becomes the focused one.
  */
-export const usePostApiModGoals = <TError = unknown,
+export const usePostApiModGoals = <TError = PostApiModGoals401One | string | void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiModGoals>>, TError,{data?: ModGoalCreateRequest}, TContext>, fetch?: RequestInit}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof postApiModGoals>>,
@@ -11343,12 +12301,29 @@ export type deleteApiModGoalsIdResponse200 = {
   status: 200
 }
 
+export type deleteApiModGoalsIdResponse401ApplicationJson = {
+  data: DeleteApiModGoalsId401One
+  status: 401
+}
+
+export type deleteApiModGoalsIdResponse401TextPlain = {
+  data: string
+  status: 401
+}
+
+export type deleteApiModGoalsIdResponse403 = {
+  data: void
+  status: 403
+}
+
 export type deleteApiModGoalsIdResponseSuccess = (deleteApiModGoalsIdResponse200) & {
   headers: Headers;
 };
-;
+export type deleteApiModGoalsIdResponseError = (deleteApiModGoalsIdResponse401ApplicationJson | deleteApiModGoalsIdResponse401TextPlain | deleteApiModGoalsIdResponse403) & {
+  headers: Headers;
+};
 
-export type deleteApiModGoalsIdResponse = (deleteApiModGoalsIdResponseSuccess)
+export type deleteApiModGoalsIdResponse = (deleteApiModGoalsIdResponseSuccess | deleteApiModGoalsIdResponseError)
 
 export const getDeleteApiModGoalsIdUrl = (id: string,) => {
 
@@ -11372,7 +12347,7 @@ export const deleteApiModGoalsId = async (id: string, options?: RequestInit): Pr
   }
 )
 
-
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
   const body = [204, 205, 304].includes(res.status) ? null : await res.text();
 
   const data: deleteApiModGoalsIdResponse['data'] = parseGeneratedResponseBody(body)
@@ -11383,7 +12358,7 @@ export const deleteApiModGoalsId = async (id: string, options?: RequestInit): Pr
 
 
 
-export const getDeleteApiModGoalsIdMutationOptions = <TError = unknown,
+export const getDeleteApiModGoalsIdMutationOptions = <TError = DeleteApiModGoalsId401One | string | void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteApiModGoalsId>>, TError,{id: string}, TContext>, fetch?: RequestInit}
 ): UseMutationOptions<Awaited<ReturnType<typeof deleteApiModGoalsId>>, TError,{id: string}, TContext> => {
 
@@ -11412,12 +12387,12 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
 
     export type DeleteApiModGoalsIdMutationResult = NonNullable<Awaited<ReturnType<typeof deleteApiModGoalsId>>>
 
-    export type DeleteApiModGoalsIdMutationError = unknown
+    export type DeleteApiModGoalsIdMutationError = DeleteApiModGoalsId401One | string | void
 
     /**
  * @summary Deletes a goal.
  */
-export const useDeleteApiModGoalsId = <TError = unknown,
+export const useDeleteApiModGoalsId = <TError = DeleteApiModGoalsId401One | string | void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteApiModGoalsId>>, TError,{id: string}, TContext>, fetch?: RequestInit}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof deleteApiModGoalsId>>,
@@ -11433,12 +12408,29 @@ export type postApiModGoalsIdFocusResponse200 = {
   status: 200
 }
 
+export type postApiModGoalsIdFocusResponse401ApplicationJson = {
+  data: PostApiModGoalsIdFocus401One
+  status: 401
+}
+
+export type postApiModGoalsIdFocusResponse401TextPlain = {
+  data: string
+  status: 401
+}
+
+export type postApiModGoalsIdFocusResponse403 = {
+  data: void
+  status: 403
+}
+
 export type postApiModGoalsIdFocusResponseSuccess = (postApiModGoalsIdFocusResponse200) & {
   headers: Headers;
 };
-;
+export type postApiModGoalsIdFocusResponseError = (postApiModGoalsIdFocusResponse401ApplicationJson | postApiModGoalsIdFocusResponse401TextPlain | postApiModGoalsIdFocusResponse403) & {
+  headers: Headers;
+};
 
-export type postApiModGoalsIdFocusResponse = (postApiModGoalsIdFocusResponseSuccess)
+export type postApiModGoalsIdFocusResponse = (postApiModGoalsIdFocusResponseSuccess | postApiModGoalsIdFocusResponseError)
 
 export const getPostApiModGoalsIdFocusUrl = (id: string,) => {
 
@@ -11462,7 +12454,7 @@ export const postApiModGoalsIdFocus = async (id: string, options?: RequestInit):
   }
 )
 
-
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
   const body = [204, 205, 304].includes(res.status) ? null : await res.text();
 
   const data: postApiModGoalsIdFocusResponse['data'] = parseGeneratedResponseBody(body)
@@ -11473,7 +12465,7 @@ export const postApiModGoalsIdFocus = async (id: string, options?: RequestInit):
 
 
 
-export const getPostApiModGoalsIdFocusMutationOptions = <TError = unknown,
+export const getPostApiModGoalsIdFocusMutationOptions = <TError = PostApiModGoalsIdFocus401One | string | void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiModGoalsIdFocus>>, TError,{id: string}, TContext>, fetch?: RequestInit}
 ): UseMutationOptions<Awaited<ReturnType<typeof postApiModGoalsIdFocus>>, TError,{id: string}, TContext> => {
 
@@ -11502,12 +12494,12 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
 
     export type PostApiModGoalsIdFocusMutationResult = NonNullable<Awaited<ReturnType<typeof postApiModGoalsIdFocus>>>
 
-    export type PostApiModGoalsIdFocusMutationError = unknown
+    export type PostApiModGoalsIdFocusMutationError = PostApiModGoalsIdFocus401One | string | void
 
     /**
  * @summary Makes a goal the one shown in the in-game hud.
  */
-export const usePostApiModGoalsIdFocus = <TError = unknown,
+export const usePostApiModGoalsIdFocus = <TError = PostApiModGoalsIdFocus401One | string | void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiModGoalsIdFocus>>, TError,{id: string}, TContext>, fetch?: RequestInit}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof postApiModGoalsIdFocus>>,
@@ -11523,12 +12515,29 @@ export type postApiModGoalsIdResetResponse200 = {
   status: 200
 }
 
+export type postApiModGoalsIdResetResponse401ApplicationJson = {
+  data: PostApiModGoalsIdReset401One
+  status: 401
+}
+
+export type postApiModGoalsIdResetResponse401TextPlain = {
+  data: string
+  status: 401
+}
+
+export type postApiModGoalsIdResetResponse403 = {
+  data: void
+  status: 403
+}
+
 export type postApiModGoalsIdResetResponseSuccess = (postApiModGoalsIdResetResponse200) & {
   headers: Headers;
 };
-;
+export type postApiModGoalsIdResetResponseError = (postApiModGoalsIdResetResponse401ApplicationJson | postApiModGoalsIdResetResponse401TextPlain | postApiModGoalsIdResetResponse403) & {
+  headers: Headers;
+};
 
-export type postApiModGoalsIdResetResponse = (postApiModGoalsIdResetResponseSuccess)
+export type postApiModGoalsIdResetResponse = (postApiModGoalsIdResetResponseSuccess | postApiModGoalsIdResetResponseError)
 
 export const getPostApiModGoalsIdResetUrl = (id: string,) => {
 
@@ -11552,7 +12561,7 @@ export const postApiModGoalsIdReset = async (id: string, options?: RequestInit):
   }
 )
 
-
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
   const body = [204, 205, 304].includes(res.status) ? null : await res.text();
 
   const data: postApiModGoalsIdResetResponse['data'] = parseGeneratedResponseBody(body)
@@ -11563,7 +12572,7 @@ export const postApiModGoalsIdReset = async (id: string, options?: RequestInit):
 
 
 
-export const getPostApiModGoalsIdResetMutationOptions = <TError = unknown,
+export const getPostApiModGoalsIdResetMutationOptions = <TError = PostApiModGoalsIdReset401One | string | void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiModGoalsIdReset>>, TError,{id: string}, TContext>, fetch?: RequestInit}
 ): UseMutationOptions<Awaited<ReturnType<typeof postApiModGoalsIdReset>>, TError,{id: string}, TContext> => {
 
@@ -11592,12 +12601,12 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
 
     export type PostApiModGoalsIdResetMutationResult = NonNullable<Awaited<ReturnType<typeof postApiModGoalsIdReset>>>
 
-    export type PostApiModGoalsIdResetMutationError = unknown
+    export type PostApiModGoalsIdResetMutationError = PostApiModGoalsIdReset401One | string | void
 
     /**
  * @summary Clears the recorded progress of a goal.
  */
-export const usePostApiModGoalsIdReset = <TError = unknown,
+export const usePostApiModGoalsIdReset = <TError = PostApiModGoalsIdReset401One | string | void,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiModGoalsIdReset>>, TError,{id: string}, TContext>, fetch?: RequestInit}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof postApiModGoalsIdReset>>,
@@ -13040,6 +14049,359 @@ export const useDeleteApiNotificationsListeners = <TError = DeleteApiNotificatio
         TContext
       > => {
       return useMutation(getDeleteApiNotificationsListenersMutationOptions(options), queryClient);
+    }
+
+export type postApiOauthClientResponse200 = {
+  data: void
+  status: 200
+}
+
+export type postApiOauthClientResponseSuccess = (postApiOauthClientResponse200) & {
+  headers: Headers;
+};
+;
+
+export type postApiOauthClientResponse = (postApiOauthClientResponseSuccess)
+
+export const getPostApiOauthClientUrl = () => {
+
+
+
+
+  return `https://sky.coflnet.com/api/oauth/client`
+}
+
+/**
+ * @summary Validate the request before showing the app and callback on the SkyCofl consent page.
+ */
+export const postApiOauthClient = async (postApiOauthClientBody?: PostApiOauthClientBody, options?: RequestInit): Promise<postApiOauthClientResponse> => {
+    const formData = new FormData();
+if(postApiOauthClientBody?.response_type !== undefined) {
+ formData.append(`response_type`, postApiOauthClientBody.response_type);
+ }
+if(postApiOauthClientBody?.client_id !== undefined) {
+ formData.append(`client_id`, postApiOauthClientBody.client_id);
+ }
+if(postApiOauthClientBody?.redirect_uri !== undefined) {
+ formData.append(`redirect_uri`, postApiOauthClientBody.redirect_uri);
+ }
+if(postApiOauthClientBody?.state !== undefined) {
+ formData.append(`state`, postApiOauthClientBody.state);
+ }
+if(postApiOauthClientBody?.code_challenge_method !== undefined) {
+ formData.append(`code_challenge_method`, postApiOauthClientBody.code_challenge_method);
+ }
+if(postApiOauthClientBody?.code_challenge !== undefined) {
+ formData.append(`code_challenge`, postApiOauthClientBody.code_challenge);
+ }
+if(postApiOauthClientBody?.scope !== undefined) {
+ formData.append(`scope`, postApiOauthClientBody.scope);
+ }
+if(postApiOauthClientBody?.approved !== undefined) {
+ formData.append(`approved`, postApiOauthClientBody.approved.toString())
+ }
+
+  const res = await fetch(getPostApiOauthClientUrl(),
+  {
+    ...options,
+    method: 'POST'
+    ,
+    body: formData
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: postApiOauthClientResponse['data'] = parseGeneratedResponseBody(body)
+  return { data, status: res.status, headers: res.headers } as postApiOauthClientResponse
+}
+
+
+
+
+
+export const getPostApiOauthClientMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiOauthClient>>, TError,{data?: PostApiOauthClientBody}, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof postApiOauthClient>>, TError,{data?: PostApiOauthClientBody}, TContext> => {
+
+const mutationKey = ['postApiOauthClient'];
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postApiOauthClient>>, {data?: PostApiOauthClientBody}> = (props) => {
+          const {data} = props ?? {};
+
+          return  postApiOauthClient(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostApiOauthClientMutationResult = NonNullable<Awaited<ReturnType<typeof postApiOauthClient>>>
+    export type PostApiOauthClientMutationBody = PostApiOauthClientBody | undefined
+    export type PostApiOauthClientMutationError = unknown
+
+    /**
+ * @summary Validate the request before showing the app and callback on the SkyCofl consent page.
+ */
+export const usePostApiOauthClient = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiOauthClient>>, TError,{data?: PostApiOauthClientBody}, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postApiOauthClient>>,
+        TError,
+        {data?: PostApiOauthClientBody},
+        TContext
+      > => {
+      return useMutation(getPostApiOauthClientMutationOptions(options), queryClient);
+    }
+
+export type postApiOauthAuthorizeResponse200 = {
+  data: void
+  status: 200
+}
+
+export type postApiOauthAuthorizeResponse401ApplicationJson = {
+  data: PostApiOauthAuthorize401One
+  status: 401
+}
+
+export type postApiOauthAuthorizeResponse401TextPlain = {
+  data: string
+  status: 401
+}
+
+export type postApiOauthAuthorizeResponse403 = {
+  data: void
+  status: 403
+}
+
+export type postApiOauthAuthorizeResponseSuccess = (postApiOauthAuthorizeResponse200) & {
+  headers: Headers;
+};
+export type postApiOauthAuthorizeResponseError = (postApiOauthAuthorizeResponse401ApplicationJson | postApiOauthAuthorizeResponse401TextPlain | postApiOauthAuthorizeResponse403) & {
+  headers: Headers;
+};
+
+export type postApiOauthAuthorizeResponse = (postApiOauthAuthorizeResponseSuccess | postApiOauthAuthorizeResponseError)
+
+export const getPostApiOauthAuthorizeUrl = () => {
+
+
+
+
+  return `https://sky.coflnet.com/api/oauth/authorize`
+}
+
+/**
+ * @summary Approve on the SkyCofl website with a fresh Google sign-in for that site.
+ */
+export const postApiOauthAuthorize = async (postApiOauthAuthorizeBody?: PostApiOauthAuthorizeBody, options?: RequestInit): Promise<postApiOauthAuthorizeResponse> => {
+    const formData = new FormData();
+if(postApiOauthAuthorizeBody?.response_type !== undefined) {
+ formData.append(`response_type`, postApiOauthAuthorizeBody.response_type);
+ }
+if(postApiOauthAuthorizeBody?.client_id !== undefined) {
+ formData.append(`client_id`, postApiOauthAuthorizeBody.client_id);
+ }
+if(postApiOauthAuthorizeBody?.redirect_uri !== undefined) {
+ formData.append(`redirect_uri`, postApiOauthAuthorizeBody.redirect_uri);
+ }
+if(postApiOauthAuthorizeBody?.state !== undefined) {
+ formData.append(`state`, postApiOauthAuthorizeBody.state);
+ }
+if(postApiOauthAuthorizeBody?.code_challenge_method !== undefined) {
+ formData.append(`code_challenge_method`, postApiOauthAuthorizeBody.code_challenge_method);
+ }
+if(postApiOauthAuthorizeBody?.code_challenge !== undefined) {
+ formData.append(`code_challenge`, postApiOauthAuthorizeBody.code_challenge);
+ }
+if(postApiOauthAuthorizeBody?.scope !== undefined) {
+ formData.append(`scope`, postApiOauthAuthorizeBody.scope);
+ }
+if(postApiOauthAuthorizeBody?.approved !== undefined) {
+ formData.append(`approved`, postApiOauthAuthorizeBody.approved.toString())
+ }
+
+  const res = await fetch(getPostApiOauthAuthorizeUrl(),
+  {
+    ...options,
+    method: 'POST'
+    ,
+    body: formData
+  }
+)
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: postApiOauthAuthorizeResponse['data'] = parseGeneratedResponseBody(body)
+  return { data, status: res.status, headers: res.headers } as postApiOauthAuthorizeResponse
+}
+
+
+
+
+
+export const getPostApiOauthAuthorizeMutationOptions = <TError = PostApiOauthAuthorize401One | string | void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiOauthAuthorize>>, TError,{data?: PostApiOauthAuthorizeBody}, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof postApiOauthAuthorize>>, TError,{data?: PostApiOauthAuthorizeBody}, TContext> => {
+
+const mutationKey = ['postApiOauthAuthorize'];
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postApiOauthAuthorize>>, {data?: PostApiOauthAuthorizeBody}> = (props) => {
+          const {data} = props ?? {};
+
+          return  postApiOauthAuthorize(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostApiOauthAuthorizeMutationResult = NonNullable<Awaited<ReturnType<typeof postApiOauthAuthorize>>>
+    export type PostApiOauthAuthorizeMutationBody = PostApiOauthAuthorizeBody | undefined
+    export type PostApiOauthAuthorizeMutationError = PostApiOauthAuthorize401One | string | void
+
+    /**
+ * @summary Approve on the SkyCofl website with a fresh Google sign-in for that site.
+ */
+export const usePostApiOauthAuthorize = <TError = PostApiOauthAuthorize401One | string | void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiOauthAuthorize>>, TError,{data?: PostApiOauthAuthorizeBody}, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postApiOauthAuthorize>>,
+        TError,
+        {data?: PostApiOauthAuthorizeBody},
+        TContext
+      > => {
+      return useMutation(getPostApiOauthAuthorizeMutationOptions(options), queryClient);
+    }
+
+export type postApiOauthTokenResponse200 = {
+  data: void
+  status: 200
+}
+
+export type postApiOauthTokenResponseSuccess = (postApiOauthTokenResponse200) & {
+  headers: Headers;
+};
+;
+
+export type postApiOauthTokenResponse = (postApiOauthTokenResponseSuccess)
+
+export const getPostApiOauthTokenUrl = () => {
+
+
+
+
+  return `https://sky.coflnet.com/api/oauth/token`
+}
+
+/**
+ * @summary Exchange the authorization code once for a 24-hour bearer token.
+ */
+export const postApiOauthToken = async (postApiOauthTokenBody?: PostApiOauthTokenBody, options?: RequestInit): Promise<postApiOauthTokenResponse> => {
+    const formUrlEncoded = new URLSearchParams();
+if(postApiOauthTokenBody?.grant_type !== undefined) {
+ formUrlEncoded.append(`grant_type`, postApiOauthTokenBody.grant_type);
+ }
+if(postApiOauthTokenBody?.client_id !== undefined) {
+ formUrlEncoded.append(`client_id`, postApiOauthTokenBody.client_id);
+ }
+if(postApiOauthTokenBody?.redirect_uri !== undefined) {
+ formUrlEncoded.append(`redirect_uri`, postApiOauthTokenBody.redirect_uri);
+ }
+if(postApiOauthTokenBody?.code !== undefined) {
+ formUrlEncoded.append(`code`, postApiOauthTokenBody.code);
+ }
+if(postApiOauthTokenBody?.code_verifier !== undefined) {
+ formUrlEncoded.append(`code_verifier`, postApiOauthTokenBody.code_verifier);
+ }
+
+  const res = await fetch(getPostApiOauthTokenUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', ...options?.headers },
+    body: formUrlEncoded
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: postApiOauthTokenResponse['data'] = parseGeneratedResponseBody(body)
+  return { data, status: res.status, headers: res.headers } as postApiOauthTokenResponse
+}
+
+
+
+
+
+export const getPostApiOauthTokenMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiOauthToken>>, TError,{data?: PostApiOauthTokenBody}, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof postApiOauthToken>>, TError,{data?: PostApiOauthTokenBody}, TContext> => {
+
+const mutationKey = ['postApiOauthToken'];
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postApiOauthToken>>, {data?: PostApiOauthTokenBody}> = (props) => {
+          const {data} = props ?? {};
+
+          return  postApiOauthToken(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostApiOauthTokenMutationResult = NonNullable<Awaited<ReturnType<typeof postApiOauthToken>>>
+    export type PostApiOauthTokenMutationBody = PostApiOauthTokenBody | undefined
+    export type PostApiOauthTokenMutationError = unknown
+
+    /**
+ * @summary Exchange the authorization code once for a 24-hour bearer token.
+ */
+export const usePostApiOauthToken = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiOauthToken>>, TError,{data?: PostApiOauthTokenBody}, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postApiOauthToken>>,
+        TError,
+        {data?: PostApiOauthTokenBody},
+        TContext
+      > => {
+      return useMutation(getPostApiOauthTokenMutationOptions(options), queryClient);
     }
 
 export type getApiPlayerPlayerUuidBidsResponse200TextPlain = {
@@ -15714,7 +17076,7 @@ export const getGetApiPremiumTransactionsUrl = () => {
 }
 
 /**
- * @summary Get transaction history
+ * @summary Get transaction history for the signed-in user. Third-party apps must use a user-approved SkyCofl OAuth access token.
  */
 export const getApiPremiumTransactions = async ( options?: RequestInit): Promise<getApiPremiumTransactionsResponse> => {
 
@@ -15792,7 +17154,7 @@ export function useGetApiPremiumTransactions<TData = Awaited<ReturnType<typeof g
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Get transaction history
+ * @summary Get transaction history for the signed-in user. Third-party apps must use a user-approved SkyCofl OAuth access token.
  */
 
 export function useGetApiPremiumTransactions<TData = Awaited<ReturnType<typeof getApiPremiumTransactions>>, TError = GetApiPremiumTransactions401One | string | void>(
@@ -21555,7 +22917,9 @@ export const getGetApiTasksUrl = (params?: GetApiTasksParams,) => {
 }
 
 /**
- * @summary Task estimates sorted by coins per hour, best first. Tasks whose SkyBlock event or mayor perk is not running (available false, for example Spooky Fishing outside the Spooky Festival) are left out unless includeUnavailable is set, the slug endpoint always serves them with their availability note.
+ * @summary Task estimates sorted by coins per hour, best first. Tasks whose SkyBlock event or mayor perk is not running
+(available false, for example Spooky Fishing outside the Spooky Festival) are left out unless includeUnavailable is set,
+the slug endpoint always serves them with their availability note.
  */
 export const getApiTasks = async (params?: GetApiTasksParams, options?: RequestInit): Promise<getApiTasksResponse> => {
 
@@ -21633,7 +22997,9 @@ export function useGetApiTasks<TData = Awaited<ReturnType<typeof getApiTasks>>, 
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Task estimates sorted by coins per hour, best first. Tasks whose SkyBlock event or mayor perk is not running (available false, for example Spooky Fishing outside the Spooky Festival) are left out unless includeUnavailable is set, the slug endpoint always serves them with their availability note.
+ * @summary Task estimates sorted by coins per hour, best first. Tasks whose SkyBlock event or mayor perk is not running
+(available false, for example Spooky Fishing outside the Spooky Festival) are left out unless includeUnavailable is set,
+the slug endpoint always serves them with their availability note.
  */
 
 export function useGetApiTasks<TData = Awaited<ReturnType<typeof getApiTasks>>, TError = ErrorResponse>(
@@ -21815,6 +23181,106 @@ export function useGetApiTasksSlug<TData = Awaited<ReturnType<typeof getApiTasks
 
 
 
+
+export type postApiTasksGearResaleResponse200TextPlain = {
+  data: GearResaleQuote[]
+  status: 200
+}
+
+export type postApiTasksGearResaleResponse200ApplicationJson = {
+  data: GearResaleQuote[]
+  status: 200
+}
+
+export type postApiTasksGearResaleResponse200TextJson = {
+  data: GearResaleQuote[]
+  status: 200
+}
+
+export type postApiTasksGearResaleResponseSuccess = (postApiTasksGearResaleResponse200TextPlain | postApiTasksGearResaleResponse200ApplicationJson | postApiTasksGearResaleResponse200TextJson) & {
+  headers: Headers;
+};
+;
+
+export type postApiTasksGearResaleResponse = (postApiTasksGearResaleResponseSuccess)
+
+export const getPostApiTasksGearResaleUrl = () => {
+
+
+
+
+  return `https://sky.coflnet.com/api/tasks/gear/resale`
+}
+
+/**
+ * @summary Purchase and resale quotes for tradeable gear variants, in request order. Unavailable quotes have null prices.
+ */
+export const postApiTasksGearResale = async (gearResaleItem?: GearResaleItem[], options?: RequestInit): Promise<postApiTasksGearResaleResponse> => {
+
+  const res = await fetch(getPostApiTasksGearResaleUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(gearResaleItem)
+  }
+)
+
+  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: postApiTasksGearResaleResponse['data'] = parseGeneratedResponseBody(body)
+  return { data, status: res.status, headers: res.headers } as postApiTasksGearResaleResponse
+}
+
+
+
+
+
+export const getPostApiTasksGearResaleMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiTasksGearResale>>, TError,{data?: GearResaleItem[]}, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof postApiTasksGearResale>>, TError,{data?: GearResaleItem[]}, TContext> => {
+
+const mutationKey = ['postApiTasksGearResale'];
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postApiTasksGearResale>>, {data?: GearResaleItem[]}> = (props) => {
+          const {data} = props ?? {};
+
+          return  postApiTasksGearResale(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostApiTasksGearResaleMutationResult = NonNullable<Awaited<ReturnType<typeof postApiTasksGearResale>>>
+    export type PostApiTasksGearResaleMutationBody = GearResaleItem[] | undefined
+    export type PostApiTasksGearResaleMutationError = unknown
+
+    /**
+ * @summary Purchase and resale quotes for tradeable gear variants, in request order. Unavailable quotes have null prices.
+ */
+export const usePostApiTasksGearResale = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiTasksGearResale>>, TError,{data?: GearResaleItem[]}, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postApiTasksGearResale>>,
+        TError,
+        {data?: GearResaleItem[]},
+        TContext
+      > => {
+      return useMutation(getPostApiTasksGearResaleMutationOptions(options), queryClient);
+    }
 
 export type getApiTasksSlugSetupsResponse200TextPlain = {
   data: PublicTaskSetups
@@ -24036,203 +25502,5 @@ export const useDeleteApiUserMe = <TError = DeleteApiUserMe401One | string | voi
         TContext
       > => {
       return useMutation(getDeleteApiUserMeMutationOptions(options), queryClient);
-    }
-
-export type getApiAuctionsArchiveExportsResponse200TextPlain = {
-  data: ArchiveExportSummary[]
-  status: 200
-}
-
-export type getApiAuctionsArchiveExportsResponse200ApplicationJson = {
-  data: ArchiveExportSummary[]
-  status: 200
-}
-
-export type getApiAuctionsArchiveExportsResponse200TextJson = {
-  data: ArchiveExportSummary[]
-  status: 200
-}
-
-export type getApiAuctionsArchiveExportsResponseSuccess = (getApiAuctionsArchiveExportsResponse200TextPlain | getApiAuctionsArchiveExportsResponse200ApplicationJson | getApiAuctionsArchiveExportsResponse200TextJson) & {
-  headers: Headers;
-};
-;
-
-export type getApiAuctionsArchiveExportsResponse = (getApiAuctionsArchiveExportsResponseSuccess)
-
-export const getGetApiAuctionsArchiveExportsUrl = () => {
-
-
-
-
-  return `https://sky.coflnet.com/api/auctions/archive/exports`
-}
-
-/**
- * @summary The archive exports of the signed-in user, newest first: waiting and running ones, and finished ones for 7 days, with a download
-link while the file is available. Needs a login, no premium (an export stays downloadable after premium ran out).
- */
-export const getApiAuctionsArchiveExports = async ( options?: RequestInit): Promise<getApiAuctionsArchiveExportsResponse> => {
-
-  const res = await fetch(getGetApiAuctionsArchiveExportsUrl(),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-)
-
-  const contentType = (res.headers.get('content-type') ?? '').toLowerCase();
-  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
-
-  const data: getApiAuctionsArchiveExportsResponse['data'] = parseGeneratedResponseBody(body)
-  return { data, status: res.status, headers: res.headers } as getApiAuctionsArchiveExportsResponse
-}
-
-
-
-
-
-export const getGetApiAuctionsArchiveExportsQueryKey = () => {
-    return [
-    `https://sky.coflnet.com/api/auctions/archive/exports`
-    ] as const;
-    }
-
-
-export const getGetApiAuctionsArchiveExportsQueryOptions = <TData = Awaited<ReturnType<typeof getApiAuctionsArchiveExports>>, TError = unknown>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getApiAuctionsArchiveExports>>, TError, TData>, fetch?: RequestInit}
-) => {
-
-const {query: queryOptions, fetch: fetchOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getGetApiAuctionsArchiveExportsQueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getApiAuctionsArchiveExports>>> = ({ signal }) => getApiAuctionsArchiveExports({ signal, ...fetchOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getApiAuctionsArchiveExports>>, TError, TData> & { queryKey: QueryKey }
-}
-
-export type GetApiAuctionsArchiveExportsQueryResult = NonNullable<Awaited<ReturnType<typeof getApiAuctionsArchiveExports>>>
-export type GetApiAuctionsArchiveExportsQueryError = unknown
-
-
-/**
- * @summary The archive exports of the signed-in user, newest first: waiting and running ones, and finished ones for 7 days, with a download
-link while the file is available. Needs a login, no premium (an export stays downloadable after premium ran out).
- */
-
-export function useGetApiAuctionsArchiveExports<TData = Awaited<ReturnType<typeof getApiAuctionsArchiveExports>>, TError = unknown>(
-  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getApiAuctionsArchiveExports>>, TError, TData>, fetch?: RequestInit}
-
- ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
-
-  const queryOptions = getGetApiAuctionsArchiveExportsQueryOptions(options)
-
-  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-
-export type postApiAuctionsArchiveExportsJobIdAbortResponse200 = {
-  data: void
-  status: 200
-}
-
-export type postApiAuctionsArchiveExportsJobIdAbortResponseSuccess = (postApiAuctionsArchiveExportsJobIdAbortResponse200) & {
-  headers: Headers;
-};
-;
-
-export type postApiAuctionsArchiveExportsJobIdAbortResponse = (postApiAuctionsArchiveExportsJobIdAbortResponseSuccess)
-
-export const getPostApiAuctionsArchiveExportsJobIdAbortUrl = (jobId: string,) => {
-
-
-
-
-  return `https://sky.coflnet.com/api/auctions/archive/exports/${jobId}/abort`
-}
-
-/**
- * @summary Stops a waiting or running archive export of the signed-in user.
- */
-export const postApiAuctionsArchiveExportsJobIdAbort = async (jobId: string, options?: RequestInit): Promise<postApiAuctionsArchiveExportsJobIdAbortResponse> => {
-
-  const res = await fetch(getPostApiAuctionsArchiveExportsJobIdAbortUrl(jobId),
-  {
-    ...options,
-    method: 'POST'
-
-
-  }
-)
-
-
-  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
-
-  const data: postApiAuctionsArchiveExportsJobIdAbortResponse['data'] = parseGeneratedResponseBody(body)
-  return { data, status: res.status, headers: res.headers } as postApiAuctionsArchiveExportsJobIdAbortResponse
-}
-
-
-
-
-
-export const getPostApiAuctionsArchiveExportsJobIdAbortMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiAuctionsArchiveExportsJobIdAbort>>, TError,{jobId: string}, TContext>, fetch?: RequestInit}
-): UseMutationOptions<Awaited<ReturnType<typeof postApiAuctionsArchiveExportsJobIdAbort>>, TError,{jobId: string}, TContext> => {
-
-const mutationKey = ['postApiAuctionsArchiveExportsJobIdAbort'];
-const {mutation: mutationOptions, fetch: fetchOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, fetch: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postApiAuctionsArchiveExportsJobIdAbort>>, {jobId: string}> = (props) => {
-          const {jobId} = props ?? {};
-
-          return  postApiAuctionsArchiveExportsJobIdAbort(jobId,fetchOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type PostApiAuctionsArchiveExportsJobIdAbortMutationResult = NonNullable<Awaited<ReturnType<typeof postApiAuctionsArchiveExportsJobIdAbort>>>
-
-    export type PostApiAuctionsArchiveExportsJobIdAbortMutationError = unknown
-
-    /**
- * @summary Stops a waiting or running archive export of the signed-in user.
- */
-export const usePostApiAuctionsArchiveExportsJobIdAbort = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiAuctionsArchiveExportsJobIdAbort>>, TError,{jobId: string}, TContext>, fetch?: RequestInit}
- ): UseMutationResult<
-        Awaited<ReturnType<typeof postApiAuctionsArchiveExportsJobIdAbort>>,
-        TError,
-        {jobId: string},
-        TContext
-      > => {
-      return useMutation(getPostApiAuctionsArchiveExportsJobIdAbortMutationOptions(options));
     }
 

@@ -1,12 +1,12 @@
 ---
 title: "Auction and Flip filters"
-description: "Documentation about all filters for our Skyblock Auction house explorer and Flipper "
+description: "Combine flip filters, set price limits and search auction history by item properties."
 order: 8
 ---
 
 
-# Flip filters
-These are filters only available for flip filtering as part of configs. Multiple filters can be combined in one filter group, here after shortened to only group. All filters in one group are combined with AND logic, so all filters must match for the flip to be selected. Filters can be combined with OR logic by creating multiple groups.
+## Flip filters
+Use these filters when making flip rules in a config. Within a group, all filters must match. Put alternatives in separate groups. For example, combine `MinProfit: 500k` with `MaxCost: 5m` in one group to require both conditions. See [auction filters](#auction-filters) for item properties.
 
 ## ForTag
 This meta filter allows you to put filters from the group into all other groups that have the selected tag.
@@ -25,13 +25,13 @@ Select flips with profit between 1 and 2 times the minprofit value.
 Volume represents the sales per day, so how many items sell in 24 hours on average. It supports values smaller than 1, eg. 0.2 means once every 5 days. Volume has anti market manipulation applied to it, so one user selling 20 items won't increase the volume by a full 20. Volume is approximately accurate based on the last 80 sales, if an item has more than 80 sales volume will usually not increase and stay at around 30 which is considered high volume and marks flips that sell often.
 
 ## Profit
-Selects estimated profit of a flip (which depends on the [flip finder](#flipfinder) that found the flip). You may place [variables](#variables) in the value to use the main filter values. Profit is calculated as `profit = target - cost - taxes`, so if you buy an item for 100m and sell it for 120m profit is ~17m.
+Selects estimated profit of a flip (which depends on the [flip finder](#flipfinder) that found the flip). You may place [variables](#variables) in the value to use the main filter values. Profit is calculated as `profit = target - cost - taxes`, so a 100M purchase with a 120M target and 4.2M in estimated fees shows 15.8M profit. Check the [actual listing and collection costs](/guides/avoid-taxes-and-losses) before you buy.
 
 ## ProfitPerUnit
-Selects estimated profit divided by stack size. For a stack of 64 items with 128k coins profit, this would be 1.97k coins profit per item (again including AH taxes). This is useful for items that are sold in stacks and not (yet) on the Bazaar, like runes.
+Selects estimated profit divided by stack size. For a stack of 64 items with 128k coins profit, this would be 2k coins profit per item (again including AH taxes). This is useful for items that are sold in stacks and not (yet) on the Bazaar, like runes.
 
 ## ProfitPercentage
-Selects estimated profit percentage of a flip, so how much profit you make compared to the cost. It is calculated as `profit_percentage = (target - cost - taxes) / cost * 100`, so if you buy an item for 100m and sell it for 120m profit is ~17%.
+Selects estimated profit percentage of a flip, so how much profit you make compared to the cost. It is calculated as `profit_percentage = (target - cost - taxes) / cost * 100`, so 15.8M profit on a 100M purchase is a 15.8% return. The filter uses the whole-number percentage (15 in this example).
 
 ## FlipFinder
 Selects the algorithm that found the flip. Allows you to blacklist certain items from one algorithm. For example you might want to have a different minprofit for the sniper finder so you could add:
@@ -43,19 +43,19 @@ FlipFinder: sniper
 To set the minprofit to just half for all flips found by the sniper finder (lbin based flips)
 
 ## BedFlip
-Selects flips still in the 20 seconds in grace period after start. As they are not directly purchaseable they have more competition than flips that can be directly purchased. This filter can be used both to select flips that are still in grace period and ones that are not.
+Select listings in the initial 20-second grace period, when the item cannot yet be bought. Other buyers can queue up during that wait. Exclude these if you prefer items you can buy immediately.
 
 ## PreApi
-Pre api flips are flips that we found based before the 1 minute api update. They have less competition because most bots are not able to find them before the api updates. The fairness system delays users that buy suspiciously fast extra on these flips to give other users a better chance to buy them. This filter allows you to select those flips. Pre api flips that are still in their bed (the first 20 seconds of an auction, in which it can't be bought) stay exclusive to Premium+ until the bed ends, because the public API never shows auctions that are still in their bed. 
+Pre-API flips are found before the public auction API updates. There may be less competition from buyers who find auctions through the public API. The fairness system can delay delivery to accounts that buy unusually fast. Combine this filter with [BedFlip](#bedflip) if you also want to distinguish listings still in the initial grace period. See [Premium Features](/wiki/premium) for Pre-API hour eligibility.
 
 ## PremPlus
-Targets flips found found by one of the prem+ instances, marked with a gray `!`. The prem+ instances run a hyper optimized version of the flip finder that is able to find flips faster than the normal finder. It was built following user requests and forwards its flips after a 1 second delay in case the main instance didn't find them yet. This filter allows you to select those flips.
+Targets flips found by one of the prem+ instances, marked with a gray `!`. The prem+ instances run a hyper optimized version of the flip finder that is able to find flips faster than the normal finder. It was built following user requests and forwards its flips after a 1 second delay in case the main instance didn't find them yet. This filter allows you to select those flips.
 
 ## CurrentMayor
 This meta filter allows you to define groups that only trigger when a certain mayor is in office in skyblock.
 
 ## LastMayor
-This meta filter allows you to define groups that only trigger when a certain mayor was in office last. This is useful for items are sold off at the end of a mayor term.
+Matches the previous SkyBlock mayor. Use it for items players tend to sell after a term ends.
 
 ## NextMayor
 This meta filter allows you to define groups that only trigger when a certain mayor is in office next. Based on public election data, it will not trigger on hidden elections. This is useful for items that rise or fall in value when a mayor is elected.
@@ -92,7 +92,7 @@ Same as [ArmorSet](#armorset) but without the helmet piece. This is useful for i
 Minimum profit of a flip, same as [profit](#profit) but only "bigger than" instead of a range. Exists for backwards compatibility and was introduced to match the main filter.
 
 ## MaxCost
-Maximum cost of a flip, same as [cost](#cost) but only "lower than" instead of a range. Exists for backwards compatibility and was introduced to match the main filter.
+The higher of the [starting bid](#startingbid) and current highest bid must be strictly below this limit. A group with `MaxCost: 5m` excludes an auction priced at exactly 5,000,000 coins. The filter remains available for compatibility with older rules and applies a strict upper bound to the auction cost.
 
 ## ReferenceAge
 The maximum age of the 3rd most recent reference (called short term median) Useful for selecting items that sell rarely and are thus more risky as price estimates may have not adjusted yet.
@@ -107,7 +107,7 @@ Moves this whitelist after the main filters (minprofit, maxcost etc) Allows you 
 Prioritizes opening matching flips with the open best/next flip hotkey (ie making them "better" in the calculation which flip to open) Only works if the hotkey is pressed after flips are received as if the hotkey is in open next mode it will always open the next flip that comes in.
 
 ## UtcHourOfDay
-Meta filter that only matches in specific hour(s) of the day based on UTC time. 8-12 includes 12:59 as its the 12th hour. Useful for enabling filters on "peak" activity hours on the auction house.
+Matches whole UTC hours. For example, `8-12` includes 08:00 through 12:59 UTC. Use it to schedule a group around periods of higher Auction House activity.
 
 ## UtcDayOfWeek
 Meta filter to only enable groups on specific days of the week based on UTC time. Sunday is 0, Saturday is 6
@@ -122,9 +122,7 @@ Meta filter to enable a group during a year of the X. Eg year of the seal or yea
 Select any piece of perfect armor with a specific tier.
 
 ## Volatility
-Normalized volatility, this metric on sniper and sniper median flips quantifies how much an item price fluctuates.
-Price changes from 20k to 19k are result in a volatility of `2`, from 20 to 5 would be a volatility of `74`.  
-Filtering for \<10 would be considered rather stable items and >30 rather volatile items.
+On Sniper and Sniper Median flips, higher normalized volatility indicates larger price swings. For example, a median change from 20 to 19 scores 2, while a change from 20 to 5 scores 74. Try `<10` for more stable prices or `>30` to investigate volatile items. Compare recent sales before relying on an estimate.
 
 ## ReferenceCount
 Count of references used for a flip. Together with high volume, this can indicate that an item is new and may be volatile.
@@ -136,7 +134,7 @@ How many days ago the oldest reference used for anti market manipulation was sol
 Meta filter to mark items to not recommend relisting on automatic flipping clients like BAF
 
 ## ReduceTargetBy
-Meta filter to reduce the target price. Values above 1 reduces by absolute number, from 0-1 uses percentage. For example 0.2 removes 20%, matches all flips and can cause flips to show up as negative profit!
+Reduces the target price on every matching flip. A value below 1 is a fraction, so `0.2` removes 20%. A value of 1 or higher subtracts that many coins. Check the adjusted profit, which can become negative.
 
 ## RelistAt
 Sets a static price to relist at (by modifying the flip target price), mostly useful for user finder. Target values are remembered and suggested when listing items for the first time (will not if it didn't sell and you relist the item).
@@ -145,7 +143,7 @@ Sets a static price to relist at (by modifying the flip target price), mostly us
 Allows filtering for the price estimation of a flip. This will always filter for the original value before [ReduceTargetBy](#reducetargetby), [CapTargetPriceAt](#captargetpriceat), or [RelistAt](#relistat) changes are applied.
 
 ## CapTargetPriceAt
-Limit target price at a certain value. If a flip estimate is lower than this it would be used, if its higher its capped.
+Caps the estimated target at your chosen value. A lower estimate stays unchanged.
 
 ## ListingSlotsLeft
 Meta filter to enable group based on how many ah spaces are left, is -1 if not supported and 0 if not known (or really full)
@@ -165,23 +163,22 @@ Example value:
 ```
 sharpness:0.5,sharpness.7:1.5,cleanItem:0.9,default:0.8
 ```
-Assuming an Aspect of the Dragon is listed clean cost 1m with sharpness 7 on it and ultimate one for all 1.
-The calculation is as follows:
+Suppose a sword has a clean value of 1M, Sharpness VII valued at 80M and an Art of War valued at 2M. With these example prices the level-specific weight overrides the general Sharpness weight.
 * Clean item: 1m * 0.9 = 900k
 * Sharpness 7: 80m * 1.5 = 120m
-* Ultimate one for all: 2m * 0.8 = 1.6m
+* Art of War: 2m * 0.8 = 1.6m
 
-=> in total target price is 122.5m  
+The weighted target is 122.5M before fees.
 
-If there is any other modifier like another enchantment or art of the war its anti market manipulated value is used, multiplied with the default weight value and then added to the target price.  
-For modifiers that commonly use more value than just 20% lower default weights are in place.  
+Supply a `default` weight for other modifiers. Unless you override a modifier explicitly, the following weights are capped at your default.
 * Talisman enrichments: 0.1
 * Recombobulator: 0.5
-* Skins and runes: 0.5
+* Skins: 0.4
+* Runes: 0.5
 
 You can override them by specifying them in the weight list. Clean item values are 1 by default.
 You can receive the current craft cost values of every craft cost finder flip by using the `Flip options menu ✥` -> `Get references`.  
-The complete list of valuable modifiers that can receive a weight is [here on github](https://github.com/Coflnet/SkyBackendForFrontend/blob/main/Helper/FlipFilters/CraftCostWeightDetailedFlipFilter.cs#L139)
+Check the [modifier list and calculation on GitHub](https://github.com/Coflnet/SkyBackendForFrontend/blob/main/Helper/FlipFilters/CraftCostWeightDetailedFlipFilter.cs#L139)
 
 ## CleanCost
 How much the item usually sells for without any modifiers, available for sniper, sniper median and craft cost finder flips.
@@ -220,9 +217,8 @@ Days until next Derpy, gets calculated once on load
 Days until next Jerry, gets calculated once on load
 
 
-# Auction filters
-These are filters available for all auctions so history, active and flip filtering.  
-These are autogenerated from the documentation and the name generaly tells you all you need to know about the filter.
+## Auction filters
+Use these filters on historical auctions, active listings and flips. The available options depend on the item.
 
 ## Reforge
 - **Type:** `Equal`
@@ -1839,9 +1835,8 @@ See the [complete Color filter guide and interactive builder](/wiki/color-filter
 - **Description:** Applied rune (level) 0 for none
 
 
-# Captured Souls
-All of the following filters are Count of Captured souls filters. There are a lot of souls to capture and they are named by how how hypixel named them in the nbt data (NAME_LEVEL)  
-Thse filters like all others only show as options on items where they have been seen at least once.
+## Captured Souls
+These filters count captured souls of a particular type and level. The names follow Hypixel’s `NAME_LEVEL` format. A filter appears on an item once the corresponding soul has been observed on that item.
 
 ## ASHFANG_200
 - **Type:** `NUMERICAL, RANGE`

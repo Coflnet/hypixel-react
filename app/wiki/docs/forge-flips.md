@@ -4,8 +4,6 @@ description: "How to find and complete SkyCofl forge flips on the website and in
 order: 5
 ---
 
-# Forge Flips Guide
-
 ## Quick answer: where do I find forge flips?
 
 There are two ways to open SkyCofl Forge Flips:
@@ -13,7 +11,7 @@ There are two ways to open SkyCofl Forge Flips:
 - **On the website:** open [sky.coflnet.com/forge](/forge).
 - **In Minecraft with the SkyCofl mod:** run **`/cofl forge`**. The shorter `/cl forge` prefix works too.
 
-The website shows the complete live list. The in-game command personalizes the results for your account, including your purse, Heart of the Mountain progress, unlocked recipes, and Quick Forge level.
+The website lists recipes with market estimates. The in-game command personalizes the results for your account, including your purse, Heart of the Mountain progress, unlocked recipes, and Quick Forge level.
 
 ## What is a forge flip?
 
@@ -27,6 +25,15 @@ A basic forge flip has four stages:
 4. Claim and sell the output on the Bazaar or Auction House.
 
 SkyCofl compares the current ingredient cost with the estimated output value. It also divides the estimated profit by the effective forge duration so recipes with very different timers can be compared.
+
+## Try one slot with Refined Mithril
+
+[The Forge](https://hypixelskyblock.minecraft.wiki/w/The_Forge) opens with two slots at Heart of the Mountain II. Each tier through VII adds one more slot. A locked slot and a locked recipe are separate checks.
+
+1. Look up [Refined Mithril](/item/REFINED_MITHRIL). The [recipe](https://hypixelskyblock.minecraft.wiki/w/Refined_Mithril) uses **160 Enchanted Mithril for one output** and takes six hours before bonuses. These values match the [NotEnoughUpdates recipe](https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO/blob/master/items/REFINED_MITHRIL.json).
+2. Price the full 160 at the quotes available now. If the ingredients average 1,000 each and the output sells for 180,000, the usual 1.25% Bazaar tax leaves 177,750. That is **17,750 profit per slot** at these example prices.
+3. Divide by the time until you can restart. Six hours gives about 2,958 coins per hour. If you return in ten hours, the same slot earns 1,775 per hour. Use the timer shown in your Forge after bonuses.
+4. Check for **Completed!** and use **Claim All** before starting another batch. A December 7, 2026 SkyCofl menu sample showed seven completed Drill Motors waiting to be claimed. Another showed Refined Mithril in progress with slots 5–7 still locked.
 
 ## Using the Forge Flips website
 
@@ -71,7 +78,7 @@ You can also use:
 
 The in-game list shows up to five recipes per page. A row contains the output, purchase cost, estimated sale value, estimated profit, profit per hour, volume, and effective duration. Hover the result to see its required ingredients and their estimated costs.
 
-The mod obtains profile-aware forge flips from `ForgeCommand` and `ForgeFlipService` in SkyModCommands. It filters out recipes that cost more than the purse known for your session. The service also accounts for profile requirements and adjusts the effective duration for your Quick Forge level.
+The mod filters out recipes that cost more than the purse known for your session. It also accounts for profile requirements and adjusts the effective duration for your Quick Forge level. In SkyModCommands, `ForgeCommand` obtains these results from `ForgeFlipService`.
 
 ### In-game arguments
 

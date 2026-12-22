@@ -3,15 +3,16 @@ import Link from "next/link";
 import { Card, CardBody, CardTitle, CardText, Col, Container, Row } from "react-bootstrap";
 import { getHeadMetadata, getCanonicalUrl } from "../../../utils/SSRUtils";
 
-const LAST_UPDATED_ISO = "2026-04-19";
-const LAST_UPDATED_LABEL = "April 19, 2026";
+const LAST_UPDATED_ISO = "2026-12-20";
+const LAST_UPDATED_LABEL = "December 20, 2026";
 
 export const metadata: Metadata = getHeadMetadata(
-    "How to Make a Lot of Money with Flipping | Advanced Strategies to 100M+ Coins",
-    "Scale from 10M to 100M+ using advanced flipping: portfolio diversification, market event exploitation, premium tools, profit reinvestment discipline."
-,
+    "How to Make a Lot of Money with Flipping | Hypixel SkyBlock",
+    "Scale Bazaar, craft and Auction House flips with tested order sizes, after-fee returns and a plan for reinvestment.",
     undefined,
-    getCanonicalUrl('/guides/making-a-lot-of-money-with-flipping')
+    [],
+    "How to Make a Lot of Money with Flipping",
+    getCanonicalUrl("/guides/making-a-lot-of-money-with-flipping")
 );
 
 export default function MakingMoneyWithFlippingPage() {
@@ -21,27 +22,31 @@ export default function MakingMoneyWithFlippingPage() {
                 <Col>
                     <Card>
                         <CardBody>
-                            <CardTitle as="h1">How to make a lot of money with flipping — the short answer</CardTitle>
+                            <CardTitle as="h1">How to make a lot of money with flipping</CardTitle>
                             <CardText className="text-muted small mb-0">
                                 Last updated <time dateTime={LAST_UPDATED_ISO}>{LAST_UPDATED_LABEL}</time>
                             </CardText>
                             <CardText>
-                                Scale from 10M to 100M+ by: (1) diversifying across Bazaar, Crafts, AuctionHouse, (2) exploiting mayor perks and events,
-                                (3) reinvesting 100% of profits (4) using premium tools for edge,
-                                (5) run multiple active flips simultaneously. Timeline: 1 week from 10M to 100M.
+                                To work from 10M toward 100M, try several Bazaar, craft and Auction House flips. Compare prices around mayor events, track
+                                completed trades and reinvest only what your next orders can use. The example timelines assume the stated net return compounds every day.
+                                Getting from 10M to 100M in one week would require about 39% net daily growth.
                             </CardText>
 
                             <CardTitle as="h2" className="mt-3">The scaling pyramid: 10M → 50M → 100M</CardTitle>
+                            <CardText>
+                                Increase an order after a smaller batch sells. Time the entire trade from buy order to claimed sale, and track coins
+                                that are still tied up in stock. The first units at a quoted price may sell faster than the rest.
+                            </CardText>
 
-                            <CardTitle as="h2" className="mt-3">Stage-based scaling (aligns with timeline)</CardTitle>
+                            <CardTitle as="h2" className="mt-3">Stage-based scaling</CardTitle>
 
                             <CardTitle as="h3">Stage 1: 0–5M</CardTitle>
                             <CardText>
-                                <strong>Goal:</strong> Build initial Coin and learn reliable, low-risk flips. Target modest daily ROI focused on consistency.
+                                <strong>Goal:</strong> Build an initial balance and learn to size small flips. Target modest daily ROI focused on consistency.
                             </CardText>
                             <ul>
-                                <li><strong>Daily ROI target:</strong> 5–10%</li>
-                                <li><strong>Time to next level:</strong> ~2 days (aggressive micro-flips + NPC/minions)</li>
+                                <li><strong>Illustrative net daily return:</strong> 5–10%</li>
+                                <li><strong>Time to next level:</strong> A player starting near 5M might reach it in 2–3 days with flips and income from other methods. At zero, start by gathering items to sell.</li>
                                 <li><strong>Strategy focus:</strong> NPC, minions, farming and instant craft flips</li>
                                 <li><strong>Typical allocation:</strong> Bazaar-heavy small stacks, fast crafts and farming income. Keep risk minimal.</li>
                             </ul>
@@ -51,8 +56,8 @@ export default function MakingMoneyWithFlippingPage() {
                                 <strong>Goal:</strong> Rapid growth using higher-frequency Bazaar and craft flips while introducing AH opportunistically.
                             </CardText>
                             <ul>
-                                <li><strong>Daily ROI target:</strong> 12–18%</li>
-                                <li><strong>Time to next level:</strong> ~7 days (with disciplined reinvestment)</li>
+                                <li><strong>Illustrative net daily return:</strong> 12–18%</li>
+                                <li><strong>Time to next level:</strong> At 12–18% per day, 5M reaches 100M in 19–27 days. Starting at 50M, a 12% return takes 7 days.</li>
                                 <li><strong>Strategy focus:</strong> Bazaar + Crafts + AH (minor)</li>
                                 <li><strong>Coin allocation example:</strong>
                                     <ul>
@@ -62,99 +67,118 @@ export default function MakingMoneyWithFlippingPage() {
                                         <li>Reserve/Event ~5%</li>
                                     </ul>
                                 </li>
-                                <li><strong>Workflow highlights:</strong> Use Top Movers/Mayor scans, keep buy orders active, and reinvest nearly all profits until you pass 50M.</li>
+                                <li><strong>Workflow highlights:</strong> Use <Link href="/topMovers">Top Movers</Link> and the <Link href="/mayor">mayor schedule</Link> to investigate price changes. Keep orders active where you can verify demand and decide how much to reinvest.</li>
                             </ul>
 
                             <CardTitle as="h3">Stage 3: 100M–1B</CardTitle>
                             <CardText>
-                                <strong>Goal:</strong> Shift toward higher-margin, lower-frequency plays; AH becomes a primary growth engine.
+                                <strong>Goal:</strong> Try higher-margin, lower-frequency trades. The Auction House can become a larger part of your portfolio once you know how to verify comparable sales.
                             </CardText>
                             <ul>
-                                <li><strong>Daily ROI target:</strong> 8–15%</li>
-                                <li><strong>Time to next level:</strong> 14–30 days</li>
+                                <li><strong>Illustrative net daily return:</strong> 8–15%</li>
+                                <li><strong>Time to next level:</strong> At 8–15% per day, 100M reaches 1B in 17–30 days.</li>
                                 <li><strong>Strategy focus:</strong> AH primary, Bazaar maintenance</li>
                                 <li><strong>Coin allocation example:</strong> More balance toward AH and high-margin crafts; Bazaar becomes maintenance.</li>
                             </ul>
 
                             <CardTitle as="h3">Stage 4: &gt;1B</CardTitle>
                             <CardText>
-                                <strong>Goal:</strong> Preserve and grow Coin with high-margin, low-risk plays. Focus on stability and selective risk.
+                                <strong>Goal:</strong> Preserve working capital and look for trades with enough confirmed sales to justify a larger position.
                             </CardText>
                             <ul>
-                                <li><strong>Daily ROI target:</strong> 5–10%</li>
+                                <li><strong>Illustrative net daily return:</strong> 5–10%</li>
                                 <li><strong>Time horizon:</strong> Indefinite — focus on long-term stability</li>
                                 <li><strong>Strategy focus:</strong> High-margin plays only, limit risk; mayor-cycle based investing selectively</li>
                             </ul>
 
-                            <CardTitle as="h2" className="mt-4">Advanced strategies for high-Coin flippers</CardTitle>
+                            <CardTitle as="h2" className="mt-4">Advanced strategies for larger trading budgets</CardTitle>
 
-                            <CardTitle as="h3">1. Exploit mayor events (1–3M per spike)</CardTitle>
+                            <CardTitle as="h3">1. Trade around mayor events</CardTitle>
                             <CardText>
-                                <strong>Strategy:</strong> Hold 5–10M in reserve. When predictable mayor perks hit, deploy aggressively.
+                                <strong>Strategy:</strong> An example event reserve is 5–10M. If a batch costing 10M yields a 10–30% net return, that is 1–3M in profit. Use price and volume history to decide if that spread is plausible.
                             </CardText>
                             <ul>
-                                <li><strong>New balance patch:</strong> Items with changed crafting costs become arbitrage opportunities. Buy materials before patch hits, sell after market reprices.</li>
-                                <li><strong>Double XP events:</strong> Items spike in demand (players farming). Flip in 2–3 day window, exit before crash.</li>
-                                <li><strong>New boss releases:</strong> Boss materials tank initially, stabilize after 1–2 weeks. Buy dips, sell stabilization (20–40% margins).</li>
+                                <li><strong>New balance patch:</strong> Compare announced recipe changes with current material prices. A change can make one ingredient more valuable and leave another with less demand.</li>
+                                <li><strong>Double XP events:</strong> Watch items used by players training the affected skill. Try a short 2–3 day holding window if the event length and sale volume support it.</li>
+                                <li><strong>New boss releases:</strong> Check the first 1–2 weeks for changes in supply and completed sales. Treat a 20–40% spread as a scenario to test after fees and sell-through.</li>
                             </ul>
 
                             <CardTitle as="h3">2. Master craft flipping</CardTitle>
                             <CardText>
-                                <strong>Craft flipping is faster money than pure Bazaar flipping.</strong>
+                                Compare profit after ingredients and fees with the time it takes to acquire materials, craft and sell the output.
                             </CardText>
                             <ul>
-                                <li><strong>High-volume recipes (5–20% margins):</strong>
+                                <li><strong>High-volume recipes:</strong> Test what a 5–20% spread leaves after fees.
                                     <ul>
                                         <li>Compacting: easy to do many of with a <Link href="/item/PERSONAL_COMPACTOR_4000">Personal Compactor</Link>.</li>
-                                        <li>In deemand items: Search for high volume items that maybe have multiple craft steps for extra profit.</li>
+                                        <li>In-demand items: Search for high-volume items with multiple crafting steps and price each step independently.</li>
                                     </ul>
                                 </li>
-                                <li><strong>High-margin recipes (20–50% margins):</strong>
+                                <li><strong>Higher-margin recipes:</strong> Check whether a 20–50% displayed spread has enough completed sales to support it.
                                     <ul>
-                                        <li>Bits items: eg Jumbo Backpacks can be a way to double your coins each time</li>
-                                        <li>Dungeon prep crafts: Items for end-game grind. Margins 30–60% if you get materials right.</li>
-                                        <li>Pet food combos: Niche but 15–30% margins. 100k–500k/flip.</li>
+                                        <li>Bits items: Compare selling a <a href="https://hypixelskyblock.minecraft.wiki/w/Jumbo_Backpack_Upgrade">Jumbo Backpack Upgrade</a> with selling other items for the same 4,000 Bits. If crafting the backpack instead, include the Greater Backpack in your cost.</li>
+                                        <li>Dungeon prep crafts: Test endgame items with an apparent 30–60% spread against the full ingredient cost and recent comparable sales.</li>
+                                        <li>Pet food crafts: An example goal is 100k–500k profit on crafts with a 15–30% spread. Check actual sale prices, ingredient costs and order depth first.</li>
                                     </ul>
                                 </li>
-                                <li><strong>Tracking:</strong> Use <Link href="/crafts">Craft Flips</Link> to monitor recipe profitability. Dump recipes with &lt;8% margin.</li>
+                                <li><strong>Tracking:</strong> Use <Link href="/crafts">Craft Flips</Link> to monitor recipe profitability. If you use an 8% margin floor, calculate it after fees and compare the result with how long the craft takes to sell.</li>
                             </ul>
 
-                            <CardTitle as="h3">3. AH flipping for high Coin (30–100%+ margins)</CardTitle>
                             <CardText>
-                                <strong>At 50M+, AH flipping should yield 30–100%+ margins on niche items.</strong>
+                                At Diamond Collection III, compare the two{' '}
+                                <a href="https://hypixelskyblock.minecraft.wiki/w/Enchanted_Diamond#Crafting">Enchanted Diamond recipes</a>.
+                                Suppose Diamonds cost 8 coins each and Blocks of Diamond cost 70 each.
                             </CardText>
                             <ul>
-                                <li><strong>Meta pets:</strong> Dragon, Phoenix, Griffin. 20M–100M price range. 20–40% margins if you buy right.</li>
-                                <li><strong>Hyperions:</strong> People are lazy and will prefer buying maxed or maxed looking Hypierions.</li>
-                                <li><strong>Dungeon equipment:</strong> New drops from balances changes. 1M–10M range. 20–60% margins in first 2 weeks.</li>
+                                <li>160 Diamonds produce one Enchanted Diamond at a cost of 1,280 coins.</li>
+                                <li>160 Blocks of Diamond produce nine at a total cost of 11,200 coins, or about 1,244.44 per finished item.</li>
+                                <li>At a sale price of 1,280 each and the base Bazaar tax of 1.25%, the first recipe loses 16 coins. The second earns 176 across nine sales.</li>
+                            </ul>
+                            <CardText>
+                                The second recipe needs more coins upfront. If you already own the ingredients, compare with what selling them directly would earn.
+                            </CardText>
+
+                            <CardTitle as="h3">3. Auction House flipping with a larger budget</CardTitle>
+                            <CardText>
+                                At 50M and above, you can compare some higher-priced niches. A 30–100% asking-price spread still needs confirmed sales and a check of listing fees and relists.
+                            </CardText>
+                            <ul>
+                                <li><strong>Pets:</strong> Compare Dragon, Phoenix and Griffin listings by exact pet, rarity, level and held item. A 20M–100M search budget or apparent 20–40% spread can cover only some variants.</li>
+                                <li><strong>Hyperions:</strong> Compare completed sales of Hyperions with the same scrolls, enchants, stars and other upgrades. Price the upgrades separately if you are adding them yourself.</li>
+                                <li><strong>Dungeon equipment:</strong> Use a 1M–10M sample budget to check new or rebalanced equipment. Compare any 20–60% apparent spreads in the first two weeks with completed sales and fees.</li>
                                 <li><strong>Tip:</strong> Use <Link href="/flipper">AH Flipper</Link> to find undervalued items.</li>
                             </ul>
 
                             <CardTitle as="h3">4. Profit reinvestment discipline</CardTitle>
                             <CardText>
-                                <strong>Reinvest 100% until 50M.</strong> After 50M, can bank 20–30% of profits safely.
+                                <strong>Example plan:</strong> Reinvest your available realized profit until 50M, then keep 20–30% of new profits liquid. Set aside enough for fees and your next purchase at every stage.
                                 <br />
-                                <strong>Why?</strong> Compounding is exponential at scale. Holding or even spending coins before that slows growth.
+                                <strong>Why:</strong> A fixed percentage compounds in a model. Larger orders can take longer and earn less per unit when they use up the best-priced buyers.
                                 <br />
-                                <strong>Banking strategy once 50M+:</strong> Hoard 10M (emergency fund) + 5–10M (opportunity fund). Rest stays deployed.
+                                <strong>Example reserve once 50M+:</strong> Set aside 10M for unexpected costs and 5–10M for opportunities if you can still fund the trades you want.
                             </CardText>
 
-                            <CardTitle as="h3">5. Use premium tools for edge</CardTitle>
+                            <CardTitle as="h3">5. Compare paid and free tools</CardTitle>
                             <CardText>
-                                <strong><Link href="/premiumBazaar">Premium Bazaar Flips</Link></strong> shows demand-based flips + real-time alerts.
+                                <strong><Link href="/premiumBazaar">Premium Bazaar Flips</Link></strong> shows flips based on live order-book demand. See the <Link href="/premium">plan comparison</Link> for notifications, tracking and pricing.
                                 <br />
                                 <strong>Cost:</strong> Premium subscription (varies)
                                 <br />
-                                <strong>ROI:</strong> Average profits of premium users vs its cost are 10x better than buying Booster Cookies.
+                                <strong>ROI:</strong> Compare the extra coins you earn with the subscription and with what the same cash budget could buy in Booster Cookies. For example, 100M of extra profit would be ten times a 10M cookie payout at the same cost.
                             </CardText>
 
                             <CardTitle as="h2" className="mt-4">Common scaling mistakes</CardTitle>
 
-                            <CardTitle as="h3">❌ Mistake: Holding Coin as "safety net"</CardTitle>
+                            <CardTitle as="h3">Mistake: Committing coins without checking the next sale</CardTitle>
                             <CardText>
-                                Once you reach 20M+, you stop reinvesting "just in case." Result: 10M in Bazaar, 3M locked, 7M liquid. You miss 30% growth from deployed Coin.
-                                <br />
-                                <strong>Fix:</strong> Reinvest 100% until 50M. Then keep only 15–20% as reserves.
+                                Suppose you have 20M, with 10M in Bazaar trades, 3M in unsold stock and 7M liquid. Review the stock and keep the reserve you
+                                need before committing more. For example, a 15–20% reserve on 20M is 3M–4M. The right figure depends on your upcoming expenses.
+                            </CardText>
+                            <CardText>
+                                Suppose 100 units cost 1,000 each and sell for 1,100 each. At the base <Link href="/guides/avoid-taxes-and-losses">Bazaar tax</Link>,
+                                you receive 108,625 and make 8,625. If you bought 200 units but the second 100 can only sell for 900 each, the second sale pays
+                                88,875 after tax. Total proceeds of 197,500 leave a 2,500 loss. You need at least 925.32 coins per unit on the second sale
+                                to break even. Round the target up to a price the Bazaar accepts.
                             </CardText>
 
                             <CardTitle as="h2" className="mt-4">Timeline and expectations</CardTitle>
@@ -163,8 +187,8 @@ export default function MakingMoneyWithFlippingPage() {
                                 <thead>
                                     <tr>
                                         <th>Coin Level</th>
-                                        <th>Daily ROI Target</th>
-                                        <th>Time to Next Level</th>
+                                        <th>Example Net Daily Return</th>
+                                        <th>Example Time to Next Level</th>
                                         <th>Strategy Focus</th>
                                     </tr>
                                 </thead>
@@ -172,19 +196,19 @@ export default function MakingMoneyWithFlippingPage() {
                                     <tr>
                                         <td>0–5M</td>
                                         <td>5–10%</td>
-                                        <td>3 days</td>
+                                        <td>2–3 days when already close to 5M</td>
                                         <td>NPC, minions, farming and instant craft flips</td>
                                     </tr>
                                     <tr>
                                         <td>5M–100M</td>
                                         <td>12–18%</td>
-                                        <td>7 days</td>
+                                        <td>19–27 days from 5M, or 7 days from 50M at 12%</td>
                                         <td>Bazaar + Crafts + AH (minor)</td>
                                     </tr>
                                     <tr>
                                         <td>100M-1B</td>
                                         <td>8–15%</td>
-                                        <td>14–30 days</td>
+                                        <td>17–30 days from 100M</td>
                                         <td>AH primary, Bazaar</td>
                                     </tr>
                                     <tr>
@@ -200,15 +224,15 @@ export default function MakingMoneyWithFlippingPage() {
 
                             <CardTitle as="h3">How long does it take to reach 100M from 1M?</CardTitle>
                             <CardText>
-                                <strong>Theoretical minimum:</strong> ~90 days (if 20% daily ROI + reinvestment)
-                                <br />
-                                <strong>Realistic:</strong> With our Premium+ plan it should take about one week. If you are just using premium or our free tier it may take a couple of weeks.
-                                Most of our premium+ users have more than 1 billion networth and make an average of 100m per day or more.
+                                At a hypothetical 20% net return each day, with all profit reinvested, 1M would cross 100M on day 26. Doing it in a week would
+                                take about 93% net growth per day. Use your own realized results to estimate a timeline. Premium tiers provide different
+                                tools and delivery speeds, and the same trade can fill differently for different players. To compare with a larger trader,
+                                100M profit in one day on 1B of deployed coins would be a 10% return for that day.
                             </CardText>
 
-                            <CardTitle as="h3">At what Coin should I stop Bazaar flipping?</CardTitle>
+                            <CardTitle as="h3">At what balance should I stop Bazaar flipping?</CardTitle>
                             <CardText>
-                                <strong>Never completely.</strong> The biggest limitation of flipping on hypixel skyblock is the limited order/auction slots. If you have multiple billions you may want to look into rare item investing.
+                                Check whether Bazaar order slots, stock or buyers limit the extra coins you can deploy. The <a href="https://hypixelskyblock.minecraft.wiki/w/Auction_House#Auctions_Limit">Auction House has active listing limits</a> too. If you consider rare items, check completed sales and how long each listing takes to sell.
                             </CardText>
 
                             <CardTitle as="h2" className="mt-4">Related guides</CardTitle>

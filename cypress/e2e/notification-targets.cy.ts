@@ -36,18 +36,26 @@ beforeEach(() => {
                 }
                 close() {}
             }
-            window.WebSocket = AuthenticatedWebSocket as unknown as typeof WebSocket
+            window.WebSocket = new Proxy(window.WebSocket, {
+                construct(original, args) {
+                    return new URL(args[0], window.location.href).pathname.endsWith('/_next/webpack-hmr')
+                        ? Reflect.construct(original, args)
+                        : new AuthenticatedWebSocket()
+                }
+            })
             window.localStorage.clear()
             window.sessionStorage.clear()
             window.localStorage.setItem('googleId', googleToken)
             window.document.cookie = 'nonEssentialCookiesAllowed=false; path=/'
         }
     })
-    cy.contains('button', /^Channels$/).click()
-    cy.get('[role="dialog"] tr').contains('td', 'First channel').should('be.visible')
 })
 
 describe('Notification channel forms', () => {
+    beforeEach(() => {
+        cy.contains('button', /^Channels$/).click()
+        cy.get('[role="dialog"] tr').contains('td', 'First channel').should('be.visible')
+    })
     it('creates a fresh channel after editing an existing one', () => {
         editChannel('First channel')
         cy.get('[placeholder="Enter name"]').clear().type('Renamed channel')
@@ -74,4 +82,43 @@ describe('Notification channel forms', () => {
         cy.contains('[role="dialog"] button', /^Update$/).click()
         cy.wait('@update').its('request.body').should('include', targets[1])
     })
+})
+
+describe('Notifier quota errors', () => {
+    const player = { id: 'b876ec32e396476ba1158438d83c67d4', name: 'Technoblade', type: 'player' }
+
+    for (const { stage, limit } of [
+        { stage: 'subscription', limit: 3 },
+        { stage: 'subscription', limit: 10 },
+        { stage: 'listener', limit: 10 }
+    ]) {
+        it(`displays the server's ${limit}-subscription limit at the ${stage} step`, () => {
+            const message = `You have reached the limit of ${limit} subscriptions. Please upgrade to ${limit === 3 ? '(starter) Premium' : 'Premium'} to add more.`
+            const rejected = { statusCode: 400, body: { slug: 'subscription_limit_reached', message } }
+            cy.intercept('POST', '**/api/notifications/listeners', stage === 'listener' ? rejected : { body: { id: 17 } }).as('listener')
+            cy.intercept('POST', '**/api/notifications/subscriptions', rejected).as('subscription')
+            cy.intercept('DELETE', '**/api/notifications/listeners', { statusCode: 204 }).as('rollback')
+            cy.intercept('GET', '**/api/item/search/technoblade*', { body: [] })
+            cy.intercept('GET', '**/api/search/technoblade*', { body: [player] })
+
+            cy.contains('button', 'New notifier').click()
+            cy.get('[role="dialog"] input[placeholder="Search item or player..."]').type(player.name.toLowerCase())
+            cy.get('[role="dialog"]').contains(player.name).click()
+            cy.get('#isPlayerAuctionCreation').check()
+            cy.contains('button', 'Create notifier').click()
+            cy.wait('@listener')
+
+            if (stage === 'subscription') {
+                cy.wait(['@subscription', '@rollback'])
+            }
+            cy.get('.Toastify__toast--error').should('have.length', 1).within(() => {
+                cy.contains(message).should('be.visible')
+                cy.contains('a', 'View plans').should('have.attr', 'href', '/premium')
+            })
+            if (stage === 'listener') {
+                cy.get('@subscription.all').should('have.length', 0)
+                cy.get('@rollback.all').should('have.length', 0)
+            }
+        })
+    }
 })

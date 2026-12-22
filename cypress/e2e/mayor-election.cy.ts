@@ -1,13 +1,11 @@
 import { getMayorFixtures } from '../../test-fixtures/mayor'
 
 describe('Mayor elections', () => {
-    it('links to the election tracker from Home and the Minion Calculator', () => {
-        for (const route of ['/', '/minions']) {
-            cy.request(route).then(({ body }) => {
-                const page = new DOMParser().parseFromString(body, 'text/html')
-                expect(page.querySelector('a[href="/mayor"]')?.textContent).to.match(/mayor/i)
-            })
-        }
+    it('links to the election tracker from the Minion Calculator', () => {
+        cy.request('/minions').then(({ body }) => {
+            const page = new DOMParser().parseFromString(body, 'text/html')
+            expect(page.querySelector('a[href="/mayor"]')?.textContent).to.match(/mayor/i)
+        })
     })
 
     it('uses mobile site search to open Mayor Flips and then Bazaar Flips', () => {

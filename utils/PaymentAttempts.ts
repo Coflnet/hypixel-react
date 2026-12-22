@@ -89,11 +89,6 @@ export function getAttemptText(attempt: Pick<PaymentAttemptStatus, 'state' | 're
 /** what the buyer is told about the attempt in `ActionRequired`: the provider waits for the buyer */
 export const ACTION_REQUIRED_MESSAGE = 'Your bank or PayPal needs a confirmation step from you before the payment can go through. Please complete it there.'
 
-/** whether the buyer can start the purchase again from the page (a final failure, not a refund) */
-export function canTryAgain(state: string | null | undefined): boolean {
-    return getAttemptOutcome(state) === 'rejected'
-}
-
 const STATE_LABELS: Record<string, string> = {
     Started: 'Started',
     Processing: 'Processing',
@@ -168,7 +163,7 @@ export function readAttempt(attempt: PaymentAttemptStatus | null | undefined, re
         rejection: {
             ...getAttemptText(attempt),
             title,
-            canRetry: canTryAgain(attempt.state),
+            canRetry: outcome === 'rejected',
             final: attempt.state !== 'Failed'
         }
     }

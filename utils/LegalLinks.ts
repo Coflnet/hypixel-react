@@ -14,6 +14,17 @@ const CANCEL_CONTRACT_LABELS: Record<LegalLocale, string> = {
     de: 'Verträge hier kündigen'
 }
 
+/** the withdrawal page with the online withdrawal function (§ 356a BGB), hosted on coflnet.com */
+const WITHDRAWAL_URLS: Record<LegalLocale, string> = {
+    en: 'https://coflnet.com/withdrawal#withdraw-contract',
+    de: 'https://coflnet.com/de/withdrawal#withdraw-contract'
+}
+
+const WITHDRAW_CONTRACT_LABELS: Record<LegalLocale, string> = {
+    en: 'Withdraw from contract',
+    de: 'Vertrag widerrufen'
+}
+
 /** German for a German browser language, English otherwise */
 export function getLegalLocaleOf(language: string | undefined): LegalLocale {
     return language?.toLowerCase().startsWith('de') ? 'de' : 'en'
@@ -30,4 +41,12 @@ export function getCancelContractUrl(locale: LegalLocale): string {
 
 export function getCancelContractLabel(locale: LegalLocale): string {
     return CANCEL_CONTRACT_LABELS[locale]
+}
+
+export function getWithdrawalUrl(locale: LegalLocale): string {
+    return WITHDRAWAL_URLS[locale]
+}
+
+export function getWithdrawContractLabel(locale: LegalLocale): string {
+    return WITHDRAW_CONTRACT_LABELS[locale]
 }

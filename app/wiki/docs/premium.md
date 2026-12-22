@@ -4,8 +4,6 @@ description: "Unlock advanced features with premium subscriptions"
 order: 6
 ---
 
-# Premium Features
-
 SkyCofl offers several premium tiers to enhance your SkyBlock experience and support the platform's development.
 
 ## Premium Tiers
@@ -33,26 +31,30 @@ SkyCofl offers several premium tiers to enhance your SkyBlock experience and sup
 - Notifications: 100
 - Low supply items access
 - Auction archive search and CSV export for the last 30 days
+- Bazaar history export in JSON for the last 180 days
 - Extended flip tracking
+- In-game profit advisor (`/cofl optimize`, with a verified Minecraft account)
 - Priority feature requests
 - Discord role
 - Green chat color in mod
 
 ### Premium+
 - Flipper delay: below 0 seconds on average, because flips that mod users find before the API lists them reach Premium+ first
-- Gets every flip before the other tiers, including pre-API flips that mod users find before the auction shows up in the Hypixel API. During an auction's bed (its first 20 seconds) pre-API flips go only to users with Pre-API hours; Premium+ gets them when the bed ends, Premium about 1 second later, and each lower tier about 0.5 seconds after the one above
+- Premium+ is first in the regular tier rollout. The usual gap is about 0.5 seconds per tier and can be longer when a higher tier's filters match the flip. Pre-API hours are a separate option for receiving eligible flips during the auction's first 20 seconds, before the auction can be bought.
+- For pre-API flips, the regular Premium rollout waits for the auction’s opening period and uses a one-second tier handoff.
 - All premium features
-- Auction archive search over the last 1,500 days (about 4 years)
+- Auction archive search for the last 1,500 days (about four years)
 - Flip replay system
+- BazaarPro access
 - **Bazaar data export** — data since 12 March 2020, 20-second resolution for last 2 weeks, 5-minute resolution for older data (5 cost units per 5 minutes; full order book = 3 units, standard = 1 unit)
 - **Auction archive export** — CSV export via queued job system (max 4 queued), data since November 2019
-- API access: default limits still apply (`30 req/10s` and `100 req/min`); valid Premium+ token auto-unblocks IP bans
+- API access keeps the default limits of 30 requests per 10 seconds and 100 requests per minute. A valid Premium+ token automatically unblocks an IP ban. See [API access and authentication](/wiki/api-access).
 - Gold chat color in mod
 - Maximum notification limits (1000)
 
 ## Getting Premium
 
-done via [https://sky.coflnet.com/premium](https://sky.coflnet.com/premium)
+Compare plans and purchase Premium on the [Premium page](/premium).
 
 ### What You Support
 - Continued development
@@ -65,10 +67,10 @@ done via [https://sky.coflnet.com/premium](https://sky.coflnet.com/premium)
 ## Frequently Asked Questions
 
 ### Can I try premium first?
-Yes! Use Linkvertise for free Starter Premium or verify your Minecraft account for test premium.
+Use [Linkvertise or LootLabs](/linkvertise) for free Starter Premium. Users who joined through an eligible referral can receive a Premium trial after [verifying their Minecraft account](/wiki/account-setup#minecraft-account-verification).
 
 ### What happens if I don't renew?
-You keep access until expiration, then revert to free tier. No data is lost.
+You keep access until the paid term ends. After that, the next active tier on your account resumes, or you return to the free tier. You keep your account and saved settings when your tier changes.
 
 ### Can I change tiers?
 Yes, you can upgrade anytime. Higher tiers pause lower ones while active.
@@ -77,4 +79,4 @@ Yes, you can upgrade anytime. Higher tiers pause lower ones while active.
 There are discounts from time to time on our subscriptions.
 
 ### Can I get refunds?
-Due to the digital nature, the fact that there is free test time and immediate access, refunds are generally not available. Contact support for exceptional cases.
+For payment issues, contact [Coflnet support](mailto:support@coflnet.com). See the [withdrawal instructions and online form](https://coflnet.com/withdrawal#withdraw-contract) for withdrawal rights.

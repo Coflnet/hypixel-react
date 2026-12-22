@@ -1,21 +1,20 @@
 import { useSyncExternalStore } from 'react'
 import { CUSTOM_EVENTS } from '../api/ApiTypes.d'
+import { SOCKET_STATE_CHANGED } from '../api/WebsocketHelper'
 import { getGoogleToken } from '../api/NotificationApi'
 
-// GoogleSignIn only ever writes the token into storage and dispatches CUSTOM_EVENTS.GOOGLE_LOGIN
-// (see completeLogin in components/GoogleSignIn/GoogleSignIn.tsx) - there is no matching "logged out"
-// event, so that's the one signal this hook needs to resubscribe to for the token to go from
-// missing/expired to present. useSyncExternalStore re-runs getSnapshot on every dispatch, so callers
-// depending on the token (e.g. useMarketAnalysis) pick it up and refetch without an inline useEffect.
+// Logins notify the current document. Remembered credentials also change in other tabs.
 function subscribe(callback: () => void): () => void {
+    window.addEventListener('storage', callback)
+    window.addEventListener('pageshow', callback)
+    window.addEventListener(SOCKET_STATE_CHANGED, callback)
     document.addEventListener(CUSTOM_EVENTS.GOOGLE_LOGIN, callback)
     return () => {
+        window.removeEventListener('storage', callback)
+        window.removeEventListener('pageshow', callback)
+        window.removeEventListener(SOCKET_STATE_CHANGED, callback)
         document.removeEventListener(CUSTOM_EVENTS.GOOGLE_LOGIN, callback)
     }
-}
-
-function getSnapshot(): string | null {
-    return getGoogleToken()
 }
 
 function getServerSnapshot(): string | null {
@@ -23,6 +22,6 @@ function getServerSnapshot(): string | null {
 }
 
 /** The current Google auth token (session/local storage), reactively updated after a login completes. */
-export function useGoogleToken(): string | null {
+export function useGoogleToken(getSnapshot = getGoogleToken): string | null {
     return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot)
 }

@@ -935,6 +935,16 @@ export const skyApiFixtures = {
       "tier": "LEGENDARY",
       "category": "SWORD"
     },
+    "ENCHANTED_BOOK": {
+      "npcSellPrice": -1,
+      "minecraftType": null,
+      "iconUrl": "https://static.coflnet.com/sky/icons/ENCHANTED_BOOK",
+      "name": "Enchanted Book",
+      "tag": "ENCHANTED_BOOK",
+      "flags": 4,
+      "tier": "COMMON",
+      "category": "OTHER"
+    },
     "STING": {
       "npcSellPrice": -1,
       "minecraftType": null,

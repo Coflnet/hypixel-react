@@ -12,6 +12,7 @@ import { useCoflCoins } from '../../utils/Hooks'
 import CoflCoinPurchaseWizard from './CoflCoinPurchaseWizard'
 import type { PurchaseCodes } from './CoflCoinPaymentSelection'
 import PurchaseElement from './PurchaseElement'
+import BillingPostcode, { useBillingPostcode } from '../BillingPostcode/BillingPostcode'
 import CountrySelect from '../CountrySelect/CountrySelect'
 import { useCountryDetection } from '../../hooks/useCountryDetection'
 import { getGeneratedApiErrorMessage } from '../../utils/GeneratedApiResponseUtils'
@@ -33,6 +34,7 @@ function Payment() {
     const [currentRedirectLink, setCurrentRedirectLink] = useState('')
     const [showAll, setShowAll] = useState(false)
     const { selectedCountry, handleCountryChange } = useCountryDetection()
+    const postcode = useBillingPostcode(selectedCountry?.value)
     const [useWizard, setUseWizard] = useState(true)
     const [isGooglePlayAvailable, setIsGooglePlayAvailable] = useState(false)
     const coflCoins = useCoflCoins()
@@ -336,6 +338,7 @@ function Payment() {
                 </Button>
             </div>
 
+            <BillingPostcode state={postcode} />
             <div className={styles.productGrid}>
                 <PurchaseElement
                     coflCoinsToBuy={1800}
@@ -356,6 +359,7 @@ function Payment() {
                     lemonsqueezyProductId="l_cc_1800"
                     googlePlayProductId="ps_cc_1800"
                     countryCode={selectedCountry ? selectedCountry.value : undefined}
+                    northernIreland={postcode.northernIreland}
                     isGooglePlayAvailable={isGooglePlayAvailable}
                 />
                 <PurchaseElement
@@ -377,6 +381,7 @@ function Payment() {
                     lemonsqueezyProductId="l_cc_5400"
                     googlePlayProductId="ps_cc_5400"
                     countryCode={selectedCountry ? selectedCountry.value : undefined}
+                    northernIreland={postcode.northernIreland}
                     isGooglePlayAvailable={isGooglePlayAvailable}
                 />
                 {!showAll ? (
@@ -410,6 +415,7 @@ function Payment() {
                             lemonsqueezyProductId="l_cc_10800"
                             googlePlayProductId="ps_cc_10800"
                             countryCode={selectedCountry ? selectedCountry.value : undefined}
+                            northernIreland={postcode.northernIreland}
                             isGooglePlayAvailable={isGooglePlayAvailable}
                         />
                         <PurchaseElement
@@ -431,6 +437,7 @@ function Payment() {
                             lemonsqueezyProductId="l_cc_21600"
                             googlePlayProductId="ps_cc_21600"
                             countryCode={selectedCountry ? selectedCountry.value : undefined}
+                            northernIreland={postcode.northernIreland}
                             isGooglePlayAvailable={isGooglePlayAvailable}
                         />
                         {coflCoins % 1800 != 0 ? (
@@ -454,6 +461,7 @@ function Payment() {
                                 lemonsqueezyProductId="l_cc_1800"
                                 googlePlayProductId="ps_cc_1800"
                                 countryCode={selectedCountry ? selectedCountry.value : undefined}
+                                northernIreland={postcode.northernIreland}
                                 isGooglePlayAvailable={isGooglePlayAvailable}
                             />
                         ) : null}

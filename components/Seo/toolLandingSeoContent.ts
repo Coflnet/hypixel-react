@@ -61,6 +61,11 @@ export const toolLandingSeoContent = {
         ],
         relatedLinks: [
             {
+                href: '/guides/minions',
+                label: 'Minion Guide',
+                description: 'Learn when storage fills, which upgrade to buy first and how to unlock more slots.'
+            },
+            {
                 href: '/bazaar',
                 label: 'Bazaar Prices',
                 description: 'Inspect the live market behind minion output and material values.'
@@ -90,7 +95,7 @@ export const toolLandingSeoContent = {
                 title: 'When Bazaar Flips is the right tool',
                 bullets: [
                     'You want lower-risk flips that can recycle capital several times per day.',
-                    'You are comparing multiple liquid items and need to sort by margin, volume, or turnover speed.',
+                    'You want to sort items by estimated profit per hour, volume or price.',
                     'You want a beginner-friendly way to scale from small coin stacks into larger daily trading volume.'
                 ]
             },
@@ -98,7 +103,7 @@ export const toolLandingSeoContent = {
                 title: 'The numbers that matter most',
                 bullets: [
                     'Spread tells you whether there is room for profit after bazaar tax.',
-                    'Volume tells you whether the item is liquid enough to fill and sell without waiting for days.',
+                    'Volume measures recent market activity. Check the orders ahead of yours to estimate how long a fill could take.',
                     'Recent price direction tells you whether the item is stable or moving against your position.'
                 ]
             },
@@ -153,12 +158,12 @@ export const toolLandingSeoContent = {
         metadataDescription:
             'Scan the Hypixel SkyBlock Auction House for undervalued items, modifier-based opportunities, and higher-margin flips. Compare listings, resale logic, and market context with SkyCofl.',
         intro: [
-            'The Item Flipper is designed for Auction House opportunities where a single listing can be mispriced, upgraded differently, or overlooked by other players. This is the tool to use when bazaar-style spread flipping is not enough.',
+            'The Auction Flipper is designed for Auction House opportunities where a single listing can be mispriced, upgraded differently, or overlooked by other players. This is the tool to use when bazaar-style spread flipping is not enough.',
             'Auction House flips usually offer higher upside than bazaar flips, but they also demand better judgment. Item quality, modifier value, relist speed, and competition all matter more than the raw price gap.'
         ],
         sections: [
             {
-                title: 'When to use the Item Flipper',
+                title: 'When to use the Auction Flipper',
                 bullets: [
                     'You want higher-margin flips on gear, pets, books, or upgraded items.',
                     'You are comfortable holding inventory longer than a normal bazaar flip.',
@@ -440,7 +445,7 @@ export const toolLandingSeoContent = {
             },
             {
                 href: '/flipper',
-                label: 'Item Flipper',
+                label: 'Auction Flipper',
                 description: 'Compare book margins with finished Auction House item opportunities.'
             },
             {
@@ -669,7 +674,7 @@ export const toolLandingSeoContent = {
         relatedLinks: [
             {
                 href: '/flipper',
-                label: 'Item Flipper',
+                label: 'Auction Flipper',
                 description: 'Compare Kat-upgraded pets with other Auction House item opportunities.'
             },
             {
@@ -792,7 +797,7 @@ export const toolLandingSeoContent = {
         relatedLinks: [
             {
                 href: '/flipper',
-                label: 'Item Flipper',
+                label: 'Auction Flipper',
                 description: 'Compare upgraded-item opportunities with standard Auction House mispricing.'
             },
             {
@@ -856,7 +861,7 @@ export const toolLandingSeoContent = {
             },
             {
                 href: '/flipper',
-                label: 'Item Flipper',
+                label: 'Auction Flipper',
                 description: 'Jump into underpriced listings when low inventory creates a fast Auction House market.'
             },
             {
@@ -899,7 +904,7 @@ export const toolLandingSeoContent = {
         relatedLinks: [
             {
                 href: '/flipper',
-                label: 'Item Flipper',
+                label: 'Auction Flipper',
                 description: 'Let the flipper find underpriced auctions for you instead of searching manually.'
             },
             {
@@ -958,7 +963,7 @@ export const toolLandingSeoContent = {
             },
             {
                 href: '/flipper',
-                label: 'Item Flipper',
+                label: 'Auction Flipper',
                 description: 'Find new Auction House opportunities, then validate them here.'
             },
             {

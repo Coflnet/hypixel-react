@@ -24,7 +24,7 @@ export default async function Page() {
         <>
             <Container>
                 <Search />
-                <h1>Item Flipper</h1>
+                <h1>Auction Flipper</h1>
                 <hr />
                 <Flipper flips={flips} />
                 <Link href="/bazaar" style={{ marginTop: '20px', display: 'inline-block' }}>

@@ -1,85 +1,81 @@
 import { Metadata } from 'next'
+import { getCanonicalUrl, getHeadMetadata } from '../../../utils/SSRUtils'
 import { JsonLd } from '../../../components/JsonLd/JsonLd'
 import Link from 'next/link'
 
-const LAST_UPDATED_ISO = "2026-06-12";
-const LAST_UPDATED_LABEL = "June 12, 2026";
+const LAST_UPDATED_ISO = "2026-12-20";
+const LAST_UPDATED_LABEL = "December 20, 2026";
 
-export const metadata: Metadata = {
-  title: 'Hypixel Skyblock Safety Squad Guide - Account Security and Scam Prevention',
-  description:
-    'Complete walkthrough of the Safety Squad quest in Hypixel Skyblock. Learn how to become a Safety Advocate, recognize common scams, protect your account, and understand the quiz answers.',
-  keywords: ['Skyblock', 'Safety Squad', 'Account Security', 'Scam Prevention', 'Safety Advocate', 'Hypixel'],
-}
+const questSteps = [
+  {
+    name: 'Talk to Susan at SkyBlock Level 10',
+    text: 'Use /hub and find Susan in the Community Center near -2, 79, 25. Volunteer for the Safety Squad and accept the training.',
+  },
+  {
+    name: 'Enter the Security Hall',
+    text: 'Go through the doorway next to Susan, talk to Brigette and follow her training. Jimmy demonstrates an item-swap scam.',
+  },
+  {
+    name: 'Pass the safety quiz',
+    text: 'Answer Brigette’s three questions and decline the membership card when asked to provide personal information.',
+  },
+  {
+    name: 'Collect the quest rewards',
+    text: 'Talk to the Security Clerk in the Security Hall for the Safety Badge, then visit Elizabeth in the Community Center for your soulbound Booster Cookie.',
+  },
+];
+
+export const metadata: Metadata = getHeadMetadata(
+  'Hypixel SkyBlock Safety Squad Guide | Safety First Quest and Quiz',
+  'Find Susan at SkyBlock Level 10, answer Brigette’s Safety First quiz and claim the Safety Badge and soulbound Booster Cookie.',
+  undefined,
+  [],
+  'Hypixel SkyBlock Safety Squad Guide',
+  getCanonicalUrl('/guides/safety-squad-guide')
+)
 
 export default function SafetySquadGuide() {
   return (
     <div className="flex justify-center">
-      <div className="prose prose-invert max-w-4xl">
+      <article className="prose prose-invert max-w-4xl">
         <JsonLd
           data={{
             '@context': 'https://schema.org',
             '@type': 'HowTo',
-            name: 'Hypixel Skyblock Safety Squad Guide',
-            description:
-              'Complete walkthrough of the Safety Squad quest in Hypixel Skyblock. Learn how to become a Safety Advocate, recognize common scams, protect your account, and understand the quiz answers.',
-            step: [
-              {
-                '@type': 'HowToStep',
-                position: 1,
-                name: 'Warp to the Hub',
-                text: 'Type /hub to warp to the Hub. Turn around 180 degrees, walk to the end of the building, and find Susan on the right.',
-              },
-              {
-                '@type': 'HowToStep',
-                position: 2,
-                name: 'Talk to Susan and volunteer',
-                text: 'Talk to Susan and select "[Absolutely!]" to volunteer for the Safety Squad. She will register you and send you to the Security Hall.',
-              },
-              {
-                '@type': 'HowToStep',
-                position: 3,
-                name: 'Listen to Brigette\'s safety training',
-                text: 'Inside the Security Hall, Brigette will teach you about account security, suspicious links, and the /report command.',
-              },
-              {
-                '@type': 'HowToStep',
-                position: 4,
-                name: 'Avoid Jimmy\'s scam',
-                text: 'Jimmy will try to scam you with a fake trade. Brigette stops him and explains how trading scams work.',
-              },
-              {
-                '@type': 'HowToStep',
-                position: 5,
-                name: 'Complete the Safety Quiz',
-                text: 'Answer three questions about account security to become a certified Safety Advocate.',
-              },
-              {
-                '@type': 'HowToStep',
-                position: 6,
-                name: 'Receive your Safety Badge',
-                text: 'Talk to the Security Clerk to receive your official Safety Badge.',
-              },
-              {
-                '@type': 'HowToStep',
-                position: 7,
-                name: 'Claim your Booster Cookie',
-                text: 'Travel to the Community Center and talk to Elizabeth to receive your Booster Cookie reward.',
-              },
-            ],
+            name: 'How to complete Hypixel SkyBlock’s Safety First quest',
+            step: questSteps.map(({ name, text }, index) => ({
+              '@type': 'HowToStep',
+              position: index + 1,
+              name,
+              text,
+            })),
           }}
         />
 
-        <h1>Hypixel Skyblock Safety Squad Guide</h1>
-
+        <h1>Hypixel SkyBlock Safety Squad Guide</h1>
         <p className="text-gray-400 text-sm mb-4">
           Last updated <time dateTime={LAST_UPDATED_ISO}>{LAST_UPDATED_LABEL}</time>
         </p>
 
         <p>
-          The Safety Squad is a tutorial quest in Hypixel Skyblock that teaches you about account security and how to recognize common scams. 
-          Completing it rewards you with a <strong>Booster Cookie</strong> and makes you a certified Safety Advocate. This guide walks you through 
-          every step of the quest with the full dialogue and explains the correct quiz answers.
+          <strong>Safety First</strong> is the Safety Squad training quest. Start it at SkyBlock Level 10
+          to earn a Safety Badge and a soulbound Booster Cookie. The quest is available on the live server as of{" "}
+          <a href="https://hypixel.net/threads/hypixel-skyblock-0-26-skyblock-resource-pack-loadouts-security-quest-and-more.6117801/">SkyBlock 0.26</a>.
+        </p>
+
+        <h2>How to complete Safety First</h2>
+        <ol>
+          {questSteps.map(({ name, text }) => <li key={name}><strong>{name}.</strong> {text}</li>)}
+        </ol>
+        <p>
+          See the community wiki entries for{" "}
+          <a href="https://hypixelskyblock.minecraft.wiki/w/Susan">Susan’s location and dialogue</a>{" "}
+          and <a href="https://hypixelskyblock.minecraft.wiki/w/Quests">the Safety First quest steps</a>.
+        </p>
+
+        <p>
+          Follow the full training dialogue below or jump to <a href="#quiz">the three quiz answers</a> and <a href="#badge">the rewards</a>.
+          The transcript was recorded on the Alpha Network. Wording, names and volunteer numbers can vary on the live server.
         </p>
 
         <h2>How to Reach Susan</h2>
@@ -88,7 +84,7 @@ export default function SafetySquadGuide() {
 
         <ol>
           <li>Type <strong>/hub</strong> to warp to the Hub</li>
-          <li>Turn around <strong>180 degrees</strong> (half rotation)</li>
+          <li>From the default spawn facing, turn around <strong>180 degrees</strong> (half rotation)</li>
           <li>Walk to the end of the building</li>
           <li>To the <strong>right</strong> you should see Susan</li>
         </ol>
@@ -96,7 +92,7 @@ export default function SafetySquadGuide() {
         <div className="bg-blue-900 border border-blue-700 rounded p-4 my-4">
           <p className="font-semibold">💡 Tip</p>
           <p className="mt-2">
-            If you don&apos;t see Susan, the update has probably not released yet (this guide is based on the version on alpha network alpha.hypixel.net and will be updated after the full release)
+            If you don&apos;t see Susan, check your SkyBlock Level and look near <strong>-2, 79, 25</strong> in the Community Center.
           </p>
         </div>
 
@@ -484,7 +480,7 @@ export default function SafetySquadGuide() {
           </p>
         </div>
 
-        <h2>The Safety Quiz</h2>
+        <h2 id="quiz">The Safety Quiz</h2>
 
         <p>
           After the training, Brigette will ask you to complete a quiz to test what you&apos;ve learned. Answer correctly to become a certified Safety Advocate.
@@ -541,7 +537,12 @@ export default function SafetySquadGuide() {
           </p>
         </div>
 
-        <h2>Receiving Your Safety Badge</h2>
+        <p>
+          <strong>Decline the membership card.</strong> The request for personal details is the last part of the test.
+          See <a href="https://hypixelskyblock.minecraft.wiki/w/Brigette">Brigette’s dialogue</a> if you get stuck.
+        </p>
+
+        <h2 id="badge">Receiving Your Safety Badge</h2>
 
         <p>
           After passing the quiz, talk to the <strong>Security Clerk</strong> to receive your official Safety Badge.
@@ -608,7 +609,7 @@ export default function SafetySquadGuide() {
         <div className="bg-green-900 border border-green-700 rounded p-4 my-4">
           <p className="font-semibold">🎉 Congratulations!</p>
           <p className="mt-2">
-            You have completed the Safety Squad quest and are now a certified Safety Advocate! You received a Booster Cookie which grants 4 days of 
+            You have completed the Safety Squad quest and are now a certified Safety Advocate! You received a soulbound <a href="https://hypixelskyblock.minecraft.wiki/w/Booster_Cookie">Booster Cookie</a> which grants 4 days of
             skill wisdom, access to convenient commands, and the ability to earn Bits.
           </p>
         </div>
@@ -633,12 +634,23 @@ export default function SafetySquadGuide() {
           <Link href="/guides/how-to-avoid-scams">How to Avoid Scams &amp; Trading Fraud</Link> guide.
         </p>
 
+        <h2>Report scams and protect your account</h2>
+        <p>
+          For an in-game scam, run <code>/report &lt;player&gt;</code> and select the chat where it happened. Keep sign-in
+          codes private, and decline requests to approve a sign-in you didn’t start. See{" "}
+          <a href="https://support.hypixel.net/hc/en-us/articles/36641400116498-Hypixel-SkyBlock-Security-Measures">Hypixel’s SkyBlock Security Measures</a>.
+        </p>
+        <p>
+          If you already shared a code, installed a suspicious file or got locked out,{" "}
+          <Link href="/guides/how-to-avoid-scams#account-recovery">follow the account recovery steps</Link>.
+        </p>
+
         <h2>Spending Your Bits Safely</h2>
 
         <p>
           The Booster Cookie you received allows you to earn <strong>Bits</strong>, which can be spent in Elizabeth&apos;s Bits shop. 
-          The <Link href="/mod">SkyCofl mod</Link> gives you the best conversion options to spend Bits on by showing real-time profitability 
-          for each item available in the Bits shop, helping you maximize the value of every Bit you earn.
+          In the <Link href="/mod">SkyCofl mod</Link>, use <Link href="/wiki/mod-commands#bitscommand">/cofl bits</Link> to compare estimated coins per Bit.
+          Check recent sales and fees before choosing a shop item to resell.
         </p>
 
         <p>
@@ -649,7 +661,7 @@ export default function SafetySquadGuide() {
             <a href="https://modrinth.com/mod/skycofl" target="_blank" rel="noopener noreferrer">Modrinth</a>
           </li>
           <li>
-            <a href="https://www.curseforge.com/minecraft/mc-mods/skycofl" target="_blank" rel="noopener noreferrer">CurseForge</a> (recommended as they manually review each release)
+            <a href="https://www.curseforge.com/minecraft/mc-mods/skycofl" target="_blank" rel="noopener noreferrer">CurseForge</a> (check the author and release page before downloading)
           </li>
           <li>
             <a href="https://github.com/Coflnet/SkyblockMod" target="_blank" rel="noopener noreferrer">GitHub</a>
@@ -664,16 +676,14 @@ export default function SafetySquadGuide() {
 
         <ul>
           <li>
-            <strong>Check mod safety:</strong> Use <a href="https://isthisarat.com" target="_blank" rel="noopener noreferrer">https://isthisarat.com</a> to 
-            detect known malicious mods (RATs — Remote Access Trojans) before downloading them.
+            <strong>Check mod safety:</strong> A scanner such as <a href="https://isthisarat.com" target="_blank" rel="noopener noreferrer">isthisarat.com</a> may flag known malicious mods (RATs — Remote Access Trojans). A clean scan cannot guarantee safety.
           </li>
           <li>
-            <strong>SkyCofl mod is verified safe:</strong> The SkyCofl mod has been reviewed by multiple independent parties. As long as you download it 
-            from official sources (Modrinth, CurseForge, or GitHub), it is safe to use.
+            <strong>Verify the download:</strong> Check the SkyCofl project and publisher on Modrinth, CurseForge or GitHub.
+            Even independent reviews of earlier releases cannot guarantee that a file someone sends you is safe.
           </li>
           <li>
-            <strong>No login required:</strong> The SkyCofl mod only supports login with non-Microsoft accounts. It does <strong>not</strong> require 
-            entering your email or a security code anywhere. Never pass in a security code to any mod, discord or website.
+            <strong>Keep login codes private:</strong> SkyCofl does not need your Microsoft security code. Never send a code to someone in a mod or Discord.
           </li>
           <li>
             <strong>Don&apos;t use random mods:</strong> Only download mods from trusted, well-known sources and authors. If a mod asks for your login 
@@ -681,15 +691,15 @@ export default function SafetySquadGuide() {
           </li>
           <li>
             <strong>Stick to safe tracker tools:</strong> Only use information-only mods that don&apos;t automate gameplay. See our{' '}
-            <Link href="/guides/safe-tracker-tools">Safe and Reliable Third-Party Tracker Tools</Link> guide for a breakdown of which tools are approved and which to avoid.
+            <Link href="/guides/safe-tracker-tools">Safe and Reliable Third-Party Tracker Tools</Link> guide for a breakdown of what to check and which features to avoid under <a href="https://support.hypixel.net/hc/en-us/articles/6472550754962-Hypixel-Allowed-Modifications">Hypixel’s mod rules</a>.
           </li>
           <li>
-            <strong>Never buy coins:</strong> Purchasing coins with real money violates Hypixel&apos;s ToS and puts your account at permanent risk of a ban or wipe. Read{' '}
+            <strong>Never buy coins:</strong> Purchasing coins from third-party sellers with real money violates Hypixel&apos;s ToS and puts your account at permanent risk of a ban or wipe. Read{' '}
             <Link href="/guides/buying-skyblock-coins">Buying Hypixel Skyblock Coins: Risks, Bans, and Safe Alternatives</Link> to understand why it&apos;s never worth it.
           </li>
           <li>
             <strong>Premium features are account-bound:</strong> Premium features of the SkyCofl mod are unlocked at the account level on the server, similar to Hypixel 
-            ranks. It is not possible to crack or pirate these features — any website offering a cracked version is a scam.
+            ranks. Treat any website offering a cracked version as a scam.
           </li>
         </ul>
 
@@ -702,12 +712,13 @@ export default function SafetySquadGuide() {
             <li>☐ Listen to Brigette&apos;s safety training</li>
             <li>☐ Avoid getting scammed by Jimmy</li>
             <li>☐ Complete the Safety Quiz (3 questions)</li>
+            <li>☐ Decline the membership card</li>
             <li>☐ Talk to the Security Clerk for your badge</li>
             <li>☐ Visit Elizabeth in the Community Center for your Booster Cookie</li>
-            <li>☐ Install the SkyCofl mod from official sources for Bits shop profitability tools (/cofl bits)</li>
+            <li>☐ Optional — install the SkyCofl mod from official sources for Bits shop profitability tools (/cofl bits)</li>
           </ul>
         </div>
-      </div>
+      </article>
     </div>
   )
 }

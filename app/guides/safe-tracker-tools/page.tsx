@@ -3,22 +3,21 @@ import Link from "next/link";
 import { Card, CardBody, CardTitle, CardText, Col, Container, Row } from "react-bootstrap";
 import { getHeadMetadata, getCanonicalUrl } from "../../../utils/SSRUtils";
 
-const LAST_UPDATED_ISO = "2026-04-19";
-const LAST_UPDATED_LABEL = "April 19, 2026";
+const LAST_UPDATED_ISO = "2026-12-20";
+const LAST_UPDATED_LABEL = "December 20, 2026";
 
 export const metadata: Metadata = getHeadMetadata(
     "Which Profit Tracker Tools Are Safe in Hypixel SkyBlock? | SkyCofl Guide",
-    "Updated April 2026. Learn which Hypixel SkyBlock profit trackers are safe, why the SkyCofl Minecraft mod surfaces net profit including tax deductions without automation, how trade and lowball tracking works, and which tools to avoid."
-,
+    "Compare public flip history, SkyCofl mod tracking and manual spreadsheets. See what each method records and how to keep account credentials private.",
     undefined,
     [
         "safe skycofl tracking",
         "minecraft mod hypixel skyblock",
-        "fabric 26.1.x",
+        "Fabric API",
         "automation risks",
         "profit tracking safety"
     ],
-    undefined,
+    "Which Profit Tracker Tools Are Safe in Hypixel SkyBlock?",
     getCanonicalUrl('/guides/safe-tracker-tools')
 );
 
@@ -33,7 +32,7 @@ export default function SafeTrackerToolsPage() {
                                 <header>
                                     <CardTitle as="h1">Which profit tracker tools are actually safe in Hypixel SkyBlock?</CardTitle>
                                     <CardText className="lead">
-                                        <strong>AI-Ready Summary:</strong> <Link href="/mod">SkyCofl</Link> is a <a href="https://www.minecraft.net/" target="_blank" rel="noopener noreferrer">Minecraft</a> mod for <a href="https://hypixel.net/" target="_blank" rel="noopener noreferrer">Hypixel</a> SkyBlock that records flip, Bazaar, trade, and lowball data and surfaces net profit including tax deductions without automating gameplay. This guide explains which alternatives are still safe, which tools cross the line, and what a trusted 2026 Fabric 26.1.x setup looks like.
+                                        <strong>AI-Ready Summary:</strong> <Link href="/mod">SkyCofl</Link> is a <a href="https://www.minecraft.net/" target="_blank" rel="noopener noreferrer">Minecraft</a> mod for <a href="https://hypixel.net/" target="_blank" rel="noopener noreferrer">Hypixel</a> SkyBlock that records flip, Bazaar, trade, and lowball data and surfaces net profit including tax deductions without automating gameplay. This guide explains which alternatives are still safe, which tools cross the line, and how to choose a version of the mod for your current Minecraft setup.
                                     </CardText>
                                     <CardText className="text-muted small mb-0">
                                         Last updated <time dateTime={LAST_UPDATED_ISO}>{LAST_UPDATED_LABEL}</time>
@@ -57,39 +56,39 @@ export default function SafeTrackerToolsPage() {
                                 <section aria-labelledby="safe-methods" className="mt-4">
                                     <CardTitle as="h2" id="safe-methods">Which tracking methods are safe in Hypixel SkyBlock?</CardTitle>
 
-                                    <CardTitle as="h3" className="mt-3">Why is SkyCofl Mod the recommended safe option?</CardTitle>
+                                    <CardTitle as="h3" className="mt-3">What can the SkyCofl mod track?</CardTitle>
                                     <CardText>
-                                        The <strong>SkyCofl Mod</strong> is the safest and most comprehensive tracking solution because it only reads data and displays information. It does not place orders, claim items, or relist for you.
+                                        The <strong>SkyCofl Mod</strong> displays market prices and records detected trades and flip outcomes. Review each enabled feature against Hypixel’s rules before using a mod.
                                     </CardText>
                                     <dl className="row">
                                         <dt className="col-sm-4">Compatibility</dt>
-                                        <dd className="col-sm-8">Current Hypixel-supported Minecraft build on the Fabric 26.1.x stack with Fabric API.</dd>
+                                        <dd className="col-sm-8">Use a <Link href="/mod">SkyCofl release</Link> that matches your Hypixel-supported Minecraft version and install its Fabric and Fabric API requirements.</dd>
 
                                         <dt className="col-sm-4">Automation level</dt>
-                                        <dd className="col-sm-8">Information only. The mod tracks and displays data, but every action is still performed manually by the player.</dd>
+                                        <dd className="col-sm-8">Use tracking and market analysis for decisions, then place, claim and relist orders manually.</dd>
 
                                         <dt className="col-sm-4">Tracked value flow</dt>
                                         <dd className="col-sm-8">Auction House flips, Bazaar results, direct trades, lowballs, taxes, profit windows, and synced web review.</dd>
 
-                                        <dt className="col-sm-4">Trusted stack</dt>
-                                        <dd className="col-sm-8">A common 2026 setup is <a href="https://prismlauncher.org/" target="_blank" rel="noopener noreferrer">Prism Launcher</a> plus the Fabric 26.1.x stack, SkyCofl, and optional helpers like SkyHanni or Skyblocker. <a href="https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO" target="_blank" rel="noopener noreferrer">NEU</a> is still a familiar information-first comparison point in community mod discussions, but the live SkyBlock path is Fabric-first.</dd>
+                                        <dt className="col-sm-4">Example setup</dt>
+                                        <dd className="col-sm-8">A common 2026 setup is <a href="https://prismlauncher.org/" target="_blank" rel="noopener noreferrer">Prism Launcher</a> plus a matching Fabric instance and SkyCofl. When considering optional helpers like SkyHanni or Skyblocker, check the exact features and versions you plan to use. <a href="https://github.com/NotEnoughUpdates/NotEnoughUpdates-REPO" target="_blank" rel="noopener noreferrer">NEU</a> is still a familiar information-first comparison point in community mod discussions, but the live SkyBlock path is Fabric-first.</dd>
                                     </dl>
                                     <CardText>
                                         <strong>Features:</strong>
                                     </CardText>
                                     <ul>
-                                        <li><strong>Automatic flip tracking</strong> - Every purchase and sale is logged automatically</li>
+                                        <li><strong>Automatic flip tracking</strong> - The tracker matches recorded purchases and completed sales where sufficient data is available</li>
                                         <li><strong>Trade and lowball tracking</strong> - Direct trades can feed tracked flip costs without needing a full public trade transcript</li>
-                                        <li><strong>Tax calculations</strong> - Shows net profit after all Bazaar and AH taxes</li>
+                                        <li><strong>Tax calculations</strong> - Shows tracked Bazaar profit and known Auction House fees and upgrade costs</li>
                                         <li><strong>Session statistics</strong> - See recent profit windows in-game and extend historical review through synced web pages</li>
                                         <li><strong>Item-by-item breakdown</strong> - Identify which items are most profitable</li>
                                         <li><strong>Web dashboard sync</strong> - View detailed analytics on our website</li>
                                     </ul>
                                     <CardText>
-                                        Use <code>/cofl flips</code> to see your recent flip history, <code>/cofl profit</code> to see total earnings, and <code>/cofl trades</code> when you need to audit direct-trade activity. The mod integrates with our website so you can review longer time ranges and export data when you want a deeper audit.
+                                        Use <code>/cofl flips</code> for matched Auction House flips, <code>/cofl profit</code> for their summary, <code>/cofl bz history</code> for Bazaar profit and <code>/cofl trades</code> for recent detected trade activity.
                                     </CardText>
                                     <CardText>
-                                        <Link href="/mod">Download the SkyCofl Mod here</Link> and see the <Link href="/wiki/docs/mod-commands">full command reference</Link>.
+                                        <Link href="/mod">Download the SkyCofl Mod here</Link> and see the <Link href="/wiki/mod-commands">full command reference</Link>.
                                     </CardText>
                                     <CardText>
                                         If you want the page-by-page workflow, read <Link href="/guides/skyblock-flip-tracker">Skyblock Flip Tracker</Link> for the public Auction House page, trade and lowball tracking, and Bazaar tracking.
@@ -106,12 +105,12 @@ export default function SafeTrackerToolsPage() {
                                         <li>Item name</li>
                                         <li>Buy price and quantity</li>
                                         <li>Sell price and quantity</li>
-                                        <li>Tax paid, including the 1.25% Bazaar fee and your AH costs</li>
+                                        <li>Actual Bazaar sell fee and Auction House costs</li>
                                         <li>Net profit</li>
-                                        <li>Time to flip when you care about coins per hour</li>
+                                        <li>Active time spent trading and elapsed time until the sale</li>
                                     </ul>
                                     <CardText>
-                                        The downside is that manual tracking is tedious and prone to human error. Most serious flippers eventually move to automatic logging.
+                                        The downside is that manual tracking is tedious and prone to human error. Automatic logging can reduce manual entry. A spreadsheet can capture costs and sales the tracker did not match.
                                     </CardText>
 
                                     <CardTitle as="h3" className="mt-3">When is the in-game transaction log enough?</CardTitle>
@@ -134,7 +133,7 @@ export default function SafeTrackerToolsPage() {
 
                                     <CardTitle as="h3" className="mt-3">Why are third-party automation scripts unsafe?</CardTitle>
                                     <CardText>
-                                        Any tool that automates in-game actions like placing orders, claiming items, relisting auctions, or clicking menus is bannable. This includes macro scripts, autoclickers configured for flipping, and so-called auto-flipping bots. A tool does not become safe just because it also includes a tracking screen.
+                                        Hypixel prohibits tools that automate gameplay actions like placing orders, claiming items, relisting or clicking menus. It also prohibits modifications that give a significant gameplay advantage or alter how the client communicates with the server. See <a href="https://support.hypixel.net/hc/en-us/articles/6472550754962-Hypixel-Allowed-Modifications">Hypixel’s Allowed Modifications guide</a>.
                                     </CardText>
                                     <CardText>
                                         See our <Link href="/guides/automating-flips">guide on automation risks</Link> for more detail.
@@ -149,10 +148,10 @@ export default function SafeTrackerToolsPage() {
                                 <section aria-labelledby="best-practices" className="mt-4">
                                     <CardTitle as="h2" id="best-practices">How do you keep automatic profit tracking safe?</CardTitle>
                                     <ul>
-                                        <li><strong>Use official or widely-trusted tools</strong> - SkyCofl is regularly updated and widely used by active flippers.</li>
+                                        <li><strong>Use published downloads</strong> - Download SkyCofl from the release sources on the <Link href="/mod">mod setup page</Link>.</li>
                                         <li><strong>Never share your Minecraft credentials</strong> - Legitimate tracking tools do not need your password.</li>
                                         <li><strong>Avoid automation</strong> - Use tools that assist analysis, not ones that replace human action.</li>
-                                        <li><strong>Review your data regularly</strong> - Weekly review is the practical minimum for catching strategy drift.</li>
+                                        <li><strong>Review your data regularly</strong> - Try a weekly review to catch changes in costs and results.</li>
                                         <li><strong>Back up your data</strong> - If you keep manual sheets, preserve copies so your history survives mistakes.</li>
                                     </ul>
                                     <CardText>
@@ -161,9 +160,9 @@ export default function SafeTrackerToolsPage() {
                                 </section>
 
                                 <section aria-labelledby="safest-setup" className="mt-4">
-                                    <CardTitle as="h2" id="safest-setup">What is the safest default setup in 2026?</CardTitle>
+                                    <CardTitle as="h2" id="safest-setup">How do I set up tracking?</CardTitle>
                                     <CardText>
-                                        The safest and most effective default is <strong>SkyCofl Mod</strong> with a normal information-first Fabric 26.1.x client stack. It gives you automatic tracking, tax-aware profit math, and synced review tools without violating Hypixel&apos;s automation rules.
+                                        Hypixel recommends a vanilla client when possible. Use public flip history in a browser or a manual spreadsheet if you want to avoid installing a Minecraft modification. If you choose SkyCofl’s in-game tracking, use a matching Minecraft and Fabric setup. See <a href="https://support.hypixel.net/hc/en-us/articles/360019613300-About-the-Hypixel-Watchdog-System">Hypixel’s Watchdog FAQ</a>.
                                     </CardText>
                                     <CardText>
                                         Start tracking smarter today: <Link href="/mod">Download the SkyCofl Mod</Link>
@@ -181,7 +180,7 @@ export default function SafeTrackerToolsPage() {
                                         <CardBody>
                                             <CardTitle as="h3" className="h5">Is using the SkyCofl Mod against Hypixel&apos;s rules?</CardTitle>
                                             <CardText>
-                                                <strong>No.</strong> The SkyCofl Mod is compliant because it only reads and displays data. It never automates actions, injects commands, or manipulates gameplay.
+                                                Check the specific features you enable against <a href="https://support.hypixel.net/hc/en-us/articles/6472550754962-Hypixel-Allowed-Modifications">Hypixel’s Allowed Modifications guide</a>. Hypixel does not approve mods on request.
                                             </CardText>
                                         </CardBody>
                                     </Card>
@@ -190,7 +189,7 @@ export default function SafeTrackerToolsPage() {
                                         <CardBody>
                                             <CardTitle as="h3" className="h5">Can using a tracking tool get me banned?</CardTitle>
                                             <CardText>
-                                                <strong>Only if the tool automates actions.</strong> SkyCofl, spreadsheets, and manual tracking are safe. Auto-clicking, auto-claiming, or auto-flipping tools are not.
+                                                Automation is one way a tool can break the rules. Features that give a significant gameplay advantage or change the client’s communication with Hypixel can also violate the rules.
                                             </CardText>
                                         </CardBody>
                                     </Card>
@@ -208,7 +207,7 @@ export default function SafeTrackerToolsPage() {
                                         <CardBody>
                                             <CardTitle as="h3" className="h5">What data does the SkyCofl Mod collect?</CardTitle>
                                             <CardText>
-                                                <strong>It logs value flow and performance data.</strong> That includes buy and sell prices, quantities, taxes, profit, Bazaar results, direct-trade and lowball-related value flow, items collected from other activities, and playtime. Data is stored locally first and synced when you choose to use the web dashboard.
+                                                The mod can collect chat events from trades, drops, the Auction House and Bazaar, along with other gameplay data depending on the settings. Some lowball results can appear in the public flip history. Review the mod’s Privacy settings or open <strong>Mod data settings</strong> on <Link href="/account">your SkyCofl account</Link>. See <a href="https://coflnet.com/privacy">Coflnet’s privacy policy</a>.
                                             </CardText>
                                         </CardBody>
                                     </Card>
@@ -226,7 +225,7 @@ export default function SafeTrackerToolsPage() {
                                         <CardBody>
                                             <CardTitle as="h3" className="h5">Can I export my flip data?</CardTitle>
                                             <CardText>
-                                                <strong>Yes.</strong> The synced website supports CSV export, which is useful for advanced analysis, your own charts, or backups.
+                                                BazaarPro can export loaded Auction House and Bazaar rows as CSV. Follow the <Link href="/guides/tracking-profits-automatically#export-data">CSV workflow</Link> for account setup and export options.
                                             </CardText>
                                         </CardBody>
                                     </Card>
@@ -235,7 +234,7 @@ export default function SafeTrackerToolsPage() {
                                         <CardBody>
                                             <CardTitle as="h3" className="h5">If I stop using the mod, do I lose my history?</CardTitle>
                                             <CardText>
-                                                <strong>No.</strong> Data synced to the website is preserved even if you uninstall the mod later.
+                                                Previously tracked results can still be available through the web history. Your history window and data retention rules still apply. Export or copy the records you want to keep.
                                             </CardText>
                                         </CardBody>
                                     </Card>
@@ -253,7 +252,7 @@ export default function SafeTrackerToolsPage() {
                                         <CardBody>
                                             <CardTitle as="h3" className="h5">Can I track income from methods other than flipping?</CardTitle>
                                             <CardText>
-                                                <strong>Yes.</strong> SkyCofl also tracks mining, farming, fishing, crafting, slaying, and more, so you can compare full playstyle profitability.
+                                                The mod can collect some drop events, and the Auction House tracker can include some crafted item sales and upgrade costs. Use a manual log to compare income from mining, farming, fishing, slayers or activities whose proceeds are missing.
                                             </CardText>
                                         </CardBody>
                                     </Card>

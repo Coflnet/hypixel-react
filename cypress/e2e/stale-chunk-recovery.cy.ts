@@ -15,6 +15,18 @@ const noWebpackFrameStack = [
 ].join('\n')
 
 describe('isStaleChunkError', () => {
+    it('recognises missing API exports in mixed auction chunks on Chrome and Safari', () => {
+        const stack = 'https://sky.coflnet.com/_next/static/chunks/5997-fe296eb144ff0194.js:1:21120'
+        for (const method of ['getItemImageUrl', 'unsubscribeUpdates']) {
+            const chrome = new TypeError(`Cannot read properties of undefined (reading '${method}')`)
+            const safari = new TypeError(`undefined is not an object (evaluating 'v.A.${method}')`)
+            expect(isStaleChunkError(Object.assign(chrome, { stack: '    at ee (' + stack + ')' }))).to.equal(true)
+            expect(isStaleChunkError(Object.assign(safari, { stack: '@' + stack }))).to.equal(true)
+            expect(isStaleChunkError(Object.assign(chrome, { stack: 'at render (extension.js:1:2)' }))).to.equal(false)
+        }
+        expect(isStaleChunkError(Object.assign(new TypeError("Cannot read properties of undefined (reading 'item')"), { stack }))).to.equal(false)
+    })
+
     it('is true for the exact production error (message + webpack stack frame)', () => {
         const error = Object.assign(new Error("Cannot read properties of undefined (reading 'call')"), { stack: webpackFrameStack })
         expect(isStaleChunkError(error)).to.equal(true)
@@ -142,7 +154,7 @@ describe('Stale chunk recovery (react error boundary)', () => {
         })
 
         it('reloads when the server runs a different build', () => {
-            cy.intercept('GET', '**/api/build-id', { body: 'some-newer-build-id', headers: { 'content-type': 'text/plain' } }).as('buildId')
+            cy.intercept('GET', '**/build-id', { body: 'some-newer-build-id', headers: { 'content-type': 'text/plain' } }).as('buildId')
             visitWithSkewError()
             cy.wrap(null).should(() => expect(pageLoads).to.equal(2))
             cy.contains('Bazaar data').should('be.visible')
@@ -151,8 +163,8 @@ describe('Stale chunk recovery (react error boundary)', () => {
         })
 
         it('shows the error page without reloading when the server runs the same build', () => {
-            cy.request('/api/build-id').then(response => {
-                cy.intercept('GET', '**/api/build-id', { body: response.body, headers: { 'content-type': 'text/plain' } }).as('buildId')
+            cy.request('/build-id').then(response => {
+                cy.intercept('GET', '**/build-id', { body: response.body, headers: { 'content-type': 'text/plain' } }).as('buildId')
             })
             visitWithSkewError()
             cy.contains('Unable to load this page', { timeout: 15000 }).should('be.visible')
@@ -162,7 +174,7 @@ describe('Stale chunk recovery (react error boundary)', () => {
         })
 
         it('shows the error page without reloading when the build id request fails', () => {
-            cy.intercept('GET', '**/api/build-id', { statusCode: 500, body: 'boom' }).as('buildId')
+            cy.intercept('GET', '**/build-id', { statusCode: 500, body: 'boom' }).as('buildId')
             visitWithSkewError()
             cy.contains('Unable to load this page', { timeout: 15000 }).should('be.visible')
             cy.wait('@buildId')

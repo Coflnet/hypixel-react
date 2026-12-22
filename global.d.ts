@@ -270,27 +270,8 @@ interface MinionRankingOptions {
     limit: number
 }
 
-interface MinionRanking {
-    name?: string
-    tier: number
-    coinsPerDay: number
-    experiencePerDay: number
-    setupCost: number
-    paybackDays?: number | null
-    secondsBetweenHarvests: number
-    hoursToFill: number
-    storageLimited: boolean
-    compacted: boolean
-    missingRequirements?: string[] | null
-    unpricedIngredients?: string[] | null
-    productTags?: string[] | null
-    itemPages?: string[] | null
-}
-
-interface MinionRankingResponse {
-    minions?: MinionRanking[] | null
-    generatedAt: string
-}
+type MinionRanking = import('./api/_generated/skyApi.schemas').MinionRanking
+type MinionRankingResponse = import('./api/_generated/skyApi.schemas').MinionRankingResponse
 
 interface API {
     search(searchText: string): Promise<SearchResultItem[]>
@@ -305,7 +286,7 @@ interface API {
     subscribeActiveAuctions(
         tags: string[],
         filter: { [key: string]: string },
-        knownUuids: string[],
+        getKnownUuids: () => string[],
         onAuction: (auction: ActiveAuctionPreview) => void,
         onGone: (gone: { uuid: string; reason: string }) => void,
         onErrorCallback?: Function
@@ -371,7 +352,7 @@ interface API {
     getProfitableCrafts(): Promise<ProfitableCraft[]>
     getCraftAcquisitionPlan(itemTag: string, quantity?: number, forceCraft?: boolean): Promise<CraftAcquisitionPlan>
     getBestMinions(options: MinionRankingOptions): Promise<MinionRankingResponse>
-    getLowSupplyItems(): Promise<LowSupplyItem[]>
+    getLowSupplyItems(token: string, signal?: AbortSignal): Promise<LowSupplyItem[]>
     sendFeedback(feedbackKey: string, feedback: any): Promise<void>
     triggerPlayerNameCheck(playerUUID: string): Promise<void>
     getPlayerProfiles(playerUUID): Promise<SkyblockProfile[]>
@@ -731,6 +712,8 @@ interface BazaarSnapshot {
     timeStamp: Date
     buyOrders: BazaarOrder[]
     sellOrders: BazaarOrder[]
+    // Server clock when the response was sent (HTTP Date header), for scheduling the next poll
+    serverTime?: Date
 }
 
 enum DateRange {

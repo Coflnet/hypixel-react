@@ -54,6 +54,14 @@ export interface AccountDeletionResult {
   retained?: string[] | null;
 }
 
+export interface AcquisitionFill {
+  /** @nullable */
+  source?: string | null;
+  quantity: number;
+  unitPrice: number;
+  cost: number;
+}
+
 /**
  * @nullable
  */
@@ -202,6 +210,345 @@ export interface AdvancedAnalysisResult {
   uniqueSellers: number;
   /** @nullable */
   topBuyers?: BuyerShare[] | null;
+}
+
+/**
+ * Supply disabled and optionally a snooze duration or the next Derpy term.
+ */
+export interface AdvisorPreferenceUpdate {
+  disabled: boolean;
+  /** @nullable */
+  snoozeMinutes?: number | null;
+  /** @nullable */
+  until?: string | null;
+}
+
+export interface ValueEstimate {
+  /** @nullable */
+  oneOffProfit?: number | null;
+  /** @nullable */
+  coinsPerHour?: number | null;
+  /** @nullable */
+  rateBasis?: string | null;
+  /** @nullable */
+  activeMinutes?: number | null;
+  /** @nullable */
+  activeMinutesMin?: number | null;
+  /** @nullable */
+  activeMinutesMax?: number | null;
+  /** @nullable */
+  runsAloneMinutes?: number | null;
+  /** @nullable */
+  upfrontCost?: number | null;
+  /** @nullable */
+  resaleValue?: number | null;
+  /** @nullable */
+  paybackHours?: number | null;
+  /** @nullable */
+  paybackHoursFull?: number | null;
+  /** @nullable */
+  paybackDays?: number | null;
+  /** @nullable */
+  confidence?: string | null;
+  /** @nullable */
+  basis?: string | null;
+}
+
+export interface StepPurchase {
+  /** @nullable */
+  tag?: string | null;
+  /** @nullable */
+  name?: string | null;
+  /** @nullable */
+  amount?: number | null;
+  /** @nullable */
+  onOrder?: number | null;
+  /** @nullable */
+  orderFilledBaseline?: number | null;
+  /** @nullable */
+  orderCountedAt?: string | null;
+  /** @nullable */
+  market?: string | null;
+}
+
+export interface StepTravel {
+  /** @nullable */
+  island?: string | null;
+  /** @nullable */
+  zones?: string[] | null;
+  zoneOnly: boolean;
+}
+
+export interface GuideStep {
+  /** @nullable */
+  text?: string | null;
+  /** @nullable */
+  onClick?: string | null;
+  /** @nullable */
+  status?: string | null;
+  /** @nullable */
+  done?: number | null;
+  /** @nullable */
+  total?: number | null;
+  purchase?: StepPurchase;
+  travel?: StepTravel;
+}
+
+export interface GuidePosition {
+  x: number;
+  y: number;
+  z: number;
+}
+
+export interface TaskRequirement {
+  /** @nullable */
+  kind?: string | null;
+  /** @nullable */
+  key?: string | null;
+  target: number;
+  /** @nullable */
+  label?: string | null;
+  hard: boolean;
+  /** @nullable */
+  met?: boolean | null;
+  /** @nullable */
+  current?: number | null;
+  /** @nullable */
+  currentText?: string | null;
+  /** @nullable */
+  targetAmount?: number | null;
+  /** @nullable */
+  deficit?: number | null;
+  /** @nullable */
+  deficitUnit?: string | null;
+}
+
+export interface ItemSource {
+  /** @nullable */
+  text?: string | null;
+  /** @nullable */
+  click?: string | null;
+}
+
+export interface RequiredItem {
+  /** @nullable */
+  itemTag?: string | null;
+  /** @nullable */
+  name?: string | null;
+  /** @nullable */
+  reason?: string | null;
+  estimatedPrice: number;
+  /** @nullable */
+  owned?: boolean | null;
+  /** @nullable */
+  category?: string | null;
+  source?: ItemSource;
+  placeable: boolean;
+}
+
+export interface MaterialNeed {
+  /** @nullable */
+  itemId?: string | null;
+  count: number;
+  /** @nullable */
+  type?: string | null;
+  /** @nullable */
+  name?: string | null;
+  cost: number;
+  unitCost: number;
+}
+
+export interface ForgePick {
+  /** @nullable */
+  itemId?: string | null;
+  /** @nullable */
+  itemName?: string | null;
+  durationSeconds: number;
+  profitPerHour: number;
+  requiredHotMLevel: number;
+  /** @nullable */
+  profitPerCraft?: number | null;
+  volumePerDay: number;
+  craftCost: number;
+  sellPrice: number;
+  medianPrice: number;
+  /** @nullable */
+  sellsOn?: string | null;
+  /** @nullable */
+  ingredients?: MaterialNeed[] | null;
+}
+
+export interface KatPick {
+  /** @nullable */
+  itemTag?: string | null;
+  /** @nullable */
+  rarity?: string | null;
+  /** @nullable */
+  originAuction?: string | null;
+  purchaseCost: number;
+  materialCost: number;
+  upgradeCost: number;
+  profit: number;
+  hours: number;
+  /** @nullable */
+  materials?: MaterialNeed[] | null;
+}
+
+export interface SlotPlan {
+  /** @nullable */
+  forge?: ForgePick[] | null;
+  kat?: KatPick;
+}
+
+export interface RecommendationAction {
+  /** @nullable */
+  id?: string | null;
+  /** @nullable */
+  label?: string | null;
+  /** @nullable */
+  hover?: string | null;
+}
+
+export interface Recommendation {
+  /** @nullable */
+  kind?: string | null;
+  /** @nullable */
+  id?: string | null;
+  /** @nullable */
+  type?: string | null;
+  /** @nullable */
+  title?: string | null;
+  /** @nullable */
+  summary?: string | null;
+  /** @nullable */
+  onClick?: string | null;
+  /** @nullable */
+  taskName?: string | null;
+  value?: ValueEstimate;
+  /** @nullable */
+  steps?: GuideStep[] | null;
+  /** @nullable */
+  startAsGoal?: string | null;
+  /** @nullable */
+  liveStatus?: string | null;
+  /** @nullable */
+  positions?: GuidePosition[] | null;
+  /** @nullable */
+  requirements?: TaskRequirement[] | null;
+  /** @nullable */
+  requiredItems?: RequiredItem[] | null;
+  /** @nullable */
+  attachTo?: string | null;
+  /** @nullable */
+  dueAt?: string | null;
+  /** @nullable */
+  refreshAt?: string | null;
+  /** @nullable */
+  expiresAt?: string | null;
+  /** @nullable */
+  dataState?: string | null;
+  /** @nullable */
+  dataSeenAt?: string | null;
+  /** @nullable */
+  affordable?: boolean | null;
+  plan?: SlotPlan;
+  /** @nullable */
+  actions?: RecommendationAction[] | null;
+}
+
+export interface SuppressedRecommendation {
+  /** @nullable */
+  kind?: string | null;
+  /** @nullable */
+  itemId?: string | null;
+  /** @nullable */
+  title?: string | null;
+  /** @nullable */
+  reason?: string | null;
+  /** @nullable */
+  snoozedUntil?: string | null;
+}
+
+export interface RecommendationProviderStatus {
+  /** @nullable */
+  provider?: string | null;
+  /** @nullable */
+  kinds?: string[] | null;
+  /** @nullable */
+  state?: string | null;
+  /** @nullable */
+  error?: string | null;
+  durationMs: number;
+}
+
+export interface RecommendationPlan {
+  /** @nullable */
+  checklist?: Recommendation[] | null;
+  activeTask?: Recommendation;
+  /** @nullable */
+  activeTaskAlternatives?: Recommendation[] | null;
+  /** @nullable */
+  companions?: Recommendation[] | null;
+  /** @nullable */
+  investments?: Recommendation[] | null;
+  /** @nullable */
+  scans?: Recommendation[] | null;
+  /** @nullable */
+  suppressed?: SuppressedRecommendation[] | null;
+  /** @nullable */
+  nextEventAt?: string | null;
+  /** @nullable */
+  providerStatus?: RecommendationProviderStatus[] | null;
+  generatedAt: string;
+}
+
+export interface RecommendationKindInfo {
+  /** @nullable */
+  kind?: string | null;
+  /** @nullable */
+  displayName?: string | null;
+  /** @nullable */
+  group?: string | null;
+  defaultEnabled: boolean;
+  /** @nullable */
+  defaultActiveMinutesMin?: number | null;
+  /** @nullable */
+  defaultActiveMinutesMax?: number | null;
+  /** @nullable */
+  openEndedActiveMinutes?: number | null;
+  needsTaskList: boolean;
+}
+
+export interface RecommendationPreference {
+  /** @nullable */
+  kind?: string | null;
+  /** @nullable */
+  itemId?: string | null;
+  disabled: boolean;
+  /** @nullable */
+  snoozedUntil?: string | null;
+  updatedAt: string;
+  /** @nullable */
+  reason?: string | null;
+}
+
+export interface RecommendationPreferences {
+  /** @nullable */
+  entries?: RecommendationPreference[] | null;
+}
+
+/**
+ * The current verified account's advisor, including settings for kinds hidden by default.
+ */
+export interface AdvisorView {
+  /** @nullable */
+  playerId?: string | null;
+  /** @nullable */
+  playerName?: string | null;
+  plan?: RecommendationPlan;
+  /** @nullable */
+  kinds?: RecommendationKindInfo[] | null;
+  preferences?: RecommendationPreferences;
 }
 
 /**
@@ -411,7 +758,7 @@ export const EnchantmentType = {
   delicate: 'delicate',
   mana_steal: 'mana_steal',
   smarty_pants: 'smarty_pants',
-  prismatic: 'prismatic',
+  pristine: 'pristine',
   ultimate_fatal_tempo: 'ultimate_fatal_tempo',
   ultimate_inferno: 'ultimate_inferno',
   charm: 'charm',
@@ -421,7 +768,7 @@ export const EnchantmentType = {
   hardened_mana: 'hardened_mana',
   mana_vampire: 'mana_vampire',
   smoldering: 'smoldering',
-  ultimate_duplex: 'ultimate_duplex',
+  ultimate_reiterate: 'ultimate_reiterate',
   ultimate_flash: 'ultimate_flash',
   hecatomb: 'hecatomb',
   champion: 'champion',
@@ -471,6 +818,7 @@ export const EnchantmentType = {
   petalfall: 'petalfall',
   karma: 'karma',
   looting_new: 'looting_new',
+  butcher: 'butcher',
 } as const;
 
 export interface Enchantment {
@@ -545,7 +893,7 @@ export const Reforge = {
   Fabled: 'Fabled',
   Precise: 'Precise',
   Giant: 'Giant',
-  aote_stone: 'aote_stone',
+  aoteStone: 'aoteStone',
   Spiritual: 'Spiritual',
   Treacherous: 'Treacherous',
   RENOWED: 'RENOWED',
@@ -669,6 +1017,14 @@ export const Reforge = {
   thorny: 'thorny',
   sticky: 'sticky',
   majestic: 'majestic',
+  oxidizing: 'oxidizing',
+  lively: 'lively',
+  slimy: 'slimy',
+  polished: 'polished',
+  knowledgeable: 'knowledgeable',
+  tangled: 'tangled',
+  slippery: 'slippery',
+  marshy: 'marshy',
 } as const;
 
 export type Category = typeof Category[keyof typeof Category];
@@ -725,6 +1081,68 @@ export interface ApiSaveAuction {
   category: Category;
   tier: Tier;
   bin: boolean;
+}
+
+/**
+ * Item filters of the export, without the time range.
+ * @nullable
+ */
+export type ArchiveExportSummaryFilters = {[key: string]: string | null} | null;
+
+/**
+ * One archive export of the signed-in user as the exports page shows it. Carries no email, webhook url or storage key;
+ * Coflnet.Sky.Api.Models.ArchiveExportSummary.DownloadUrl is a link signed by SkyAuctions on this request that stops working at Coflnet.Sky.Api.Models.ArchiveExportSummary.ExpiresAt.
+ */
+export interface ArchiveExportSummary {
+  /** Id of the export. */
+  jobId: string;
+  /**
+     * Item tag.
+     * @nullable
+     */
+  itemTag?: string | null;
+  /** Start of the exported range (UTC, inclusive). */
+  start: string;
+  /** End of the exported range (UTC, exclusive). */
+  end: string;
+  /** When it was requested (UTC). */
+  requestedAt: string;
+  /**
+     * When it finished, failed or was aborted (UTC).
+     * @nullable
+     */
+  completedAt?: string | null;
+  /**
+     * Pending, InProgress, Done, Failed, Aborted or Deleted.
+     * @nullable
+     */
+  status?: string | null;
+  /** Rows in the file once done. */
+  rowCount: number;
+  /**
+     * Why it failed, only for Failed.
+     * @nullable
+     */
+  error?: string | null;
+  /**
+     * Signed download link while the file is available, else null.
+     * @nullable
+     */
+  downloadUrl?: string | null;
+  /**
+     * When the file and its link expire (UTC), set once done.
+     * @nullable
+     */
+  expiresAt?: string | null;
+  /**
+     * Item filters of the export, without the time range.
+     * @nullable
+     */
+  filters?: ArchiveExportSummaryFilters;
+  /** Full auctions (every bid, enchantments, nbt and item bytes) instead of the summary columns. */
+  fullAuctions: boolean;
+  /** Only the last sale of each item. */
+  onlyLastSale: boolean;
 }
 
 export interface AuctionPreview {
@@ -828,6 +1246,17 @@ export interface AuctionResult {
   bin: boolean;
 }
 
+export interface AuctionSlotsReading {
+  active: number;
+  sold: number;
+  expired: number;
+  seenAt: string;
+  ended: number;
+  others: number;
+  inUse: number;
+  waiting: number;
+}
+
 /**
  * @nullable
  */
@@ -886,10 +1315,43 @@ export interface InventoryElem {
  * Represents a bag contents.
  */
 export interface BagContents {
+  sacks_bag?: InventoryElem;
   potion_bag?: InventoryElem;
   talisman_bag?: InventoryElem;
   fishing_bag?: InventoryElem;
   quiver?: InventoryElem;
+}
+
+export interface BankTranche {
+  upTo: number;
+  rate: number;
+}
+
+export interface BankAccountReading {
+  /** @nullable */
+  balance?: number | null;
+  balanceSeenAt: string;
+  /** @nullable */
+  limit?: number | null;
+  /** @nullable */
+  nextInterestAt?: string | null;
+  /** @nullable */
+  lastInterest?: number | null;
+  /** @nullable */
+  tranches?: BankTranche[] | null;
+  interestSeenAt: string;
+  /** @nullable */
+  interestShare?: number | null;
+  depositViewAt: string;
+  shareSeenAt: string;
+}
+
+export interface BankReading {
+  personal?: BankAccountReading;
+  coOp?: BankAccountReading;
+  /** @nullable */
+  tier?: string | null;
+  tierSeenAt: string;
 }
 
 /**
@@ -1668,6 +2130,10 @@ export interface Composter {
   fuelCap: number;
   matterCap: number;
   costReductionPercent: number;
+  seenAt: string;
+  upgradesSeenAt: string;
+  matterPerCompost: number;
+  fuelPerCompost: number;
 }
 
 export interface CopperFlip {
@@ -1700,6 +2166,26 @@ export interface CountryResponse {
      * @nullable
      */
   country?: string | null;
+}
+
+export interface CraftAcquisitionPlan {
+  /** @nullable */
+  itemId?: string | null;
+  quantity: number;
+  cost: number;
+  enough: boolean;
+  /** @nullable */
+  method?: string | null;
+  directBuyCost: number;
+  directBuyEnough: boolean;
+  craftCost: number;
+  craftEnough: boolean;
+  craftedQuantity: number;
+  forgeDuration: number;
+  /** @nullable */
+  purchases?: AcquisitionFill[] | null;
+  /** @nullable */
+  ingredients?: CraftAcquisitionPlan[] | null;
 }
 
 /**
@@ -1999,56 +2485,6 @@ export const ExportFlags = {
 } as const;
 
 /**
- * @nullable
- */
-export type ExportRequestFilters = {[key: string]: string} | null;
-
-export type ExportStatus = typeof ExportStatus[keyof typeof ExportStatus];
-
-
-export const ExportStatus = {
-  Pending: 'Pending',
-  InProgress: 'InProgress',
-  Done: 'Done',
-  Failed: 'Failed',
-  Aborted: 'Aborted',
-  Deleted: 'Deleted',
-} as const;
-
-export interface ExportRequest {
-  flags?: ExportFlags;
-  status?: ExportStatus;
-  jobId: string;
-  /** @nullable */
-  byEmail?: string | null;
-  requestedAt: string;
-  /** @nullable */
-  itemTag?: string | null;
-  start: string;
-  end: string;
-  /** @nullable */
-  filters?: ExportRequestFilters;
-  /** @nullable */
-  users?: string[] | null;
-  /** @nullable */
-  columns?: string[] | null;
-  /** @nullable */
-  s3Key?: string | null;
-  /** @nullable */
-  signedUrl?: string | null;
-  /** @nullable */
-  signedUrlExpiresAt?: string | null;
-  rowCount: number;
-  abortRequested: boolean;
-  /** @nullable */
-  completedAt?: string | null;
-  /** @nullable */
-  error?: string | null;
-  /** @nullable */
-  discordWebhookUrl?: string | null;
-}
-
-/**
  * Gets or sets the filters.
  * @nullable
  */
@@ -2070,7 +2506,7 @@ export interface ExportRequestCreate {
      */
   discordWebhookUrl?: string | null;
   /** Export full auctions (every bid, enchantments, flattened nbt and the item bytes) instead of the summary columns, like the bazaar's full order book. Counts double toward the 4 exports a user may have queued. */
-  fullAuctions?: boolean;
+  fullAuctions: boolean;
 }
 
 /**
@@ -2102,6 +2538,137 @@ export type ExtractedInfoPlayerStatSetAt = {[key: string]: string} | null;
  * @nullable
  */
 export type ExtractedInfoLiveStats = {[key: string]: number} | null;
+
+/**
+ * @nullable
+ */
+export type ExtractedInfoSackCounts = {[key: string]: number} | null;
+
+/**
+ * @nullable
+ */
+export type ExtractedInfoMinionsSeenAt = {[key: string]: string} | null;
+
+export interface MinionCountReading {
+  placed: number;
+  max: number;
+  seenAt: string;
+}
+
+/**
+ * @nullable
+ */
+export type ExtractedInfoMinionCounts = {[key: string]: MinionCountReading} | null;
+
+/**
+ * @nullable
+ */
+export type ExtractedInfoAuctionSlots = {[key: string]: AuctionSlotsReading} | null;
+
+export interface ForgeItem {
+  /** @nullable */
+  itemName?: string | null;
+  forgeEnd: string;
+  /** @nullable */
+  tag?: string | null;
+}
+
+export interface ForgeSlotsReading {
+  seenAt: string;
+  /** @nullable */
+  items?: ForgeItem[] | null;
+  locked: number;
+  nextLockedTier: number;
+}
+
+/**
+ * @nullable
+ */
+export type ExtractedInfoForgeSlots = {[key: string]: ForgeSlotsReading} | null;
+
+export interface HotmTierReading {
+  tier: number;
+  exact: boolean;
+  seenAt: string;
+}
+
+/**
+ * @nullable
+ */
+export type ExtractedInfoHotmTiers = {[key: string]: HotmTierReading} | null;
+
+export interface MinionScanPass {
+  startedAt: string;
+  lastOpenedAt: string;
+  refresh: boolean;
+  finished: boolean;
+  /** @nullable */
+  previousSeenAt?: string | null;
+  /** @nullable */
+  keys?: string[] | null;
+}
+
+/**
+ * @nullable
+ */
+export type ExtractedInfoMinionScans = {[key: string]: MinionScanPass} | null;
+
+/**
+ * @nullable
+ */
+export type ExtractedInfoBank = {[key: string]: BankReading} | null;
+
+export interface VisitorItemAmount {
+  /** @nullable */
+  name?: string | null;
+  count: number;
+}
+
+export interface VisitorOffer {
+  /** @nullable */
+  name?: string | null;
+  /** @nullable */
+  rarity?: string | null;
+  seenAt: string;
+  /** @nullable */
+  canAccept?: boolean | null;
+  /** @nullable */
+  required?: VisitorItemAmount[] | null;
+  /** @nullable */
+  rewardItems?: VisitorItemAmount[] | null;
+  copper: number;
+  bits: number;
+}
+
+export interface VisitorsReading {
+  /** @nullable */
+  offers?: VisitorOffer[] | null;
+  logbookSeenAt: string;
+  /** @nullable */
+  nextVisitorAt?: string | null;
+  /** @nullable */
+  visitorIntervalSeconds?: number | null;
+}
+
+/**
+ * @nullable
+ */
+export type ExtractedInfoVisitors = {[key: string]: VisitorsReading} | null;
+
+export interface GreenhouseReading {
+  seenAt: string;
+  /** @nullable */
+  knownMutations?: string[] | null;
+  mutationsSeenAt: string;
+  /** @nullable */
+  cycleSeconds?: number | null;
+  cycleSeenAt: string;
+}
+
+/**
+ * @nullable
+ */
+export type ExtractedInfoGreenhouse = {[key: string]: GreenhouseReading} | null;
 
 /**
  * @nullable
@@ -2326,6 +2893,11 @@ export interface PendingDungeonChestCharge {
   floor?: string | null;
   /** @nullable */
   essences?: PendingDungeonChestChargeEssences;
+  maxCostCoins: number;
+  purchasesAtOpen: number;
+  /** @nullable */
+  kuudraKeyTag?: string | null;
+  kuudraKeysAtOpen: number;
 }
 
 export interface NucleusRunState {
@@ -2344,19 +2916,16 @@ export interface NucleusRunState {
   pendingClaims: number;
 }
 
+export interface SackMessageMark {
+  hash: number;
+  at: string;
+}
+
 export interface KatStatus {
   isKatActive: boolean;
   katEnd: string;
   /** @nullable */
   itemName?: string | null;
-}
-
-export interface ForgeItem {
-  /** @nullable */
-  itemName?: string | null;
-  forgeEnd: string;
-  /** @nullable */
-  tag?: string | null;
 }
 
 export interface ExtractedInfo {
@@ -2453,6 +3022,32 @@ export interface ExtractedInfo {
   powderProfile?: string | null;
   powderSeenAt: string;
   nucleusRun?: NucleusRunState;
+  /** @nullable */
+  sackCounts?: ExtractedInfoSackCounts;
+  sackProfileId: string;
+  /** @nullable */
+  recentSackMessages?: SackMessageMark[] | null;
+  lastSackMessageAt: string;
+  /** @nullable */
+  minionsSeenAt?: ExtractedInfoMinionsSeenAt;
+  /** @nullable */
+  minionCounts?: ExtractedInfoMinionCounts;
+  /** @nullable */
+  auctionSlots?: ExtractedInfoAuctionSlots;
+  /** @nullable */
+  observedBazaarOrderLimit?: number | null;
+  /** @nullable */
+  forgeSlots?: ExtractedInfoForgeSlots;
+  /** @nullable */
+  hotmTiers?: ExtractedInfoHotmTiers;
+  /** @nullable */
+  minionScans?: ExtractedInfoMinionScans;
+  /** @nullable */
+  bank?: ExtractedInfoBank;
+  /** @nullable */
+  visitors?: ExtractedInfoVisitors;
+  /** @nullable */
+  greenhouse?: ExtractedInfoGreenhouse;
   boosterCookieExpires: string;
   kuudraStart: string;
   katStatus?: KatStatus;
@@ -2620,6 +3215,7 @@ export interface ModSettings {
   soundOnFlip: boolean;
   soundOnOutbid: boolean;
   hideBazaarOrderDisplay: boolean;
+  hideAdvisorDisplay: boolean;
   blockOutbidMsg: boolean;
   shortNumbers: boolean;
   shortNames: boolean;
@@ -2793,6 +3389,31 @@ export interface FuseFlip {
   depth: number;
 }
 
+/**
+ * @nullable
+ */
+export type GearResaleItemFilters = {[key: string]: string | null} | null;
+
+/**
+ * One gear variant from the task catalog.
+ */
+export interface GearResaleItem {
+  /** @nullable */
+  tag?: string | null;
+  /** @nullable */
+  filters?: GearResaleItemFilters;
+}
+
+/**
+ * Matching buy and estimated resale prices in coins.
+ */
+export interface GearResaleQuote {
+  /** @nullable */
+  buy?: number | null;
+  /** @nullable */
+  resale?: number | null;
+}
+
 export interface GooglePlayPurchaseRequest {
   /** @nullable */
   productId: string | null;
@@ -2937,6 +3558,11 @@ export interface InventoryData {
      * @nullable
      */
   heldSlot: number | null;
+  /**
+     * The profile tab line captured with a Bazaar orders or storage view, when available.
+     * @nullable
+     */
+  profileTab?: string | null;
 }
 
 /**
@@ -2976,6 +3602,11 @@ export interface InventoryDataWithSettings {
   version: number;
   /** Restores goal HUD and command guidance after a backend reconnect. */
   forceGoalRefresh: boolean;
+  /**
+     * The profile tab line captured with a Bazaar orders or storage view, when available.
+     * @nullable
+     */
+  profileTab?: string | null;
 }
 
 export type ItemCategory = typeof ItemCategory[keyof typeof ItemCategory];
@@ -3540,12 +4171,74 @@ export interface PetsData {
 }
 
 /**
+ * Storage shared between profiles.
+ */
+export interface SharedInventory {
+  carnival_mask_inventory_contents?: InventoryElem;
+}
+
+/**
+ * Armor sets.
+ * @nullable
+ */
+export type ProfileLoadoutArmor = {[key: string]: unknown} | null;
+
+/**
+ * Equipment sets.
+ * @nullable
+ */
+export type ProfileLoadoutEquipment = {[key: string]: unknown} | null;
+
+/**
+ * Numbered gear sets mixed with the numeric equipped_set marker.
+ */
+export interface ProfileLoadout {
+  /**
+     * Armor sets.
+     * @nullable
+     */
+  armor?: ProfileLoadoutArmor;
+  /**
+     * Equipment sets.
+     * @nullable
+     */
+  equipment?: ProfileLoadoutEquipment;
+}
+
+/**
+ * A shard balance, excluding lifetime captures.
+ */
+export interface OwnedShard {
+  /**
+     * Bazaar product suffix.
+     * @nullable
+     */
+  type?: string | null;
+  /** Available quantity. */
+  amount_owned: number;
+}
+
+/**
+ * Hunting shard inventory.
+ */
+export interface ShardInventory {
+  /**
+     * Current holdings by shard type.
+     * @nullable
+     */
+  owned?: OwnedShard[] | null;
+}
+
+/**
  * Represents a member.
  */
 export interface Member {
   rift?: Rift;
   pets_data?: PetsData;
   inventory?: Inventory;
+  shared_inventory?: SharedInventory;
+  loadout?: ProfileLoadout;
+  shards?: ShardInventory;
   currencies?: Currencies;
 }
 
@@ -3632,6 +4325,186 @@ export interface MinionRankingResponse {
   minions?: MinionRanking[] | null;
   /** When the underlying prices were read */
   generatedAt: string;
+}
+
+/**
+ * Another minion at the tier of the current one, with the current fuel, upgrades and hopper.
+ */
+export interface MinionReplacement {
+  /**
+     * Display name, "Gold Minion"
+     * @nullable
+     */
+  name?: string | null;
+  /** Tier evaluated */
+  tier: number;
+  /** Coins per hour */
+  coinsPerHour: number;
+  /** Gain over the current minion */
+  deltaCoinsPerHour: number;
+  /** Coins to craft it at that tier */
+  cost: number;
+  /** An ingredient has no price, the real cost is higher */
+  costIsFloor: boolean;
+  /** Cost divided by the gain */
+  paybackHours: number;
+}
+
+/**
+ * One change of tier, fuel, upgrade or shipping item.
+ */
+export interface MinionSetupOption {
+  /**
+     * fuel, upgrade, tier or shipping
+     * @nullable
+     */
+  kind?: string | null;
+  /**
+     * Item tag to use
+     * @nullable
+     */
+  tag?: string | null;
+  /**
+     * Display name of the item
+     * @nullable
+     */
+  name?: string | null;
+  /**
+     * Tag of the item it replaces, null when the slot is free
+     * @nullable
+     */
+  replaces?: string | null;
+  /** Coins for one item (bazaar buy price or auction price) */
+  itemCost: number;
+  /** Coins per hour of the setup with the change */
+  coinsPerHour: number;
+  /** Gain over the current setup */
+  deltaCoinsPerHour: number;
+  /**
+     * Item cost divided by the gain, null for a recurring item
+     * @nullable
+     */
+  paybackHours?: number | null;
+  /** The item is used up (a time limited fuel); its cost is already part of CoinsPerHour */
+  recurring: boolean;
+}
+
+/**
+ * What one setup yields and which single changes would raise it. Coflnet.Sky.Api.Services.MinionSetupResult.Known is false when the minion is not in the
+ * data (or the tier is out of range); the figures are then null, never 0.
+ */
+export interface MinionSetupResult {
+  /**
+     * The id of the request entry
+     * @nullable
+     */
+  id?: string | null;
+  /** Whether the minion could be evaluated */
+  known: boolean;
+  /**
+     * Display name of the minion, null when unknown
+     * @nullable
+     */
+  name?: string | null;
+  /**
+     * Tier evaluated
+     * @nullable
+     */
+  tier?: number | null;
+  /**
+     * Coins per hour of the current setup after running costs, null when unknown
+     * @nullable
+     */
+  coinsPerHour?: number | null;
+  /**
+     * Hours until the storage is full and the minion stops
+     * @nullable
+     */
+  hoursToFill?: number | null;
+  /** Whether the storage fills before the player is back */
+  storageLimited: boolean;
+  /**
+     * Fuel, upgrade or shipping tags without effect data; the figure may be off by their effect
+     * @nullable
+     */
+  unknownItems?: string[] | null;
+  /** The worn fuel has no price, its running cost is missing from CoinsPerHour */
+  unpricedFuel: boolean;
+  /**
+     * Single changes with a positive gain, best first
+     * @nullable
+     */
+  options?: MinionSetupOption[] | null;
+  /**
+     * Other minions at the same tier that yield more with this setup's items, best first
+     * @nullable
+     */
+  replacements?: MinionReplacement[] | null;
+  /** The minion wears an item whose effect on the output is not modelled (Soulflow engine): no figure, no advice */
+  unreliableFigure: boolean;
+}
+
+/**
+ * The evaluation of every setup and when the prices were read.
+ */
+export interface MinionSetupEvaluationResponse {
+  /** @nullable */
+  setups?: MinionSetupResult[] | null;
+  awayHours: number;
+  generatedAt: string;
+}
+
+/**
+ * One placed minion as the mod reads it from the menu.
+ */
+export interface MinionSetupInput {
+  /**
+     * Echoed in the result so callers can match it to their row; unique within the request
+     * @nullable
+     */
+  id?: string | null;
+  /**
+     * Item tag of the minion, "LILY_PAD_GENERATOR_7"; a tag without the tier suffix needs Coflnet.Sky.Api.Services.MinionSetupInput.Tier
+     * @nullable
+     */
+  generatorTag?: string | null;
+  /**
+     * Tier 1 to 12, only read when the tag has no tier suffix
+     * @nullable
+     */
+  tier?: number | null;
+  /**
+     * Item tag of the fuel, null when the slot is empty
+     * @nullable
+     */
+  fuel?: string | null;
+  /**
+     * Item tags of the upgrade slots (at most 2 are meaningful)
+     * @nullable
+     */
+  upgrades?: string[] | null;
+  /**
+     * Item tag of the shipping item (hopper), null when the slot is empty
+     * @nullable
+     */
+  shipping?: string | null;
+}
+
+/**
+ * A batch of placed minion setups to evaluate.
+ */
+export interface MinionSetupRequest {
+  /**
+     * The setups, at most Coflnet.Sky.Api.Services.MinionSetupValidator.MaxSetups
+     * @nullable
+     */
+  setups?: MinionSetupInput[] | null;
+  /**
+     * Hours the player is away between collections, 12 when omitted. It decides how much a compactor, a hopper or a
+     * short lived fuel is worth, because past the point the storage fills extra speed buys nothing.
+     * @nullable
+     */
+  awayHours?: number | null;
 }
 
 /**
@@ -3906,17 +4779,18 @@ export interface OwnedTierSlot {
   /** @nullable */
   tier?: string | null;
   expires: string;
-  /** @nullable */
-  assignedUserId?: string | null;
+  assigned: boolean;
   /** @nullable */
   minecraftUuid?: string | null;
   version: number;
   /** @nullable */
-  recipientEmail?: string | null;
-  /** @nullable */
   minecraftName?: string | null;
   /** @nullable */
   subscriptionId?: string | null;
+  /** @nullable */
+  readonly assignedUserId?: string | null;
+  /** @nullable */
+  readonly recipientEmail?: string | null;
 }
 
 /**
@@ -5264,7 +6138,7 @@ export interface PublicTaskEstimate {
      */
   requiredEvent?: string | null;
   /** False while the required event is known not to run. Such tasks are left out of the list but still served by slug */
-  available?: boolean;
+  available: boolean;
   /**
      * Why the task is not (or maybe not) possible right now and what has to be active, null when plainly available
      * @nullable
@@ -6236,67 +7110,27 @@ export interface ValidatedDiscount {
   durationInMonths: number;
 }
 
+export type PutApiAdvisorPreferencesKindParams = {
+playerId: string;
 /**
- * Item filters of the export, without the time range.
- * @nullable
+ * @maxLength 128
+ * @pattern ^[a-z0-9_]+:[^\r\n]+$
  */
-export type ArchiveExportSummaryFilters = {[key: string]: string | null} | null;
+itemId?: string;
+};
 
+export type DeleteApiAdvisorPreferencesKindParams = {
+playerId: string;
 /**
- * One archive export of the signed-in user as the exports page shows it. Carries no email, webhook url or storage key;
- * DownloadUrl is a link signed by SkyAuctions on this request that stops working at ExpiresAt.
+ * @maxLength 128
+ * @pattern ^[a-z0-9_]+:[^\r\n]+$
  */
-export interface ArchiveExportSummary {
-  /** Id of the export. */
-  jobId?: string;
-  /**
-     * Item tag.
-     * @nullable
-     */
-  itemTag?: string | null;
-  /** Start of the exported range (UTC, inclusive). */
-  start?: string;
-  /** End of the exported range (UTC, exclusive). */
-  end?: string;
-  /** When it was requested (UTC). */
-  requestedAt?: string;
-  /**
-     * When it finished, failed or was aborted (UTC).
-     * @nullable
-     */
-  completedAt?: string | null;
-  /**
-     * Pending, InProgress, Done, Failed, Aborted or Deleted.
-     * @nullable
-     */
-  status?: string | null;
-  /** Rows in the file once done. */
-  rowCount?: number;
-  /**
-     * Why it failed, only for Failed.
-     * @nullable
-     */
-  error?: string | null;
-  /**
-     * Signed download link while the file is available, else null.
-     * @nullable
-     */
-  downloadUrl?: string | null;
-  /**
-     * When the file and its link expire (UTC), set once done.
-     * @nullable
-     */
-  expiresAt?: string | null;
-  /**
-     * Item filters of the export, without the time range.
-     * @nullable
-     */
-  filters?: ArchiveExportSummaryFilters;
-  /** Full auctions (every bid, enchantments, nbt and item bytes) instead of the summary columns. */
-  fullAuctions?: boolean;
-  /** Only the last sale of each item. */
-  onlyLastSale?: boolean;
-}
+itemId?: string;
+};
+
+export type DeleteApiAdvisorPreferencesParams = {
+playerId: string;
+};
 
 export type GetApiAuctionRandomParams = {
 token?: string;
@@ -6356,6 +7190,10 @@ query?: {[key: string]: string};
 };
 
 export type GetApiAuctionsTagItemTagArchiveOverviewParams = {
+/**
+ * Item filters, has to contain EndAfter and EndBefore (unix timestamp in seconds).
+ *             With premium these two names must not be repeated in another spelling (invalid_params).
+ */
 query?: {[key: string]: string};
 };
 
@@ -6442,25 +7280,6 @@ export type GetApiFlipFusionMultistep401One = {
 
 export type GetApiFlipForgeParams = {
 uuid?: string;
-};
-
-export type PostApiFlipTrackPurchaseAuctionIdParams = {
-/**
- * Identifier of finder
- */
-finder?: string;
-/**
- * The uuid of the player
- */
-playerId?: string;
-/**
- * Sugested target price
- */
-price?: number;
-/**
- * Unix millisecond timestamp when the flip was found
- */
-timeStamp?: number;
 };
 
 export type PostApiFlipTrackFoundAuctionIdParams = {
@@ -6598,8 +7417,28 @@ export type PostApiModAuth401One = {
   message?: string;
 };
 
-export type GetApiModItemUuidParams = {
-count?: number;
+export type PostApiModExecute401One = {
+  message?: string;
+};
+
+export type GetApiModGoals401One = {
+  message?: string;
+};
+
+export type PostApiModGoals401One = {
+  message?: string;
+};
+
+export type DeleteApiModGoalsId401One = {
+  message?: string;
+};
+
+export type PostApiModGoalsIdFocus401One = {
+  message?: string;
+};
+
+export type PostApiModGoalsIdReset401One = {
+  message?: string;
 };
 
 export type GetApiNotificationsTargets401One = {
@@ -6650,6 +7489,40 @@ export type DeleteApiNotificationsListeners401One = {
   message?: string;
 };
 
+export type PostApiOauthClientBody = {
+  response_type?: string;
+  client_id?: string;
+  redirect_uri?: string;
+  state?: string;
+  code_challenge_method?: string;
+  code_challenge?: string;
+  scope?: string;
+  approved?: boolean;
+};
+
+export type PostApiOauthAuthorizeBody = {
+  response_type?: string;
+  client_id?: string;
+  redirect_uri?: string;
+  state?: string;
+  code_challenge_method?: string;
+  code_challenge?: string;
+  scope?: string;
+  approved?: boolean;
+};
+
+export type PostApiOauthAuthorize401One = {
+  message?: string;
+};
+
+export type PostApiOauthTokenBody = {
+  grant_type?: string;
+  client_id?: string;
+  redirect_uri?: string;
+  code?: string;
+  code_verifier?: string;
+};
+
 export type GetApiPlayerPlayerUuidBidsParams = {
 /**
  * Page of auctions (another 10)
@@ -6677,17 +7550,23 @@ export type PostApiPlayerNames200Two = {[key: string]: string};
 export type PostApiPlayerNames200Three = {[key: string]: string};
 
 export type GetApiPlayerBazaarOrdersParams = {
+/**
+ * Legacy query parameter. Prefer the X-Api-Key authorization header.
+ */
 apiKey?: string;
 };
 
 export type GetApiPlayerBazaarFlipsParams = {
 /**
- * Key generated from /cofl api in game
+ * Legacy query parameter. Prefer the X-Api-Key authorization header.
  */
 apiKey?: string;
 };
 
 export type GetApiPlayerExtractedParams = {
+/**
+ * Legacy query parameter. Prefer the X-Api-Key authorization header.
+ */
 apiKey?: string;
 };
 
@@ -6774,6 +7653,10 @@ provider?: string;
  * Optional ISO country the buyer selected; defaults to the request country
  */
 country?: string;
+/**
+ * True for a GB billing postcode starting with BT. The postcode stays in the browser.
+ */
+northernIreland?: boolean;
 };
 
 export type PostApiPremiumSubscriptionSubscriptionSlug401One = {
@@ -6789,6 +7672,10 @@ country?: string;
  * Optional plan slug; PayPal is only offered for plans it supports
  */
 productSlug?: string;
+/**
+ * True for a GB billing postcode starting with BT. The postcode stays in the browser.
+ */
+northernIreland?: boolean;
 };
 
 export type GetApiPremiumDiscountAutoParams = {
@@ -6796,6 +7683,10 @@ export type GetApiPremiumDiscountAutoParams = {
  * ISO country of the buyer
  */
 country?: string;
+/**
+ * True for a GB billing postcode starting with BT. The postcode stays in the browser.
+ */
+northernIreland?: boolean;
 };
 
 export type GetApiPremiumSubscription401One = {
@@ -6861,7 +7752,9 @@ filters?: {[key: string]: string};
 
 export type GetApiItemPriceItemTagCurrentParams = {
 /**
- * How many items to search for (and include in cost)
+ * How many items to include in the price (minimum 0, default 1)
+ * @minimum 0
+ * @maximum 2147483647
  */
 count?: number;
 /**
@@ -7010,7 +7903,17 @@ export type PostApiTrades401One = {
 };
 
 export type GetApiTradesParams = {
+/**
+ * Zero-based page number, from 0 to 1000
+ * @minimum 0
+ * @maximum 1000
+ */
 page?: number;
+/**
+ * Number of trades per page, from 1 to 100
+ * @minimum 1
+ * @maximum 100
+ */
 pageSize?: number;
 };
 

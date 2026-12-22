@@ -3,12 +3,19 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import api from '../api/ApiHelper'
 import { CUSTOM_EVENTS } from '../api/ApiTypes.d'
 import { useDebounce } from '../utils/Hooks'
+import {
+    countUnchangedPolls,
+    createLatestRequestGuard,
+    getClockOffsetMs,
+    getHistoricRefreshDelay,
+    getNextLivePollDelay,
+    getSnapshotQueryTime,
+    withPollJitter
+} from '../utils/BazaarSnapshotPolling'
 
 // Only auto-refresh while the requested timestamp is still roughly "now" - a user who scrolled back
 // to an old snapshot should not keep polling for an update that will never come.
 const AUTO_REFRESH_MAX_AGE_MS = 60 * 60 * 1000
-const AUTO_REFRESH_INTERVAL_MS = 25_000
-const MIN_REFRESH_DELAY_MS = 5_000
 // Quiet retry schedule for transient failures (a dropped mobile connection, Safari's "Load failed",
 // a 5xx from the gateway, ...) - these retries never flip the panel into its error state or report
 // anything; only exhausting the schedule does.
@@ -43,7 +50,8 @@ export interface UseBazaarSnapshotResult {
 /**
  * Owns loading a bazaar snapshot for `itemTag`: reacting to BAZAAR_SNAPSHOT_UPDATE events (chart
  * zoom), quietly retrying transient failures a couple of times before giving up, and polling for a
- * fresh snapshot roughly every 25s while the tab is visible and the viewed time is recent. Pulled out
+ * fresh snapshot right after the next one is expected (see BazaarSnapshotPolling) while the tab is
+ * visible and the viewed time is recent. Pulled out
  * of BazaarSnapshot.tsx so this timer/retry wiring lives in one hook instead of several interdependent
  * effects in the component.
  *
@@ -60,9 +68,9 @@ export function useBazaarSnapshot(itemTag: string): UseBazaarSnapshotResult {
 
     const debouncedRequest = useDebounce(request, 100)
 
-    // Guards a stale request (an older timestamp/item) from applying its result or scheduling a
-    // retry/poll after a newer request has already started.
-    const requestedTimeRef = useRef<number>(0)
+    // Guards a stale request (an older timestamp or another item) from applying its result or
+    // scheduling a retry/poll after a newer request has already started.
+    const latestRequestRef = useRef(createLatestRequestGuard())
     const isVisibleRef = useRef(true)
     const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
     // Whatever was due to run next (a retry attempt or a poll tick) while the tab was hidden, so it
@@ -71,6 +79,11 @@ export function useBazaarSnapshot(itemTag: string): UseBazaarSnapshotResult {
     // True once the current outage has already reported (toast + error log) - reset on a successful
     // load or a manual retry, so a long outage reports once instead of on every ~25s poll cycle.
     const hasReportedErrorRef = useRef(false)
+    // Local clock minus server clock, so client clock skew doesn't shift the poll schedule.
+    const clockOffsetRef = useRef(0)
+    // Data time of the last live snapshot and how many live polls in a row brought nothing newer.
+    const lastLiveDataTimeRef = useRef<number | undefined>(undefined)
+    const unchangedPollsRef = useRef(0)
 
     useEffect(() => {
         const handleVisibilityChange = () => {
@@ -116,19 +129,29 @@ export function useBazaarSnapshot(itemTag: string): UseBazaarSnapshotResult {
     }, [])
 
     const schedulePoll = useCallback(
-        (requestedTime: number, dataTimeMs: number) => {
+        (requestedTime: number, delay: number) => {
             if (Date.now() - requestedTime > AUTO_REFRESH_MAX_AGE_MS) return
-            const nextUpdate = dataTimeMs + AUTO_REFRESH_INTERVAL_MS
-            const delay = Math.max(MIN_REFRESH_DELAY_MS, nextUpdate - Date.now())
             runWhenVisible(delay, () => setRequest({ time: new Date(), isLive: true }))
         },
         [runWhenVisible]
     )
 
+    // Remembers what a successful load says about the clock and the source, then returns when to poll next.
+    const nextPollDelayAfter = useCallback((result: BazaarSnapshot, isLive: boolean): number => {
+        const now = Date.now()
+        const dataTime = new Date(result.timeStamp).getTime()
+        if (!isLive) return getHistoricRefreshDelay(dataTime, now)
+        // Only live answers: a picked snapshot may come from the browser cache with an old Date header.
+        if (result.serverTime) clockOffsetRef.current = getClockOffsetMs(result.serverTime, now)
+        unchangedPollsRef.current = countUnchangedPolls(lastLiveDataTimeRef.current, dataTime, unchangedPollsRef.current)
+        lastLiveDataTimeRef.current = dataTime
+        return withPollJitter(getNextLivePollDelay(dataTime, now, clockOffsetRef.current, unchangedPollsRef.current))
+    }, [])
+
     const attemptLoad = useCallback(
         (tag: string, { time, isLive }: SnapshotRequest, attempt: number) => {
             const requestedTime = time.getTime()
-            requestedTimeRef.current = requestedTime
+            const isCurrent = latestRequestRef.current.start(tag, requestedTime)
             // An attempt that's about to be retried reports nothing (no toast, no error log) - only
             // the first exhausted attempt of an outage does, until a load succeeds again.
             const shouldReportError = (error: any) => {
@@ -137,31 +160,31 @@ export function useBazaarSnapshot(itemTag: string): UseBazaarSnapshotResult {
                 hasReportedErrorRef.current = true
                 return true
             }
-            api.getBazaarSnapshot(tag, time, shouldReportError)
+            api.getBazaarSnapshot(tag, getSnapshotQueryTime(time, isLive), shouldReportError)
                 .then(result => {
-                    if (requestedTimeRef.current !== requestedTime) return
+                    if (!isCurrent()) return
                     hasReportedErrorRef.current = false
                     setSnapshot(result)
                     setIsLive(isLive)
                     setHasError(false)
-                    schedulePoll(requestedTime, new Date(result.timeStamp).getTime())
+                    schedulePoll(requestedTime, nextPollDelayAfter(result, isLive))
                 })
                 .catch(error => {
-                    if (requestedTimeRef.current !== requestedTime) return
+                    if (!isCurrent()) return
                     if (willRetry(attempt, error)) {
                         runWhenVisible(RETRY_DELAYS_MS[attempt], () => {
                             // A newer load may have started (and cleared this timer) between scheduling
                             // and firing - guard again so a stale retry can never clobber it.
-                            if (requestedTimeRef.current !== requestedTime) return
+                            if (!isCurrent()) return
                             attemptLoad(tag, { time, isLive }, attempt + 1)
                         })
                         return
                     }
                     setHasError(true)
-                    schedulePoll(requestedTime, requestedTime)
+                    schedulePoll(requestedTime, getHistoricRefreshDelay(requestedTime, Date.now()))
                 })
         },
-        [runWhenVisible, schedulePoll]
+        [runWhenVisible, schedulePoll, nextPollDelayAfter]
     )
 
     // Starts a fresh (attempt 0) load, first cancelling whatever retry/poll was pending so an old
@@ -174,6 +197,12 @@ export function useBazaarSnapshot(itemTag: string): UseBazaarSnapshotResult {
         },
         [attemptLoad]
     )
+
+    // Snapshot times of another item say nothing about whether this item's polls bring news.
+    useEffect(() => {
+        lastLiveDataTimeRef.current = undefined
+        unchangedPollsRef.current = 0
+    }, [itemTag])
 
     useEffect(() => {
         startLoad(itemTag, debouncedRequest)

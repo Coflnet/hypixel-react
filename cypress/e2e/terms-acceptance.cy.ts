@@ -1,41 +1,6 @@
-export {}
+import { googleToken, installAuthenticatedWebSocket } from '../support/authenticatedWebSocket'
 
-const googleToken = 'eyJhbGciOiJub25lIn0.eyJleHAiOjQxNDI0NDQ4MDAsImVtYWlsIjoidGVybXNAZXhhbXBsZS5jb20ifQ.signature'
 const reminderDelay = 12 * 60 * 60 * 1000
-
-function installAuthenticatedWebSocket(window: Cypress.AUTWindow, clearStorage = true, token = googleToken) {
-    class AuthenticatedWebSocket {
-        static OPEN = 1
-        readyState = AuthenticatedWebSocket.OPEN
-        onopen: ((event: Event) => void) | null = null
-        onmessage: ((event: MessageEvent) => void) | null = null
-
-        constructor() {
-            window.setTimeout(() => this.onopen?.(new Event('open')), 0)
-        }
-
-        send(value: string) {
-            const request = JSON.parse(value)
-            const response = request.type === 'loginWithToken' ? token : ''
-            window.setTimeout(
-                () =>
-                    this.onmessage?.(
-                        new MessageEvent('message', { data: JSON.stringify({ mId: request.mId, type: request.type, data: JSON.stringify(response) }) })
-                    ),
-                0
-            )
-        }
-
-        close() {}
-    }
-
-    window.WebSocket = AuthenticatedWebSocket as unknown as typeof WebSocket
-    if (clearStorage) {
-        window.localStorage.clear()
-        window.sessionStorage.clear()
-    }
-    window.localStorage.setItem('googleId', token)
-}
 
 function stubAccountRequests(overrides: Partial<TermsStatus> = {}) {
     cy.intercept('GET', '**/api/user/terms*', {
@@ -114,6 +79,54 @@ describe('Terms acceptance reminder', () => {
         cy.get('@terms.all').should('have.length', 1)
         cy.contains('Review the SkyCofl agreement').should('not.exist')
     })
+
+    it('completes remembered sign-in when the same account refreshes its token during the terms check', () => {
+        stubAccountRequests({ required: false })
+        const refreshed = googleToken + '-refreshed'
+        let finish: (() => void) | undefined
+        cy.intercept(
+            { method: 'GET', url: '**/api/user/terms*', times: 1 },
+            request =>
+                new Promise<void>(resolve => {
+                    finish = () => {
+                        request.reply({ body: { required: false } })
+                        resolve()
+                    }
+                })
+        )
+        cy.visit('/account', {
+            onBeforeLoad(window) {
+                installAuthenticatedWebSocket(window, true, refreshed)
+                window.localStorage.setItem('googleId', googleToken)
+            }
+        })
+        cy.wrap(null).should(() => expect(finish).to.be.a('function'))
+        cy.window().then(window => {
+            window.localStorage.setItem('googleId', refreshed)
+            window.dispatchEvent(
+                new window.StorageEvent('storage', { key: 'googleId', oldValue: googleToken, newValue: refreshed, storageArea: window.localStorage })
+            )
+            finish!()
+        })
+        cy.wait('@subscriptions')
+        cy.window().should(window => expect(window.sessionStorage.getItem('googleId')).to.equal(refreshed))
+    })
+
+    for (const action of ['Accept agreement package', 'Continue under previous terms']) {
+        it(`discards a remembered login after logout elsewhere before "${action}"`, () => {
+            stubAccountRequests()
+            cy.intercept('POST', '**/api/user/terms*', () => {
+                throw new Error('Terms were submitted after the session ended')
+            })
+            cy.visit('/account', { onBeforeLoad: installAuthenticatedWebSocket })
+            cy.contains('button', action).should('be.visible')
+            cy.window().then(window => window.localStorage.removeItem('googleId'))
+            cy.contains('button', action).click()
+            cy.contains('Review the SkyCofl agreement').should('not.exist')
+            cy.window().should(window => expect(window.localStorage.getItem('googleId')).to.be.null)
+            cy.get('@subscriptions.all').should('have.length', 0)
+        })
+    }
 
     it('reuses terms across refreshes and tabs for an hour, then checks again', () => {
         stubAccountRequests()
@@ -235,8 +248,9 @@ describe('Terms acceptance reminder', () => {
 
         cy.contains('button', 'Accept agreement package').click()
         cy.wait('@acceptTerms')
-        cy.window().then(window => {
+        cy.window().should(window => {
             const reminder = JSON.parse(window.localStorage.getItem('skycoflTermsReminder')!)
+            expect(reminder).not.to.be.null
             expect(reminder.agreementHash).to.equal('future-hash')
             expect(reminder.showAfter).to.be.greaterThan(Date.now())
         })

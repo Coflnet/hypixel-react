@@ -47,10 +47,10 @@ export default async function Page(props) {
                 />
                 <Suspense>
                     <FlipTracking
-                        totalProfit={flipTrackingResponse.totalProfit}
-                        trackedFlips={flipTrackingResponse.flips}
+                        initialData={flipTrackingResponse}
                         highlightedFlipUid={targetFlip?.uId.toString(16)}
                         playerUUID={params.uuid}
+                        renderedAt={Date.now()}
                     />
                 </Suspense>
             </Container>

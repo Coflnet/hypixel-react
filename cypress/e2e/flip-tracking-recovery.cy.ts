@@ -1,7 +1,8 @@
-export {}
+import { recordHydrationErrors } from '../support/hydrationErrors'
 
 const failedPlayer = '00000000000040008000000000000001'
 const emptyPlayer = '00000000000040008000000000000002'
+const trackedPlayer = '00000000000040008000000000000003'
 const emptyMessage = "We couldn't find any flips for this player within the selected timeframe."
 
 // The start date is a week ago, so its calendar shows the previous month during the first days of a month.
@@ -64,5 +65,44 @@ describe('Tracked flip recovery', () => {
         cy.visit(`/player/${emptyPlayer}/flips`)
         cy.contains(emptyMessage).should('be.visible')
         cy.contains('button', 'Retry flips').should('not.exist')
+    })
+
+    it('hydrates recent flips with a different browser clock and saved profit preferences', () => {
+        const hydrationErrors = recordHydrationErrors()
+        cy.clock(Date.now() + 6 * 60 * 60 * 1000, ['Date'])
+        cy.visit(`/player/${trackedPlayer}/flips`, {
+            onBeforeLoad(window) {
+                window.localStorage.setItem('userSettings', JSON.stringify({ ignoreFlipTrackingProfit: '{"1":true}' }))
+            }
+        })
+        cy.contains('Sold 7 hours ago').should('be.visible')
+        cy.contains('This flip is ignored from the profit calculation').should('be.visible')
+        cy.wrap(hydrationErrors).should('be.empty')
+    })
+
+    it('refreshes the last seven days through the current time and retries the same range', () => {
+        const refreshedAt = Date.now() + 60 * 60 * 1000
+        let failedEnd: string
+        cy.intercept('GET', `**/api/flip/stats/player/${trackedPlayer}*`, request => {
+            failedEnd = request.query.end as string
+            expect(Date.parse(failedEnd)).to.equal(refreshedAt)
+            expect(Date.parse(failedEnd) - Date.parse(request.query.start as string)).to.equal(7 * 24 * 60 * 60 * 1000)
+            request.reply({ statusCode: 503, body: { message: 'Tracker unavailable' } })
+        }).as('refreshFailed')
+        cy.clock(refreshedAt, ['Date'])
+        cy.visit(`/player/${trackedPlayer}/flips`)
+        cy.contains('Their best flip was').should('be.visible')
+        cy.contains('button', 'Refresh flips').click()
+        cy.wait('@refreshFailed')
+        cy.contains('[role="alert"]', 'Showing previously loaded flips.').should('be.visible')
+        cy.intercept('GET', `**/api/flip/stats/player/${trackedPlayer}*`, request => {
+            expect(request.query.end).to.equal(failedEnd)
+            request.reply({ flips: [], totalProfit: 0 })
+        }).as('refreshRecovered')
+        cy.tick(60000)
+        cy.contains('button', 'Retry flips').click()
+        cy.wait('@refreshRecovered')
+        cy.contains(emptyMessage).should('be.visible')
+        cy.contains('Their best flip was').should('not.exist')
     })
 })

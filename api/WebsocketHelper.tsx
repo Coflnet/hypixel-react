@@ -3,6 +3,7 @@ import cacheUtils from '../utils/CacheUtils'
 import api from './ApiHelper'
 import { toast } from 'react-toastify'
 import { getProperty } from '../utils/PropertiesUtils'
+import { userFromToken } from '../utils/LoginTokenUtils'
 import { getNextMessageId } from '../utils/MessageIdUtils'
 import { atobUnicode, btoaUnicode } from '../utils/Base64Utils'
 
@@ -33,6 +34,23 @@ function isUserChangedClose(event?: Event): boolean {
     return (event as CloseEvent | undefined)?.reason === USER_CHANGED_SLUG
 }
 
+// Keep an authenticated socket's tab mirror current even on pages without a token hook.
+function reconcileLogin(): boolean {
+    const token = localStorage.getItem('googleId')
+    const previous = sessionStorage.getItem('googleId')
+    if (!previous || previous === token) return true
+    const account = userFromToken(previous)
+    if (account && token && account === userFromToken(token)) {
+        sessionStorage.setItem('googleId', token)
+        return true
+    }
+    // Like local sign-out, discard subscriptions and state bound to the previous account.
+    sessionStorage.removeItem('googleId')
+    disconnect()
+    location.reload()
+    return false
+}
+
 function listenForResume(getLastMessageAt: () => number, reconnect: () => void): void {
     const resumeConnection = () => {
         // An in-flight connection gets its normal setup timeout, never a duplicate socket.
@@ -52,9 +70,15 @@ function listenForResume(getLastMessageAt: () => number, reconnect: () => void):
         hiddenAt = undefined
         if (hiddenDuration > 5000) resumeConnection()
     }
+    const syncLogin = (event: StorageEvent) => {
+        if (event.storageArea !== localStorage || (event.key !== 'googleId' && event.key !== null)) return
+        reconcileLogin()
+    }
+    window.addEventListener('storage', syncLogin, true)
     window.addEventListener('online', resumeConnection)
     document.addEventListener('visibilitychange', onVisibilityChange)
     removeResumeListeners = () => {
+        window.removeEventListener('storage', syncLogin, true)
         window.removeEventListener('online', resumeConnection)
         document.removeEventListener('visibilitychange', onVisibilityChange)
     }
@@ -92,10 +116,13 @@ function initWebsocket(): void {
         try {
             await api.setConnectionId()
             if (socket !== websocket || reconnectTimeout !== undefined) return
+            if (isReconnecting && !reconcileLogin()) return
             isConnectionIdSet = true
-            if (isReconnecting && sessionStorage.getItem('googleId') !== null) {
-                const token = await api.loginWithToken(sessionStorage.getItem('googleId')!)
+            const previous = sessionStorage.getItem('googleId')
+            if (isReconnecting && previous) {
+                const token = await api.loginWithToken(previous)
                 if (socket !== websocket || reconnectTimeout !== undefined) return
+                if (localStorage.getItem('googleId') !== previous) return onWebsocketClose(undefined, true)
                 sessionStorage.setItem('googleId', token)
                 localStorage.setItem('googleId', token)
             }
@@ -268,6 +295,17 @@ function subscribe(subscription: ApiSubscription): void {
     sendWhenReady()
 }
 
+/**
+ * Sends a message nobody waits a reply for: the reply (ok, or an older backend's unknown-command error) is dropped since no
+ * request or subscription has its mId. Skipped while the socket isn't ready: a new socket has no server state.
+ */
+function sendWithoutReply(type: RequestType, data: any): void {
+    if (!websocket || !_isWebsocketReady(type, websocket) || !isSessionReady) {
+        return
+    }
+    websocket.send(JSON.stringify({ type, data: btoaUnicode(JSON.stringify(data)), mId: getNextMessageId() }))
+}
+
 function findForEqualSentRequest(request: ApiRequest) {
     return requests.filter(r => {
         return r.type === request.type && r.data === request.data && r.mId !== request.mId
@@ -321,5 +359,6 @@ export let websocketHelper: WebsocketHelper = {
     sendRequest: sendRequest,
     subscribe: subscribe,
     removeOldSubscriptionByType: removeOldSubscriptionByType,
+    sendWithoutReply: sendWithoutReply,
     disconnect: disconnect
 }

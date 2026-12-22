@@ -274,7 +274,9 @@ describe('Recent payments on the account page', () => {
             attempt({ reference: 'test-country', state: 'Failed', reason: 'CountryNotSupported', country: 'PE' }),
             attempt({ reference: 'test-refund', state: 'RefundPending', reason: 'ProviderError' })
         ] }).as('payments')
-        visitAuthenticatedPage()
+        visitAuthenticatedPage('/account', window => {
+            Object.defineProperty(window.navigator, 'clipboard', { configurable: true, value: { writeText: cy.stub().as('copyPaymentReference').resolves() } })
+        })
         cy.wait('@payments').its('request.headers').should('have.property', 'googletoken', googleToken)
         cy.contains('h3', /^Recent payments$/).should('be.visible')
         cy.get('[data-testid="recent-payment"]').should('have.length', 5)
@@ -283,7 +285,11 @@ describe('Recent payments on the account page', () => {
         cy.get('[data-testid="recent-payment"]').eq(2).should('contain.text', 'Premium+').and('contain.text', 'The card has expired.')
             .find('[data-testid="payment-manage-link"]').should('have.attr', 'href').and('include', 'paypal.com')
         cy.get('[data-testid="recent-payment"]').eq(3).should('contain.text', "We can't sell to Peru with this payment method.")
-        cy.get('[data-testid="recent-payment"]').eq(4).should('contain.text', 'Being refunded').and('not.contain.text', 'not charged')
+        cy.get('[data-testid="recent-payment"]').eq(4).should('contain.text', 'Being refunded').and('not.contain.text', 'not charged').within(() => {
+            cy.get('[data-testid="payment-reference"]').should('be.visible').and('have.text', 'test-refund')
+            cy.get('button[aria-label="copy to clipboard"]').click()
+        })
+        cy.get('@copyPaymentReference').should('have.been.calledOnceWith', 'test-refund')
         cy.get('[data-testid="recent-payments"]').should('not.contain.text', 'ProviderError').and('not.contain.text', 'InsufficientFunds')
             .and('not.contain.text', 's_cc_1800').and('not.contain.text', 'l_premium')
     })
@@ -562,6 +568,15 @@ describe('Account deletion with subscription lookup', () => {
 
 // regression: the legally required "cancel contracts here" page (§ 312k BGB) was not linked from sky.coflnet.com
 describe('Contract cancellation link', () => {
+    it('places the footer at the bottom of the viewport on a short page', () => {
+        const height = 900
+        cy.viewport(1280, height)
+        cy.visit('/feedback')
+        cy.get('footer[data-testid="site-footer"]').should(footer => {
+            expect(footer[0].getBoundingClientRect().bottom).to.be.closeTo(height, 1)
+        })
+    })
+
     it('is in the footer of every page, in German for a German browser', () => {
         cy.visit('/about')
         cy.get('footer [data-testid="cancel-contract-link"]')
@@ -576,6 +591,26 @@ describe('Contract cancellation link', () => {
         cy.get('footer [data-testid="cancel-contract-link"]')
             .should('have.attr', 'href', 'https://coflnet.com/de/cancel-contract')
             .and('have.text', 'Verträge hier kündigen')
+    })
+
+    it('has a plain white withdrawal link in the footer, in German for a German browser', () => {
+        cy.visit('/about')
+        cy.get('footer [data-testid="withdraw-contract-link"]')
+            .should('be.visible')
+            .and('have.attr', 'href', 'https://coflnet.com/withdrawal#withdraw-contract')
+            .and('have.attr', 'target', '_blank')
+            .and('have.text', 'Withdraw from contract')
+            .and('have.css', 'color', 'rgb(255, 255, 255)')
+            .and('have.css', 'font-weight', '400')
+            .and('have.css', 'border-width', '0px')
+        cy.visit('/about', {
+            onBeforeLoad(window) {
+                Object.defineProperty(window.navigator, 'language', { value: 'de-DE' })
+            }
+        })
+        cy.get('footer [data-testid="withdraw-contract-link"]')
+            .should('have.attr', 'href', 'https://coflnet.com/de/withdrawal#withdraw-contract')
+            .and('have.text', 'Vertrag widerrufen')
     })
 
     // regression: the fixed cookie banner and the anchor ad covered the footer's cancellation link
@@ -610,6 +645,14 @@ describe('Contract cancellation link', () => {
             .should('be.visible')
             .and('have.attr', 'href', 'https://coflnet.com/cancel-contract')
             .and('have.text', 'Cancel contracts here')
+        cy.get('#pro-sidebar [data-testid="withdraw-contract-link"]')
+            .scrollIntoView()
+            .should('be.visible')
+            .and('have.attr', 'href', 'https://coflnet.com/withdrawal#withdraw-contract')
+            .and('have.text', 'Withdraw from contract')
+            .and('have.css', 'color', 'rgb(255, 255, 255)')
+            .and('have.css', 'font-weight', '400')
+            .and('have.css', 'border-width', '0px')
     })
 
     // the account page cancels in place with its own buttons; the footer and the sidebar carry the legal link
@@ -872,18 +915,17 @@ const purchasedSlot: {
     tier: string
     expires: string
     version: number
-    assignedUserId: string | null
+    assigned?: boolean
+    assignedUserId?: string
     minecraftUuid: string | null
-    recipientEmail: string | null
+    recipientEmail?: string
     minecraftName: string | null
 } = {
     id: '9007199254740993',
     tier: 'premium_plus',
     expires: '2099-02-01T00:00:00Z',
     version: 7,
-    assignedUserId: null,
     minecraftUuid: null,
-    recipientEmail: null,
     minecraftName: null
 }
 
@@ -922,7 +964,8 @@ describe('Purchased slot assignments', () => {
             cy.contains('button', 'Confirm cancelation').click()
             cy.wait('@cancelSlot')
             cy.get('.modal').should('not.exist')
-            cy.get('[data-testid="tier-slot"]').should('contain.text', 'Canceled · access until').and('contain.text', 'friend@example.com')
+            cy.get('[data-testid="tier-slot"]').should('contain.text', 'Canceled · access until').and('contain.text', 'Assigned')
+                .and('not.contain.text', 'friend@example.com').and('not.contain.text', 'Account #friend')
             cy.get('[data-testid="tier-slot"]').contains('button', 'Cancel').should('not.exist')
             cy.contains('button', 'Cancel subscription').should('be.visible')
         })
@@ -949,14 +992,14 @@ describe('Purchased slot assignments', () => {
         cy.get('[data-testid="tier-slot"]').should('contain.text', 'Canceled · access until')
     })
 
-    it('assigns by email without rounding the slot ID and shows the saved recipient after reloading', () => {
+    it('assigns by email without rounding the slot ID and shows assignment status after reloading', () => {
         let slot = { ...purchasedSlot }
         const remaining = ['9007199254740994', '9007199254740995', '9007199254740996'].map(id => ({ ...purchasedSlot, id }))
         cy.intercept('GET', '**/api/premium/slots', request => request.reply({ statusCode: 200, body: [slot, ...remaining] })).as('slots')
         cy.intercept('PUT', `**/api/premium/slots/${slot.id}/assignment`, request => {
             expect(request.headers.googletoken).to.equal(googleToken)
             expect(request.body).to.deep.equal({ email: 'friend@example.com', version: 7 })
-            slot = { ...slot, assignedUserId: '123', recipientEmail: 'friend@example.com', version: 8 }
+            slot = { ...slot, assigned: true, version: 8 }
             request.reply({ statusCode: 204 })
         }).as('assignSlot')
         visitSlots()
@@ -965,12 +1008,12 @@ describe('Purchased slot assignments', () => {
         cy.get('#slot-recipient').type('friend@example.com')
         cy.contains('button', 'Save assignment').click()
         cy.wait('@assignSlot')
-        cy.get('[data-testid="tier-slot"]').should('contain.text', 'friend@example.com')
+        cy.get('[data-testid="tier-slot"]').first().should('contain.text', 'Assigned').and('not.contain.text', 'friend@example.com')
         cy.get('[data-testid="tier-slot"]').filter(':contains("Unassigned")').should('have.length', 3)
         cy.get('[role="dialog"]').should('not.exist')
         cy.contains('button', 'Refresh slots').click()
         cy.wait('@slots')
-        cy.get('[data-testid="tier-slot"]').should('contain.text', 'friend@example.com')
+        cy.get('[data-testid="tier-slot"]').first().contains('button', 'Release slot').should('be.visible')
     })
 
     it('assigns by Minecraft name to the account that verified it', () => {
@@ -978,7 +1021,7 @@ describe('Purchased slot assignments', () => {
         cy.intercept('GET', '**/api/premium/slots', request => request.reply({ body: [slot] })).as('slots')
         cy.intercept('PUT', '**/api/premium/slots/*/assignment', request => {
             expect(request.body).to.deep.equal({ minecraftAccount: 'Notch', version: 7 })
-            slot = { ...purchasedSlot, version: 8, assignedUserId: '1234', recipientEmail: 'notch@example.com' }
+            slot = { ...purchasedSlot, version: 8, assigned: true }
             request.reply({ statusCode: 204 })
         }).as('assignSlot')
         visitSlots()
@@ -988,7 +1031,7 @@ describe('Purchased slot assignments', () => {
         cy.get('#slot-recipient').type('Notch')
         cy.contains('button', 'Save assignment').click()
         cy.wait('@assignSlot')
-        cy.get('[data-testid="tier-slot"]').should('contain.text', 'notch@example.com')
+        cy.get('[data-testid="tier-slot"]').should('contain.text', 'Assigned')
         // Close the confirmation instead of waiting for its auto-close, it would cover the screenshot.
         cy.contains('.Toastify__toast', 'Slot assigned').should('be.visible')
         cy.get('.Toastify__close-button').click({ multiple: true })
@@ -1024,24 +1067,25 @@ describe('Purchased slot assignments', () => {
         let slot: typeof purchasedSlot = {
             ...purchasedSlot,
             assignedUserId: '123',
-            recipientEmail: 'friend@example.com',
-            minecraftUuid: '069a79f444e94726a5befca90e38aaf5',
-            minecraftName: 'Notch'
+            recipientEmail: 'friend@example.com'
         }
         cy.intercept('GET', '**/api/premium/slots', request => request.reply({ body: [slot] })).as('slots')
         cy.intercept('PUT', '**/api/premium/slots/*/assignment', request => {
-            slot = { ...purchasedSlot, version: slot.version + 1, assignedUserId: request.body.email ? '7' : null, recipientEmail: request.body.email || null }
+            slot = { ...purchasedSlot, version: slot.version + 1, assigned: Boolean(request.body.email) }
             request.reply({ statusCode: 204 })
         }).as('assignSlot')
         visitSlots()
         cy.contains('button', 'Reassign').click()
         waitForDialogTransition()
-        cy.get('#slot-recipient-type').select('email')
+        cy.get('.modal').should('contain.text', 'Currently: Assigned').and('not.contain.text', 'friend@example.com').and('not.contain.text', 'Account #123')
+        cy.get('#slot-recipient-type').should('have.value', 'email')
+        cy.get('#slot-recipient').should('have.value', '')
+        cy.contains('button', 'Save assignment').should('be.disabled')
         cy.contains('button', 'Use my email').click()
         cy.get('#slot-recipient').should('have.value', 'cypress@example.com')
         cy.contains('button', 'Save assignment').click()
         cy.wait('@assignSlot').its('request.body').should('deep.equal', { email: 'cypress@example.com', version: 7 })
-        cy.get('[data-testid="tier-slot"]').should('contain.text', 'cypress@example.com').and('not.contain.text', 'Notch')
+        cy.get('[data-testid="tier-slot"]').should('contain.text', 'Assigned').and('not.contain.text', 'cypress@example.com')
         cy.get('[role="dialog"]').should('not.exist')
         cy.get('[data-testid="tier-slot"]').contains('button', 'Release slot').click()
         cy.wait('@assignSlot').its('request.body').should('deep.equal', { version: 8 })
@@ -1058,13 +1102,13 @@ describe('Purchased slot assignments', () => {
         visitSlots()
         cy.contains('button', 'Assign slot').click()
         cy.get('#slot-recipient').type('friend@example.com')
-        cy.intercept('GET', '**/api/premium/slots', { body: [{ ...purchasedSlot, recipientEmail: 'new@example.com', assignedUserId: '333', version: 8 }] }).as(
+        cy.intercept('GET', '**/api/premium/slots', { body: [{ ...purchasedSlot, assigned: true, version: 8 }] }).as(
             'slots'
         )
         cy.contains('button', 'Save assignment').click()
         cy.contains('button', 'Saving…').should('be.disabled')
         cy.wait('@conflict')
-        cy.get('.modal').should('contain.text', 'Slot changed').and('contain.text', 'Currently: new@example.com')
+        cy.get('.modal').should('contain.text', 'Slot changed').and('contain.text', 'Currently: Assigned')
         cy.intercept('PUT', '**/api/premium/slots/*/assignment', { statusCode: 204 }).as('retry')
         cy.contains('button', 'Save assignment').click()
         cy.wait('@retry').its('request.body').should('deep.equal', { email: 'friend@example.com', version: 8 })

@@ -60,13 +60,8 @@ interface Props {
 
 function Flipper(props: Props) {
     const [flipperFilter, setFlipperFilter] = useState<FlipperFilter>(getSettingsObject<FlipperFilter>(FLIPPER_FILTER_KEY, {}))
-    const [flips, setFlips] = useState<FlipAuction[]>(
-        props.flips
-            ? props.flips.map(parseFlipAuction).filter(flip => {
-                  return flipperFilter.onlyUnsold ? !flip.sold : true
-              })
-            : []
-    )
+    // Hydrate with exactly the flips the server rendered; the stored "only unsold" filter is applied after mount.
+    const [flips, setFlips] = useState<FlipAuction[]>(() => (props.flips ? props.flips.map(parseFlipAuction) : []))
     const [isLoggedIn, setIsLoggedIn] = useState(false)
     const [currentAutoscroll, setAutoscroll] = useState(false)
     let autoscroll = currentAutoscroll
@@ -109,6 +104,9 @@ function Flipper(props: Props) {
 
     useEffect(() => {
         setIsSSR(false)
+        if (filterRef.current.onlyUnsold) {
+            setFlips(current => current.filter(flip => !flip.sold))
+        }
 
         mounted.current = true
         _setAutoScroll(true)

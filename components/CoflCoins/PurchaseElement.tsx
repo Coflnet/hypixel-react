@@ -25,6 +25,7 @@ interface Props {
     isDisabled: boolean
     redirectLink?: string
     countryCode?: string
+    northernIreland?: boolean
     paypalDiscount?: number
     stripeDiscount?: number
     lemonSqueezyDiscount?: number
@@ -108,7 +109,7 @@ export default function PurchaseElement(props: Props) {
                         <hr />
                     </>
                 ) : null}
-                {props.countryCode && PAYPAL_STRIPE_ALLOWED.includes(props.countryCode) ? (
+                {!props.northernIreland && props.countryCode && PAYPAL_STRIPE_ALLOWED.includes(props.countryCode) ? (
                     <>
                         <GenericProviderPurchaseCard
                             type="PayPal"
