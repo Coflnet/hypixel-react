@@ -12,9 +12,7 @@ import ReloadDialog from '../ReloadDialog/ReloadDialog'
 import { startMigrations } from '../../migrations/MigrationUtils'
 import { v4 as generateUUID } from 'uuid'
 import { isClientSideRendering } from '../../utils/SSRUtils'
-import { usePathname, useRouter } from 'next/navigation'
-import Sidebar from '../NavBar/Sidebar'
-import { NavProvider } from '../NavBar/NavContext'
+import { useRouter } from 'next/navigation'
 import '../../styles/bootstrap-react.min.css'
 import '../../styles/bootstrap-dark.min.css'
 import '../../styles/globals.css'
@@ -42,7 +40,6 @@ export function MainApp(props: { children: ReactNode }) {
     const [privacySignal, setPrivacySignal] = useState<boolean | null>(null)
     const { trackPageView, pushInstruction } = useMatomo()
     const router = useRouter()
-    const pathname = usePathname()
 
     useEffect(() => {
         window.addEventListener('error', function (event) {
@@ -232,11 +229,8 @@ export function MainApp(props: { children: ReactNode }) {
             <OfflineBanner />
             <TopLoadingAnimation />
             <GlobalSearchShortcut />
-            <NavProvider>
-                {pathname !== '/oauth/authorize' && pathname !== '/legal/document' && <Sidebar />}
-                <div className="flex-grow-1">{props.children}</div>
-                <SiteFooter />
-            </NavProvider>
+            <div className="flex-grow-1">{props.children}</div>
+            <SiteFooter />
             {!properties.isTestRunner && !hasNitroCMP && privacySignal === false ? (
                 <CookieConsent
                     enableDeclineButton
