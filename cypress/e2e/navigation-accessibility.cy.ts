@@ -12,6 +12,14 @@ describe('Navigation accessibility', () => {
         cy.get('#pro-sidebar a[href="/account"]').should('be.visible')
     })
 
+    it('shows one mobile navigation button and one search field on guides', () => {
+        cy.viewport(390, 844)
+        cy.visit('/guides')
+        cy.get('#search-input-group button[aria-label="Navigation menu"]').should('be.visible')
+        cy.get('button[aria-label="Navigation menu"]').should('have.length', 1).and('be.visible')
+        cy.get('[id="search-bar"]').should('have.length', 1).and('be.visible')
+    })
+
     it('opens the selected recent search with Enter and an empty query', () => {
         cy.visit('/', {
             onBeforeLoad(win) {
