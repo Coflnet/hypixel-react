@@ -49,7 +49,7 @@ describe('Auction page', () => {
         }]).as('craftCost')
         cy.visit('/auction/11111111111141118111111111111111')
         cy.contains('.badge', 'Reforge:').should('be.visible')
-        cy.contains('.badge', 'Craft Cost:').should('be.visible')
+        cy.contains('.badge', 'Obtain Cost:').should('be.visible')
         getRequestedItem().should(item => {
             expect(item.tag).to.equal('ASPECT_OF_THE_DRAGON')
             expect(item.enchantments).to.deep.equal({ sharpness: 5 })
@@ -69,7 +69,7 @@ describe('Auction page', () => {
     it('requests the craft cost with the creation date, reforge and tier missing in the nbt data', () => {
         cy.intercept('POST', '**/api/mod/pricing/breakdown', [{ craftPrice: [] }]).as('craftCost')
         cy.visit('/auction/73137bc47df84d31a9d8b010078ada0f')
-        cy.contains('.badge', 'Craft Cost:').should('be.visible')
+        cy.contains('.badge', 'Obtain Cost:').should('be.visible')
         getRequestedItem().its('extraAttributes').should('include', {
             soul_durability: '11',
             timestamp: Date.UTC(2022, 1, 23, 23, 28),
@@ -102,7 +102,7 @@ describe('Auction page', () => {
             ]
         }])
         cy.visit('/auction/73137bc47df84d31a9d8b010078ada0f')
-        cy.contains('.badge', 'Craft Cost:').should('be.visible')
+        cy.contains('.badge', 'Obtain Cost:').should('be.visible')
         cy.get('[data-testid="auction-craft-cost"]').should('contain', 'Not available').find('button').should('not.exist')
     })
 })
