@@ -3,6 +3,8 @@ import { Container } from 'react-bootstrap'
 import PaymentStatusRefresh from '../../components/Premium/PaymentStatusRefresh'
 import PaymentConfirmation from '../../components/Premium/PaymentConfirmation/PaymentConfirmation'
 
+export const dynamic = 'force-dynamic'
+
 export default function Page() {
     return (
         <>
