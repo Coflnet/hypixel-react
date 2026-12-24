@@ -42,17 +42,17 @@ TEST_RUNNER=true NEXT_PUBLIC_TEST_RUNNER=true npm run build
 TEST_RUNNER=true NEXT_PUBLIC_TEST_RUNNER=true npm start
 ```
 
-In another terminal, run `npm run cypress:verify`. This is the CI command: three
-consecutive headless Electron runs, with retries disabled and failure stopping
-the run. For a focused replay, append
+In another terminal, run `npm run cypress:verify`: the whole suite once in headless
+Electron, with retries disabled. CI also repeats changed specs twice and splits the
+work over four runners (`--shard <n>/<count>`). When a spec gets slow, add it to the
+table in `scripts/cypressShards.mjs` so the shards stay even. For a focused replay, append
 `-- --spec cypress/e2e/account-active-subscription.cy.ts,cypress/e2e/forge.cy.ts`.
 JUnit reports and screenshots are written under `test-results/cypress`.
 
 CI uses Ubuntu 24.04, the Node major in `.nvmrc`, the npm version in
 `package.json`, and dependencies from `npm ci`. Local checks should use the same
 versions. Cypress defaults remain test isolation enabled, a 1000×660 viewport,
-and sequential specs; neither the workflow nor the verification script enables
-parallel runners. Machine capacity and load can still differ, so synchronize
+and sequential specs within a shard. Machine capacity and load can still differ, so synchronize
 on requests, listener registration, and completed dialog transitions.
 Record exact Node and npm versions with verification results, and report external
 workstation runs separately from DevServer and GitHub CI. Matching the Node major
