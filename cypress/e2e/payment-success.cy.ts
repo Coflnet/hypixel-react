@@ -112,6 +112,12 @@ describe('Payment success page', () => {
         })
         tickUntil(() => pageText(page!).includes('Payment confirmed'), 'the booked payment is confirmed')
         cy.contains('Waiting for payment confirmation').should('not.exist')
+        cy.window()
+            .its('_paq')
+            .should((queue: unknown[][]) => {
+                const events = queue.filter(entry => entry[0] === 'trackEvent')
+                expect(events).to.deep.equal([['trackEvent', 'premium funnel', 'purchase confirmed', 'product=l_premium']])
+            })
         // the premium and account pages read the refreshed ownership the success state links to
         cy.window().should(window => {
             const cached = window.sessionStorage.getItem('skycoflApiCache:premium-products:cypress%40example.com')

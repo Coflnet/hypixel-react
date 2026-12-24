@@ -1,4 +1,4 @@
-// "Compare Plans" table of the /premium redesign. Copy is taken verbatim from the approved design.
+// "Compare Plans" table of /premium. Copy is taken verbatim from the approved design.
 // A cell is true (included), false (not included) or a short text. `clipId` points at a feature in
 // features.ts; the row gets a Preview button when that feature has media.
 

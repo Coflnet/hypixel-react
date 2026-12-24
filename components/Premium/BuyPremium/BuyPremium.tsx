@@ -14,7 +14,7 @@ import { PremiumTier, Duration, getTierDisplayName } from '../PremiumPurchaseWiz
 import { findMatchingPremiumOption, findUpgradeOption } from '../../../utils/PremiumDurationOptions'
 import { TierUpsellPanel } from '../../Discounts/DiscountBanners'
 import discountStyles from '../../Discounts/Discounts.module.css'
-import { usePremiumVariant } from '../PremiumVariantContext'
+import { useTrackCheckoutProblem } from '../Checkout/useTrackCheckoutProblem'
 import { trackPremiumFunnelEvent } from '../../../utils/PremiumTracking'
 import stepStyles from '../PremiumPurchaseWizard/Steps/Steps.module.css'
 import checkoutStyles from '../Checkout/Checkout.module.css'
@@ -42,7 +42,6 @@ interface Props {
 }
 
 function BuyPremium(props: Props) {
-    const variant = usePremiumVariant()
     // Get initial premium type based on selected tier
     const getInitialPremiumType = () => {
         if (!props.selectedTier) return PREMIUM_TYPES[0]
@@ -66,6 +65,9 @@ function BuyPremium(props: Props) {
     const [purchasePremiumOption, setPurchasePremiumOption] = useState<PremiumTypeOption>(findMatchingPremiumOption(initialPremiumType, props.selectedDuration))
     const [showPrepaidConfirmationDialog, setShowPrepaidConfirmationDialog] = useState(false)
     const coflCoins = useCoflCoins()
+    // the wizard's checkout only: the prepaid form of an owner is folded away until they open it
+    const lacksCoflCoins = !!props.selectedTier && coflCoins >= 0 && coflCoins < getPurchasePrice() && !purchaseSuccessfulOption
+    useTrackCheckoutProblem('not_enough_coflcoins', lacksCoflCoins, purchasePremiumOption.productId)
 
     function scrollToCoflCoinsPurchase() {
         if (typeof window === 'undefined') return
@@ -115,7 +117,8 @@ function BuyPremium(props: Props) {
     function onPremiumBuy(googleToken: string, declaration?: ServicePurchaseDeclaration) {
         setShowPrepaidConfirmationDialog(false)
         setIsPurchasing(true)
-        trackPremiumFunnelEvent('checkout started', variant, { product: purchasePremiumOption.productId, provider: 'coflcoins' })
+        const checkout = { product: purchasePremiumOption.productId, provider: 'coflcoins' }
+        trackPremiumFunnelEvent('checkout started', checkout)
 
         api.purchaseWithCoflcoins(purchasePremiumOption.productId, googleToken, purchasePremiumOption.value, declaration).then(() => {
             document.dispatchEvent(
@@ -125,10 +128,12 @@ function BuyPremium(props: Props) {
             )
             setPurchaseSuccessfulDuration(purchasePremiumOption)
             setIsPurchasing(false)
+            trackPremiumFunnelEvent('purchase confirmed', checkout)
             toast.success('Purchase successful')
             props.onNewActivePremiumProduct()
         }).catch(err => {
             console.error('Error purchasing premium:', err)
+            trackPremiumFunnelEvent('checkout failed', checkout)
             setIsPurchasing(false)
             toast.error('Purchase failed. Please try again later.')
         })

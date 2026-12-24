@@ -1,21 +1,7 @@
 import {
-    formatUtcDay,
-    getUserAgentBucket,
-    getVariantHeaderValue,
-    hashText,
-    isBotUserAgent,
-    pickVariant,
-    PREMIUM_EXPERIMENT,
-    PremiumExperimentConfig,
-    PremiumVariant,
-    resolvePremiumVariant,
-    withVariantOverride
-} from '../../utils/PremiumExperiment'
-import {
     buildPremiumEvent,
     formatEventName,
     pushMatomoEvent,
-    trackExperimentExposure,
     trackPremiumFunnelEvent,
     trackPremiumPageEvent
 } from '../../utils/PremiumTracking'
@@ -30,11 +16,13 @@ import {
     describeCodeTerms,
     describePromotionEnd,
     formatPromotionEnd,
+    getCheckoutErrorSlug,
     getMaxPercent,
     getPaymentSavingCents,
     isHonouredByAll,
     weighLinkCode
 } from '../../utils/SubscriptionCheckout'
+import { getAccountState } from '../../components/Premium/useTrackAccountState'
 import { getPurchaseTarget, getSignInActionTarget, getSignInStep } from '../../components/Premium/purchaseTarget'
 import { ANONYMOUS_AUTHOR, formatQuoteDate, getQuoteAuthor } from '../../components/PremiumLanding/SocialProof/quoteFormat'
 import { COMMUNITY_QUOTES } from '../../components/PremiumLanding/content/quotes'
@@ -57,156 +45,28 @@ import {
     WizardState
 } from '../../components/Premium/PremiumPurchaseWizard/wizardFlow'
 
-const BROWSER = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36'
-const GOOGLEBOT = 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'
-/** a fixed request time, so the specs do not depend on the day they run */
-const NOW = new Date('2026-11-16T12:00:00Z')
-const NEXT_DAY = new Date('2026-11-17T12:00:00Z')
-
-function config(weights: PremiumExperimentConfig['weights'], name = PREMIUM_EXPERIMENT.name): PremiumExperimentConfig {
-    return { name, weights }
-}
-
-/** a fixed sample of distinct user agents; real browsers send reduced strings, so real traffic clusters into far fewer buckets */
-function sampleUserAgents(count = 2000): string[] {
-    const platforms = ['Windows NT 10.0; Win64; x64', 'Macintosh; Intel Mac OS X 10_15_7', 'X11; Linux x86_64', 'Linux; Android 14; Pixel 8']
-    return Array.from(
-        { length: count },
-        (_, i) => `Mozilla/5.0 (${platforms[i % platforms.length]}) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${100 + (i % 40)}.0.${i}.0 Safari/537.36`
-    )
-}
-
-function variantsOf(userAgents: string[], experiment: PremiumExperimentConfig = PREMIUM_EXPERIMENT, now: Date = NOW): PremiumVariant[] {
-    return userAgents.map(userAgent => resolvePremiumVariant({ userAgent, now }, experiment).variant)
-}
-
-function movedShare(before: PremiumVariant[], after: PremiumVariant[]): number {
-    return before.filter((variant, i) => variant !== after[i]).length / before.length
-}
-
-function share(variants: PremiumVariant[], variant: PremiumVariant): number {
-    return variants.filter(v => v === variant).length / variants.length
-}
-
-describe('Premium page experiment assignment', () => {
-    it('uses a pinned FNV-1a based hash over name, UTC day and user agent (changing it would reshuffle every visitor)', () => {
-        expect(hashText('')).to.equal(2872998923)
-        expect(hashText('a')).to.equal(444641715)
-        expect(hashText(`premium-page-2026-11\n2026-11-16\n${BROWSER}`)).to.equal(1689905075)
-        expect(getUserAgentBucket(BROWSER, NOW, config({ current: 50, new: 50 }, 'premium-page-2026-11'))).to.equal(1689905075 / 2 ** 32)
-        const bucket = getUserAgentBucket(BROWSER, NOW)
-        expect(bucket).to.be.at.least(0)
-        expect(bucket).to.be.below(1)
-    })
-
-    it('formats the UTC day, also where the local day differs', () => {
-        expect(formatUtcDay(new Date('2026-11-16T00:00:00Z'))).to.equal('2026-11-16')
-        expect(formatUtcDay(new Date('2026-11-16T23:59:59.999Z'))).to.equal('2026-11-16')
-        expect(formatUtcDay(new Date('2026-11-17T00:30:00+02:00'))).to.equal('2026-11-16')
-    })
-
-    it('gives the same user agent the same variant on every request of a UTC day, without storing anything', () => {
-        const sameDay = [new Date('2026-11-16T00:00:00Z'), NOW, new Date('2026-11-16T23:59:59.999Z')]
-        for (const userAgent of sampleUserAgents(50)) {
-            const first = resolvePremiumVariant({ userAgent, now: NOW })
-            expect(first.inExperiment).to.equal(true)
-            for (const now of sameDay) expect(resolvePremiumVariant({ userAgent, now })).to.deep.equal(first)
-        }
-        expect(Object.keys(resolvePremiumVariant({ userAgent: BROWSER, now: NOW })).sort()).to.deep.equal(['inExperiment', 'variant'])
-    })
-
-    it('can put a user agent into another arm on another day', () => {
-        const userAgents = sampleUserAgents(50)
-        const today = variantsOf(userAgents)
-        const tomorrow = variantsOf(userAgents, PREMIUM_EXPERIMENT, NEXT_DAY)
-        expect(today.some((variant, i) => variant !== tomorrow[i])).to.equal(true)
-        expect(getUserAgentBucket(BROWSER, NOW)).not.to.equal(getUserAgentBucket(BROWSER, NEXT_DAY))
-    })
-
-    it('moves about half of the user agents to the other arm from one day to the next', () => {
-        const userAgents = sampleUserAgents()
-        expect(movedShare(variantsOf(userAgents), variantsOf(userAgents, PREMIUM_EXPERIMENT, NEXT_DAY))).to.be.within(0.45, 0.55)
-        // the split stays balanced on every day
-        expect(share(variantsOf(userAgents, PREMIUM_EXPERIMENT, NEXT_DAY), 'new')).to.be.within(0.45, 0.55)
-    })
-
-    it('splits different user agents roughly by weight', () => {
-        const userAgents = sampleUserAgents()
-        const half = share(variantsOf(userAgents, config({ current: 50, new: 50 })), 'new')
-        expect(half).to.be.within(0.45, 0.55)
-        const fifth = share(variantsOf(userAgents, config({ current: 80, new: 20 })), 'new')
-        expect(fifth).to.be.within(0.16, 0.24)
-    })
-
-    it('reshuffles when the experiment is renamed', () => {
-        const userAgents = sampleUserAgents()
-        const before = variantsOf(userAgents, config({ current: 50, new: 50 }, 'premium-page-a'))
-        const after = variantsOf(userAgents, config({ current: 50, new: 50 }, 'premium-page-b'))
-        expect(movedShare(before, after)).to.be.within(0.4, 0.6)
-    })
-
-    it('lets the QA query parameter override only the request that carries it', () => {
-        const userAgent = sampleUserAgents().find(ua => resolvePremiumVariant({ userAgent: ua, now: NOW }).variant === 'current')!
-        expect(resolvePremiumVariant({ userAgent, queryOverride: 'new', now: NOW })).to.deep.equal({ variant: 'new', inExperiment: true })
-        expect(resolvePremiumVariant({ userAgent, now: NOW }).variant).to.equal('current')
-        expect(resolvePremiumVariant({ userAgent, queryOverride: 'bogus', now: NOW }).variant).to.equal('current')
-    })
-
-    it('keeps the QA override on links that reload /premium', () => {
-        expect(withVariantOverride('/premium?slots=true#buyPremium', 'new')).to.equal('/premium?slots=true&premiumVariant=new#buyPremium')
-        expect(withVariantOverride('/premium?slots=true#buyPremium', null)).to.equal('/premium?slots=true#buyPremium')
-        expect(withVariantOverride('/premium?slots=true#buyPremium', 'bogus')).to.equal('/premium?slots=true#buyPremium')
-    })
-
-    it('always serves the control to bots and requests without a user agent', () => {
-        for (const userAgent of [GOOGLEBOT, 'Mozilla/5.0 (compatible; bingbot/2.0)', 'facebookexternalhit/1.1', 'curl/8.4.0', '', null, undefined]) {
-            expect(resolvePremiumVariant({ userAgent, queryOverride: 'new', now: NOW })).to.deep.equal({ variant: 'current', inExperiment: false })
-        }
-        expect(getVariantHeaderValue(resolvePremiumVariant({ userAgent: GOOGLEBOT, now: NOW }))).to.equal('bot')
-        expect(getVariantHeaderValue(resolvePremiumVariant({ userAgent: BROWSER, queryOverride: 'new', now: NOW }))).to.equal('new')
-        for (const userAgent of [BROWSER, 'Mozilla/5.0 (Linux; Android 11; CUBOT X50) AppleWebKit/537.36 Chrome/120 Mobile Safari/537.36']) {
-            expect(isBotUserAgent(userAgent), userAgent).to.equal(false)
-        }
-        for (const userAgent of ['Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)', 'Mozilla/5.0 (compatible; YandexBot/3.0)', 'Twitterbot/1.0']) {
-            expect(isBotUserAgent(userAgent), userAgent).to.equal(true)
-        }
-    })
-
-    it('ends the test when one variant gets 100%', () => {
-        const userAgents = sampleUserAgents(500)
-        expect(new Set(variantsOf(userAgents, config({ current: 0, new: 100 })))).to.deep.equal(new Set(['new']))
-        expect(new Set(variantsOf(userAgents, config({ current: 100, new: 0 })))).to.deep.equal(new Set(['current']))
-        for (const bucket of [0, 0.5, 0.999]) {
-            expect(pickVariant(bucket, config({ current: 0, new: 100 }))).to.equal('new')
-            expect(pickVariant(bucket, config({ current: 100, new: 0 }))).to.equal('current')
-        }
-    })
-
-    it('falls back to the control when all weights are zero', () => {
-        expect(pickVariant(0.5, config({ current: 0, new: 0 }))).to.equal('current')
-    })
-})
-
 describe('Premium tracking helper', () => {
-    it('formats event names as key=value pairs, variant first, without empty values', () => {
-        expect(formatEventName({ variant: 'new', tier: 'premium', empty: undefined, none: null })).to.equal('variant=new;tier=premium')
+    it('formats event names as key=value pairs without empty values', () => {
+        expect(formatEventName({ step: 2, tier: 'premium', empty: undefined, none: null })).to.equal('step=2;tier=premium')
         expect(formatEventName({ text: 'a;b=c' })).to.equal('text=a_b_c')
         expect(formatEventName({})).to.equal(undefined)
-        expect(buildPremiumEvent('premium page', 'plan button', 'new', { tier: 'premium' })).to.deep.equal({
+        expect(buildPremiumEvent('premium page', 'plan button', { tier: 'premium' })).to.deep.equal({
             category: 'premium page',
             action: 'plan button',
-            name: 'variant=new;tier=premium'
+            name: 'tier=premium'
         })
-        expect(buildPremiumEvent('premium funnel', 'wizard step', undefined)).to.deep.equal({ category: 'premium funnel', action: 'wizard step' })
+        expect(buildPremiumEvent('premium funnel', 'wizard step')).to.deep.equal({ category: 'premium funnel', action: 'wizard step' })
     })
 
-    it('pushes a Matomo trackEvent instruction', () => {
+    it('pushes Matomo trackEvent instructions', () => {
         const queue: unknown[][] = []
-        pushMatomoEvent({ category: 'premium page', action: 'feature selected', name: 'variant=new;feature=finders' }, queue)
-        trackExperimentExposure('premium-page-test', 'new', queue)
+        trackPremiumPageEvent('sign in prompt', { source: 'coflcoins' }, queue)
+        trackPremiumPageEvent('closing cta', undefined, queue)
+        trackPremiumFunnelEvent('checkout started', { product: 'l_premium', provider: 'subscription' }, queue)
         expect(queue).to.deep.equal([
-            ['trackEvent', 'premium page', 'feature selected', 'variant=new;feature=finders'],
-            ['trackEvent', 'experiment', 'premium-page-test', 'new']
+            ['trackEvent', 'premium page', 'sign in prompt', 'source=coflcoins'],
+            ['trackEvent', 'premium page', 'closing cta'],
+            ['trackEvent', 'premium funnel', 'checkout started', 'product=l_premium;provider=subscription']
         ])
     })
 
@@ -215,7 +75,7 @@ describe('Premium tracking helper', () => {
         const original = page._paq
         try {
             delete page._paq
-            expect(() => trackPremiumFunnelEvent('wizard step', 'new', { step: 1 })).not.to.throw()
+            expect(() => trackPremiumFunnelEvent('wizard step', { step: 1 })).not.to.throw()
             expect(() => pushMatomoEvent({ category: 'a', action: 'b' }, undefined)).not.to.throw()
             const throwing = {
                 push() {
@@ -228,27 +88,25 @@ describe('Premium tracking helper', () => {
         }
     })
 
-    it('tracks the sign-in prompt of an action as a page event, variant first', () => {
-        const queue: unknown[][] = []
-        trackPremiumPageEvent('sign in prompt', 'new', { source: 'coflcoins' }, queue)
-        expect(queue).to.deep.equal([['trackEvent', 'premium page', 'sign in prompt', 'variant=new;source=coflcoins']])
+    it('names what the account allows and stays silent while that is not known', () => {
+        const account = { isLoggedIn: true, isLoading: false, hasPremium: false, termsStatus: { canStartNewContract: true }, hasStoredLogin: true }
+        expect(getAccountState(account)).to.equal('free')
+        expect(getAccountState({ ...account, termsStatus: { canStartNewContract: false } })).to.equal('terms_needed')
+        expect(getAccountState({ ...account, termsStatus: undefined })).to.equal('terms_unavailable')
+        expect(getAccountState({ ...account, hasPremium: true, termsStatus: undefined })).to.equal('premium')
+        expect(getAccountState({ ...account, isLoggedIn: false, hasStoredLogin: false })).to.equal('signed_out')
+        // a stored login about to be used, an account still loading, products that failed to load
+        expect(getAccountState({ ...account, isLoggedIn: false })).to.equal(undefined)
+        expect(getAccountState({ ...account, isLoading: true })).to.equal(undefined)
+        expect(getAccountState({ ...account, hasPremium: undefined })).to.equal(undefined)
     })
 
-    it('only reports funnel events on the premium page (with a variant)', () => {
-        const queue: unknown[][] = []
-        trackPremiumFunnelEvent('checkout started', undefined, { product: 'l_premium' }, queue)
-        trackPremiumFunnelEvent('checkout started', 'current', { product: 'l_premium', provider: 'subscription' }, queue)
-        expect(queue).to.deep.equal([['trackEvent', 'premium funnel', 'checkout started', 'variant=current;product=l_premium;provider=subscription']])
-    })
-
-    it('reports page events of visitors outside the experiment (bots) without a variant', () => {
-        const queue: unknown[][] = []
-        trackPremiumPageEvent('plan button', undefined, { tier: 'premium' }, queue)
-        trackPremiumPageEvent('closing cta', undefined, undefined, queue)
-        expect(queue).to.deep.equal([
-            ['trackEvent', 'premium page', 'plan button', 'tier=premium'],
-            ['trackEvent', 'premium page', 'closing cta']
-        ])
+    it('tracks only machine-readable checkout errors, never their text', () => {
+        expect(getCheckoutErrorSlug({ slug: 'active_play_subscription', message: 'cypress@example.com already subscribes' })).to.equal('active_play_subscription')
+        expect(getCheckoutErrorSlug('service_performance_declaration_required: tick it')).to.equal('service_performance_declaration_required')
+        for (const error of ['Failed for cypress@example.com', { slug: 'Failed for cypress@example.com' }, { message: 'x' }, null]) {
+            expect(getCheckoutErrorSlug(error)).to.equal(undefined)
+        }
     })
 })
 

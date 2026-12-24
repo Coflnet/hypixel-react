@@ -7,14 +7,15 @@ import type { PlaySubscriptionSlug } from '../../../utils/PlaySubscriptions'
 import {
     RETURNED_AT_PARAM,
     SLOW_CONFIRMATION_MS,
+    findPurchaseCredit,
     getCreditKeys,
     getPollDelay,
     getPurchaseReference,
     getPurchaseReturn,
     getServerNow,
-    getServerReturnedAt,
-    isPurchaseConfirmed
+    getServerReturnedAt
 } from '../../../utils/PaymentConfirmation'
+import { trackPremiumFunnelEvent } from '../../../utils/PremiumTracking'
 import { refreshPremiumProducts } from '../PaymentStatusRefresh'
 
 // Watches the account after the buyer returned from a payment provider until Payments confirmed the purchase.
@@ -37,6 +38,8 @@ interface LookupData {
     status: LookupResult
     /** the server time of the return, null when no lookup answered yet */
     returnedAt: number | null
+    /** the provider product of the confirming payment, e.g. `l_premium` (a plan) or `s_cc_1800` (CoflCoins) */
+    product?: string | null
 }
 
 /** what an account's first lookup found: later lookups only accept a credit that is not among its `keys` */
@@ -71,6 +74,15 @@ function useReturnedAtInUrl(returnedAt: number | null | undefined) {
     }, [returnedAt])
 }
 
+/** reports the confirmed purchase, the end of the funnel that starts on /premium */
+function useTrackConfirmedPurchase(lookup: LookupData | undefined) {
+    const isConfirmed = lookup?.status === 'confirmed'
+    const product = lookup?.product
+    useEffect(() => {
+        if (isConfirmed) trackPremiumFunnelEvent('purchase confirmed', { product })
+    }, [isConfirmed, product])
+}
+
 /** when the page loaded on the device's clock; null on the server */
 function useLoadedAt(): number | null {
     const [loadedAt] = useState(() => (typeof window === 'undefined' ? null : Date.now()))
@@ -102,12 +114,12 @@ async function lookUpPurchase(token: string, loadedAt: number, first: RefObject<
     const known = first.current?.token === token ? first.current : null
     const returnedAt = known?.returnedAt ?? getReturnedAt(response.headers, loadedAt)
     const purchase = getPurchaseReturn(window.location.search)
-    const confirmed = isPurchaseConfirmed(response.data, { returnedAt, baseline: known?.keys ?? null, purchase, playSubscription })
+    const credit = findPurchaseCredit(response.data, { returnedAt, baseline: known?.keys ?? null, purchase, playSubscription })
     if (!known) first.current = { token, returnedAt, keys: getCreditKeys(response.data) }
-    if (!confirmed) return { status: 'waiting', returnedAt }
+    if (!credit) return { status: 'waiting', returnedAt }
     // the premium and account pages read the cached ownership; the buttons of the success state lead there
     await refreshPremiumProducts().catch(() => {})
-    return { status: 'confirmed', returnedAt }
+    return { status: 'confirmed', returnedAt, product: credit.productId }
 }
 
 function isWaiting(query: Query<LookupData, Error, LookupData, readonly unknown[]>): boolean {
@@ -140,6 +152,7 @@ export function usePaymentConfirmation(playSubscription?: PlaySubscriptionSlug):
     const loadedAt = useLoadedAt()
     const lookup = usePurchaseLookup(token, loadedAt, playSubscription)
     useReturnedAtInUrl(lookup.data?.returnedAt)
+    useTrackConfirmedPurchase(lookup.data)
     const status = getStatus(hydrated, token, lookup.data?.status)
     const slow = useHasPassed(loadedAt === null ? null : loadedAt + SLOW_CONFIRMATION_MS)
     const reference = hydrated ? getPurchaseReference(window.location.search) : null

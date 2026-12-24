@@ -24,8 +24,7 @@ function ClosingCallToAction() {
     )
 }
 
-/** the redesigned /premium page (variant "new" of the premium page A/B test) */
-/** `likelyPromotion`: the promotion most visitors get, from the server; the sale banner reserves its space with it while loading */
+/** the /premium page. `likelyPromotion`: the promotion most visitors get, from the server; the sale banner reserves its space with it while loading */
 export default function PremiumLanding({ likelyPromotion }: { likelyPromotion?: AutoDiscount | null }) {
     return (
         <div className={styles.landing}>
