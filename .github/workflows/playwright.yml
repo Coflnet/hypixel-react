@@ -42,15 +42,6 @@ jobs:
         with:
           path: ~/.cache/Cypress
           key: cypress-${{ runner.os }}-${{ steps.cypress.outputs.version }}
-      # Not .next/cache/fetch-cache: it holds data responses, the server under test must not start with old ones.
-      - name: Cache the Next.js build
-        uses: actions/cache@v6
-        with:
-          path: |
-            .next/cache/webpack
-            .next/cache/.tsbuildinfo
-          key: next-${{ runner.os }}-${{ hashFiles('package-lock.json', '.nvmrc') }}-${{ github.sha }}
-          restore-keys: next-${{ runner.os }}-${{ hashFiles('package-lock.json', '.nvmrc') }}-
       - name: Install dependencies
         run: npm ci
       - name: build app

@@ -1,7 +1,7 @@
 // Seconds of the slow specs on the GitHub runner. An outdated number only costs balance, never coverage.
 export const SPEC_SECONDS = {
     'premium-direct-checkout.cy.ts': 109,
-    'premium-slot-packages.cy.ts': 66,
+    'premium-slot-packages.cy.ts': 72,
     'premium-page.cy.ts': 66,
     'account-active-subscription.cy.ts': 54,
     'flipper-recovery.cy.ts': 52,
