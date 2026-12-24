@@ -5,10 +5,18 @@ on:
   pull_request:
     branches: [ main, master, develop ]
   workflow_dispatch:
+# A new push to a pull request replaces its older run; every other run has its own group and is never cancelled.
+concurrency:
+  group: cypress-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 jobs:
-  cypress-run:
+  cypress-shard:
     timeout-minutes: 60
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     env:
       TEST_RUNNER: "true"
       NEXT_PUBLIC_TEST_RUNNER: "true"
@@ -24,6 +32,25 @@ jobs:
           cache: npm
       - name: Use the declared npm version
         run: npm install --global "$(node -p 'require("./package.json").packageManager')"
+      - name: Test the shard distribution
+        run: node --test tests/cypressShards.test.mjs
+      - name: Find the locked Cypress version
+        id: cypress
+        run: echo "version=$(node -p 'require("./package-lock.json").packages["node_modules/cypress"].version')" >> "$GITHUB_OUTPUT"
+      - name: Cache the Cypress binary
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/Cypress
+          key: cypress-${{ runner.os }}-${{ steps.cypress.outputs.version }}
+      # Not .next/cache/fetch-cache: it holds data responses, the server under test must not start with old ones.
+      - name: Cache the Next.js build
+        uses: actions/cache@v6
+        with:
+          path: |
+            .next/cache/webpack
+            .next/cache/.tsbuildinfo
+          key: next-${{ runner.os }}-${{ hashFiles('package-lock.json', '.nvmrc') }}-${{ github.sha }}
+          restore-keys: next-${{ runner.os }}-${{ hashFiles('package-lock.json', '.nvmrc') }}-
       - name: Install dependencies
         run: npm ci
       - name: build app
@@ -38,7 +65,7 @@ jobs:
           elif [ -n "$BEFORE" ] && [ "$BEFORE" != 0000000000000000000000000000000000000000 ] && git fetch --no-tags --depth=1 origin "$BEFORE"; then
             echo "base=$BEFORE" >> "$GITHUB_OUTPUT"
           fi
-      - name: Cypress (changed specs three times, the suite once)
+      - name: Cypress (changed specs three times, the suite once, split over the shards)
         uses: cypress-io/github-action@v7
         env:
           BURN_IN_BASE: ${{ steps.burn-in.outputs.base }}
@@ -46,12 +73,19 @@ jobs:
           install: false
           start: npm start
           wait-on: 'http://localhost:3000'
-          command: npm run cypress:verify
+          command: npm run cypress:verify -- --shard ${{ matrix.shard }}/${{ strategy.job-total }}
       - name: Upload Cypress diagnostics
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: cypress-results
+          name: cypress-results-${{ matrix.shard }}
           path: test-results/cypress
           if-no-files-found: ignore
           retention-days: 14
+  # Keeps the name of the check; also fails when a shard was cancelled or skipped.
+  cypress-run:
+    needs: cypress-shard
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - run: test "${{ needs.cypress-shard.result }}" = success
