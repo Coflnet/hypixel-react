@@ -4,6 +4,7 @@ import { Badge, Button, Form } from 'react-bootstrap'
 import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'react-toastify'
 import { deleteApiModGoalsId, getGetApiModGoalsQueryKey, postApiModGoals } from '../../api/_generated/skyApi'
+import { removeMinecraftColorCoding } from '../../utils/Formatter'
 import { getGeneratedApiErrorMessage } from '../../utils/GeneratedApiResponseUtils'
 import { useModGoals } from './useModGoals'
 
@@ -29,7 +30,7 @@ export function TrackGoalButton({ kind, itemTag, itemName }: Props) {
             if (response.status === 200) {
                 toast.success(
                     <span>
-                        Tracking <i>{itemName}</i> in game — open your inventory to see the steps
+                        Tracking <i>{removeMinecraftColorCoding(itemName)}</i> in game — open your inventory to see the steps
                     </span>
                 )
             } else {
