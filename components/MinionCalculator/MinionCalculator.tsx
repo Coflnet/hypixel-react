@@ -8,7 +8,7 @@ import { MinionUpgrades } from './MinionUpgrades'
 import api from '../../api/ApiHelper'
 import { formatDateAndTime } from '../../utils/DateFormatUtils'
 import { useIsMounted } from '../../utils/Hooks'
-import { getMinionProductName, getUnnamedTags, ItemNames } from '../../utils/MinionSummary'
+import { combineIngredients, getMinionProductName, getUnnamedTags, ItemNames } from '../../utils/MinionSummary'
 import { fetchItemNames } from './minionProductNames'
 
 interface Props {
@@ -269,10 +269,10 @@ export function MinionCalculator({ initialRanking, initialOptions, initialProduc
                                     </span>
                                 ))}
                                 {minion.missingRequirements?.length ? (
-                                    <div className="text-warning-emphasis">Requires: {minion.missingRequirements.join(', ')}</div>
+                                    <div className="text-warning-emphasis">Requires: {combineIngredients(minion.missingRequirements).join(', ')}</div>
                                 ) : null}
                                 {minion.unpricedIngredients?.length ? (
-                                    <div className="text-warning-emphasis">Unpriced: {minion.unpricedIngredients.join(', ')}</div>
+                                    <div className="text-warning-emphasis">Unpriced: {combineIngredients(minion.unpricedIngredients).join(', ')}</div>
                                 ) : null}
                             </td>
                         </tr>

@@ -11,6 +11,7 @@ import { getGetApiModGoalsQueryKey, postApiFlipBazaarPlan, postApiFlipBazaarPlan
 import { GenericFlipList, SortOption } from '../GenericFlipList'
 import PremiumNotifier from '../Premium/PremiumNotifier'
 import styles from './PremiumBazaarFlips.module.css'
+import { removeMinecraftColorCoding } from '../../utils/Formatter'
 import { getGeneratedApiErrorMessage, getGeneratedApiSlug } from '../../utils/GeneratedApiResponseUtils'
 import {
     BAZAAR_PLAN_BUDGET_KEY,
@@ -175,7 +176,7 @@ export function PremiumBazaarFlips() {
             if (status >= 200 && status < 300) {
                 toast.success(
                     <span>
-                        Tracking <i>{order.itemName}</i> in game — open your inventory to see the steps
+                        Tracking <i>{removeMinecraftColorCoding(order.itemName ?? '')}</i> in game — open your inventory to see the steps
                     </span>
                 )
             } else if (getGeneratedApiSlug(result.data) === 'quote_expired') {
