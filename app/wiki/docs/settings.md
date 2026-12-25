@@ -668,8 +668,10 @@ The backend does not validate these strings as color codes, so use one valid Min
 
 - **Type:** String
 - **Default:** Not set
-- **Status:** Hidden compatibility field.
-- **Current behavior:** It is accepted and stored by the settings backend, but the inspected current SkyApi, coflskycore, and Fabric implementations do not consume it. Changing it has no supported visible effect; use `/cofl lore` to arrange fields instead.
+- **What it does:** Adds your own text below the lines arranged with `/cofl lore`. A field name in braces, e.g. `{MEDIAN}`, is replaced with the value of that field, without its label and colors. The names are the ones offered by `/cofl lore`, upper or lower case.
+- **Example:** `/cofl set loreCustomFormat $7price: $b{MEDIAN} $7lbin: $e{LBIN}`
+- **Details:** `$` followed by a color code sets the color and `\n` starts a new line. A line is hidden when none of its fields has a value for the item. The text can be up to about 280 characters long.
+- **Reset:** Run `/cofl set loreCustomFormat` without a value.
 
 ---
 
