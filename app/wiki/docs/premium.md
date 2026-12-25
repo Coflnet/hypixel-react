@@ -33,7 +33,7 @@ SkyCofl offers several premium tiers to enhance your SkyBlock experience and sup
 - Auction archive search and CSV export for the last 30 days
 - Bazaar history export in JSON for the last 180 days
 - Extended flip tracking
-- In-game profit advisor (`/cofl optimize`, with a verified Minecraft account)
+- Profit advisor in game (`/cofl optimize`) and on the [website](/advisor), with a verified Minecraft account. Advice on gear, enchants and unlocks requires Premium+
 - Priority feature requests
 - Discord role
 - Green chat color in mod

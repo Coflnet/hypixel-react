@@ -128,6 +128,7 @@ const CORE_PAGES: PageSearchEntry[] = [
     tool('/topMovers', 'Top Movers', 'movers', ['top movers', 'movers'], ['market', 'price', 'change']),
     tool('/profitLeaderboard', 'Profit Leaderboard', 'leaderboard', ['leaderboard', 'lb'], ['profit', 'ranking', 'top']),
     tool('/tasks', 'Money Making Methods', 'leaderboard', ['tasks', 'money making', 'coins per hour'], ['profit', 'coins', 'task'], 'Live coins per hour by activity'),
+    tool('/advisor', 'SkyBlock Advisor', 'leaderboard', ['advisor', 'optimize', 'what to do next'], ['profit', 'plan', 'recommendations'], 'Your personal plan for what to do next'),
     tool('/minions', 'Minion Calculator', 'npc', ['minions', 'minion profit', 'best minions', 'minion ranking'], ['minion', 'coins', 'experience', 'xp'], 'Compare minions by coins or XP per day'),
     tool('/trade', 'Trade Tracker', 'trade', ['trade', 'trades'], ['tracker', 'trading']),
     tool('/subscriptions', 'Notifier', 'notifier', ['notifier', 'alerts', 'notifications', 'notify'], ['alert', 'subscription', 'subscriptions']),

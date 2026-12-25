@@ -66,6 +66,25 @@ describe('SkyBlock Advisor', () => {
         cy.contains('Sign in to see recommendations for your player.').should('be.visible')
     })
 
+    it('describes the advisor to signed-out visitors and search engines only', () => {
+        cy.request('/advisor').then(({ body }) => {
+            const page = new DOMParser().parseFromString(body, 'text/html')
+            expect(page.querySelector('meta[name="robots"][content*="noindex"]')).to.equal(null)
+            expect(page.querySelector('link[rel="canonical"]')?.getAttribute('href')).to.equal('https://sky.coflnet.com/advisor')
+            expect(page.querySelector('main')?.textContent).to.contain('A Hypixel SkyBlock profit plan for your own player')
+            const faq = Array.from(page.querySelectorAll('script[type="application/ld+json"]')).map(s => JSON.parse(s.textContent!)).find(d => d['@type'] === 'FAQPage')
+            expect(faq.mainEntity).to.have.length(4)
+            const visibleText = page.querySelector('main')?.textContent
+            for (const { name, acceptedAnswer } of faq.mainEntity) {
+                expect(visibleText).to.contain(name).and.to.contain(acceptedAnswer.text)
+            }
+        })
+        cy.intercept('GET', ADVISOR, { body: replyFor('Miner', { checklist: [collect] }) })
+        visitSignedIn()
+        cy.contains('Plan for Miner').should('be.visible')
+        cy.contains('Questions about the advisor').should('not.exist')
+    })
+
     it('ignores a stale tab login when returning after logout elsewhere', () => {
         cy.intercept('GET', ADVISOR, () => {
             throw new Error('The previous account was used after sign-out')
@@ -303,7 +322,7 @@ describe('SkyBlock Advisor', () => {
         cy.contains('Collect minions').should('be.visible')
     })
 
-    it('recovers after a temporary failure and offers a Premium+ destination when locked', () => {
+    it('recovers after a temporary failure and offers a Premium destination when locked', () => {
         cy.intercept('GET', ADVISOR, { statusCode: 503, body: {} }).as('unavailable')
         visitSignedIn()
         cy.wait('@unavailable')
@@ -311,7 +330,8 @@ describe('SkyBlock Advisor', () => {
         cy.intercept('GET', ADVISOR, { statusCode: 403, body: {} }).as('locked')
         cy.contains('button', 'Try again').click()
         cy.wait('@locked')
-        cy.contains('Explore Premium+').should('have.attr', 'href', '/premium')
+        cy.contains('SkyBlock Advisor requires Premium.').should('be.visible')
+        cy.contains('a', 'Explore Premium').should('have.attr', 'href', '/premium')
     })
 
     it('drops the old plan and sends preference mutations with the current login', () => {

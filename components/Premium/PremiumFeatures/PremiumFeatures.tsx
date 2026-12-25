@@ -382,6 +382,22 @@ function PremiumFeatures() {
                         {checkIconElement}
                     </tr>
                     <tr>
+                        <td className={styles.featureColumn}>
+                            <Link href="/advisor">SkyBlock Advisor</Link>: your personal profit plan
+                        </td>
+                        {xIconElement}
+                        {xIconElement}
+                        {checkIconElement}
+                        {checkIconElement}
+                    </tr>
+                    <tr>
+                        <td className={styles.featureColumn}>Advisor advice on gear, enchants and unlocks</td>
+                        {xIconElement}
+                        {xIconElement}
+                        {xIconElement}
+                        {checkIconElement}
+                    </tr>
+                    <tr>
                         <td className={styles.featureColumn}>Max. Recent/Active Auctions</td>
                         <td className={styles.premiumProductColumn}>12</td>
                         <td className={styles.premiumProductColumn}>60</td>

@@ -64,6 +64,16 @@ export const PREMIUM_FEATURES: PremiumFeature[] = [
         media: clip(9)
     },
     {
+        id: 'advisor',
+        tab: 'web',
+        title: 'SkyBlock Advisor',
+        short: 'A personal plan of what to do next for profit.',
+        long: 'The advisor reads your player data from the mod and ranks what earns you the most right now: money making methods, Forge, Kat, minions, Garden and free Bazaar or auction slots. Open it on the website or with /cofl optimize in game. Premium+ adds gear, enchant and unlock advice, with an estimated payback time where prices are known.',
+        minTier: 'Premium',
+        metric: 'PERSONAL PLAN',
+        values: ['No', 'No', 'Yes', 'With upgrades']
+    },
+    {
         id: 'history',
         tab: 'web',
         title: 'Price History',

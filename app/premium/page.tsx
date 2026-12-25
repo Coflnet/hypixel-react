@@ -42,7 +42,7 @@ export default async function Page() {
 
 export const metadata = getHeadMetadata(
     'Premium',
-    'SkyCofl Premium for Hypixel SkyBlock: receive auction flips seconds sooner, unlock the top results of every flip finder, get Premium Bazaar flips, data exports and in-game mod tools. Compare Starter, Premium and Premium+.',
+    'SkyCofl Premium for Hypixel SkyBlock: receive auction flips seconds sooner, unlock the top results of every flip finder, get Premium Bazaar flips, a personal SkyBlock Advisor, data exports and in-game mod tools. Compare Starter, Premium and Premium+.',
     undefined,
     undefined,
     undefined,

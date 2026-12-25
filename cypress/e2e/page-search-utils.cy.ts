@@ -20,6 +20,7 @@ describe('Page search registry', () => {
             lb: '/profitLeaderboard',
             changelog: '/updates',
             'coins per hour': '/tasks',
+            'what to do next': '/advisor',
             'best minions': '/minions',
             export: '/exports'
         }

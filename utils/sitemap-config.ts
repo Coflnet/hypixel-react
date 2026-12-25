@@ -202,6 +202,14 @@ export const SITEMAP_CONFIG = {
             keywords: ['money making methods', 'coins per hour', 'skyblock money making', 'skycofl tasks']
         },
         {
+            url: '/advisor',
+            priority: 0.7,
+            changefreq: 'weekly' as const,
+            title: 'SkyBlock Advisor – What to Do Next for Profit',
+            description: 'A personal Hypixel SkyBlock plan that ranks money making methods, timers, slots and upgrades for your player.',
+            keywords: ['skyblock advisor', 'what to do in skyblock', 'skyblock money making', 'skyblock profit']
+        },
+        {
             url: '/mayor',
             priority: 0.7,
             changefreq: 'hourly' as const,

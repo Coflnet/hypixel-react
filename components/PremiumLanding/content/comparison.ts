@@ -58,6 +58,8 @@ export const COMPARE_GROUPS: CompareGroup[] = [
         label: 'MONEY MAKING TASKS',
         rows: [
             { label: 'Top 3 of your unlocked tasks in the mod', cells: [N, Y, Y, Y] },
+            { label: 'SkyBlock Advisor: your personal profit plan (website and /cofl optimize)', cells: [N, N, Y, Y], clipId: 'advisor' },
+            { label: 'Advisor advice on gear, enchants and unlocks', cells: [N, N, N, Y], clipId: 'advisor' },
             { label: 'Task gear setups beyond baseline and budget', cells: [N, N, Y, Y], clipId: 'tasks' },
             { label: 'Endgame gear path to max rates', cells: [N, N, N, Y], clipId: 'tasks' }
         ]

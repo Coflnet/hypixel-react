@@ -368,7 +368,7 @@ function SignedInAdvisor({ token }: { token: string }) {
     if (response?.status === 403) {
         return (
             <Alert variant="info">
-                SkyBlock Advisor requires Premium+. <Link href="/premium">Explore Premium+</Link>.
+                SkyBlock Advisor requires Premium. Advice on gear, enchants and unlocks requires Premium+. <Link href="/premium">Explore Premium</Link>.
             </Alert>
         )
     }
@@ -456,7 +456,13 @@ function SignedInAdvisor({ token }: { token: string }) {
     )
 }
 
-export function Advisor() {
+export function Advisor({ signedOutInfo }: { signedOutInfo?: ReactNode }) {
     const token = useGoogleToken(advisorToken)
-    return token ? <SignedInAdvisor key={token} token={token} /> : <SignIn />
+    if (token) return <SignedInAdvisor key={token} token={token} />
+    return (
+        <>
+            <SignIn />
+            {signedOutInfo}
+        </>
+    )
 }
