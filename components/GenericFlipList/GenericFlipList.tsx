@@ -9,6 +9,7 @@ import GoogleSignIn from '../GoogleSignIn/GoogleSignIn'
 import api from '../../api/ApiHelper'
 import styles from './GenericFlipList.module.css'
 import { useSortedAndFilteredItems } from '../../hooks/useSortedAndFilteredItems'
+import { useAds } from '../Providers/AdsProvider'
 import ListItemAdElement from '../ListItemAdElement/ListItemAdElement'
 import { GENRIC_FLIP_LIST_COLUMNS, getSetting, setSetting } from '../../utils/SettingsUtils'
 
@@ -81,7 +82,8 @@ export function GenericFlipList<T>({
     const [listElementSizes, setListElementSizes] = useState<{ width: number; height: number }>()
     const listRef = React.useRef<HTMLDivElement | null>(null)
     const hasPremium = premiumState.hasPremium
-    const shouldShowAds = premiumState.isKnown && !premiumState.hasPremium
+    const ads = useAds()
+    const shouldShowAds = ads.shouldShowAds && premiumState.isKnown && !hasPremium
 
     const { processedItems, isProcessing } = useSortedAndFilteredItems(items, orderBy, nameFilter, minimumProfit, filterFunction, sortFunctionArgs)
     // Keep the current cards while a sort or filter runs. Swapping them for the spinner unmounted every card
