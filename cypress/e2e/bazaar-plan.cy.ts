@@ -1,4 +1,4 @@
-export {}
+import { bazaarSpreadFlips } from '../../test-fixtures/liveData'
 
 const googleToken = 'eyJhbGciOiJub25lIn0.eyJleHAiOjQxNDI0NDQ4MDAsImVtYWlsIjoidGVybXNAZXhhbXBsZS5jb20ifQ.signature'
 const PAGE_READY_TIMEOUT = 30000
@@ -223,6 +223,19 @@ describe('Bazaar plan', () => {
         cy.request({ url: '/premiumBazaar', followRedirect: false }).then(response => {
             expect(response.status).to.equal(200)
         })
+    })
+
+    it('keeps help collapsed above the list and close Bazaar prices distinct on mobile', () => {
+        const flip = { itemTag: 'STONE', profitPerHour: 50_000, sellPrice: 1_252_025.8, buyPrice: 1_304_420.8, medianBuyPrice: 123_456_789.1 }
+        cy.intercept('GET', '**/api/flip/bazaar/spread', [...bazaarSpreadFlips.slice(0, 2), { itemName: 'Stone', flip }])
+        cy.viewport(360, 800)
+        cy.clock(Date.now() + 120000, ['Date'])
+        cy.visit('/bazaar')
+        cy.get('a[href$="/item/STONE"] dl')
+            .should('contain.text', flip.sellPrice.toLocaleString())
+            .and('contain.text', flip.buyPrice.toLocaleString())
+            .and('contain.text', flip.medianBuyPrice.toLocaleString())
+            .parents().prevAll('details:not([open])').should('have.length', 4)
     })
 
     it('is reachable by direct link only and not indexed', () => {

@@ -67,8 +67,9 @@
 
 .stats > div {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
-    gap: 8px;
+    column-gap: 8px;
 }
 
 .stats dt {
