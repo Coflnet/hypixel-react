@@ -1,6 +1,5 @@
 import { pageText, tickUntil } from '../support/clock'
 import { formatMoney } from '../../utils/PricingUtils'
-import { withVariantOverride } from '../../utils/PremiumExperiment'
 import { getBazaarHistoryYears } from '../../utils/DataHistory'
 import type { CyHttpMessages, StaticResponse } from 'cypress/types/net-stubbing'
 import { DETECTION_TIMEOUT_MS } from '../../utils/CountryDetection'
@@ -105,11 +104,6 @@ function installAuthenticatedWebSocket(window: Cypress.AUTWindow) {
     window.document.cookie = 'nonEssentialCookiesAllowed=false; path=/'
 }
 
-/** the /premium page is an A/B test whose variant follows the user agent and the day: these specs test the control page */
-function withControlVariant(path: string): string {
-    return path.startsWith('/premium') && !path.includes('premiumVariant=') ? withVariantOverride(path, 'current') : path
-}
-
 function visitAuthenticatedPage(path = '/account', setup?: (window: Cypress.AUTWindow) => void) {
     cy.intercept('GET', '**/api/user/terms*', {
         statusCode: 200,
@@ -129,7 +123,7 @@ function visitAuthenticatedPage(path = '/account', setup?: (window: Cypress.AUTW
         }
     })
     cy.intercept('GET', '**/api/premium/transactions', { statusCode: 200, body: [] })
-    cy.visit(withControlVariant(path), {
+    cy.visit(path, {
         onBeforeLoad(window) {
             installAuthenticatedWebSocket(window)
             setup?.(window)
@@ -217,13 +211,13 @@ describe('Google Play subscription management', () => {
         })
     }
 
-    for (const variant of ['current', 'new']) {
-        it(`offers Play management and prepaid time on the ${variant} Premium page with the rollout off`, () => {
-            const subscription = variant === 'current' ? playSubscription : { ...playSubscription, manageUrl: undefined }
-            const expectedUrl = subscription.manageUrl ?? 'https://play.google.com/store/account/subscriptions'
+    for (const manageUrl of [playSubscription.manageUrl, undefined]) {
+        it(`offers Play management and prepaid time on the Premium page with the rollout off ${manageUrl ? 'with' : 'without'} a management link`, () => {
+            const subscription = { ...playSubscription, manageUrl }
+            const expectedUrl = manageUrl ?? 'https://play.google.com/store/account/subscriptions'
             stubProducts({ body: { premium_plus: { expiresAt: '2099-02-01T00:00:00Z' } } })
             stubSubscriptions({ body: [subscription] })
-            visitAuthenticatedPage(`/premium?premiumVariant=${variant}`, window => playContext(window, false, 'browser'))
+            visitAuthenticatedPage('/premium', window => playContext(window, false, 'browser'))
 
             cy.contains('#extendPremium a', 'Manage in Google Play').should('be.visible').and('have.attr', 'href', expectedUrl)
             cy.contains('#extendPremium button', 'Extend with a subscription').should('not.exist')
@@ -232,15 +226,15 @@ describe('Google Play subscription management', () => {
             cy.contains('#extendPremium summary', 'Advanced Options').click()
             cy.contains('#extendPremium h4', /^Prepaid$/).should('be.visible')
         })
-
-        it(`offers subscription extension after Play cancellation on the ${variant} Premium page with the rollout off`, () => {
-            stubProducts({ body: { premium_plus: { expiresAt: '2099-02-01T00:00:00Z' } } })
-            stubSubscriptions({ body: [{ ...playSubscription, endsAt: '2099-01-15T00:00:00Z' }] })
-            visitAuthenticatedPage(`/premium?premiumVariant=${variant}`, window => playContext(window, false, 'browser'))
-
-            cy.contains('#extendPremium button', 'Extend with a subscription').should('be.visible').and('be.enabled')
-        })
     }
+
+    it('offers subscription extension after Play cancellation on the Premium page with the rollout off', () => {
+        stubProducts({ body: { premium_plus: { expiresAt: '2099-02-01T00:00:00Z' } } })
+        stubSubscriptions({ body: [{ ...playSubscription, endsAt: '2099-01-15T00:00:00Z' }] })
+        visitAuthenticatedPage('/premium', window => playContext(window, false, 'browser'))
+
+        cy.contains('#extendPremium button', 'Extend with a subscription').should('be.visible').and('be.enabled')
+    })
 
     for (const enabled of [true, false]) {
         it(`${enabled ? 'hides' : 'keeps'} Stripe reactivation in the app with the rollout ${enabled ? 'on' : 'off'}`, () => {
@@ -675,30 +669,28 @@ describe('Premium page upgrade button', () => {
 
     // regression: existing Premium users got hard-coded net prices ("8.69 Euro (+VAT) / 4 weeks") that started a Lemon Squeezy
     // checkout past the provider routing and the promotion; they now extend through the purchase wizard
-    for (const variant of ['current', 'new']) {
-        it(`extends Premium through the purchase wizard with the buyer's providers on the ${variant} page`, () => {
-            cy.intercept('GET', '**/api/premium/country', { body: { country: 'DE' } })
-            cy.intercept('GET', '**/api/premium/subscription/providers*', { body: [{ provider: 'stripe' }, { provider: 'paypal' }] }).as('providers')
-            cy.intercept('POST', '**/api/topup/rates', {
-                body: { products: [{ productSlug: 'l_premium', discountPercent: 0, providers: [{ providerSlug: 'lemonsqueezy', currencyCode: 'EUR', originalPrice: 9.69, discountedPrice: 9.69 }] }] }
-            })
-            visitPremium({ statusCode: 200, body: [] }, `/premium?premiumVariant=${variant}`)
-            cy.get('#extendPremium').should('not.contain.text', 'Euro').and('not.contain.text', '+VAT')
-            cy.contains('#extendPremium button', 'Extend with a subscription').click()
-            cy.get('#buyPremium').should('be.visible').and('contain.text', 'Extend Premium').and('contain.text', 'Choose Your Plan Type')
-            wizardOption(/^Subscription$/).click()
-            wizardOption('Just for me').click()
-            wizardOption(/^4 weeks$/).click()
-            cy.contains('#buyPremium h3', 'Complete Purchase').should('be.visible')
-            // the exact German charge every 4 weeks, not the old hard-coded net price
-            cy.get('#buyPremium').should('contain.text', formatMoney(11.53, 'EUR')).and('contain.text', 'per 4 weeks').and('not.contain.text', '8.69')
-            cy.intercept('POST', /\/api\/premium\/subscription\/l_premium(\?|$)/, { body: { directLink: 'https://checkout.stripe.com/c/pay/test' } }).as('checkout')
-            cy.window().then(window => cy.stub(window, 'open'))
-            confirmDeclaration()
-            cy.contains('button', 'Pay with card').click()
-            cy.wait('@checkout').its('request.query').should('deep.include', { provider: 'stripe', country: 'DE' })
+    it("extends Premium through the purchase wizard with the buyer's providers", () => {
+        cy.intercept('GET', '**/api/premium/country', { body: { country: 'DE' } })
+        cy.intercept('GET', '**/api/premium/subscription/providers*', { body: [{ provider: 'stripe' }, { provider: 'paypal' }] }).as('providers')
+        cy.intercept('POST', '**/api/topup/rates', {
+            body: { products: [{ productSlug: 'l_premium', discountPercent: 0, providers: [{ providerSlug: 'lemonsqueezy', currencyCode: 'EUR', originalPrice: 9.69, discountedPrice: 9.69 }] }] }
         })
-    }
+        visitPremium({ statusCode: 200, body: [] }, '/premium')
+        cy.get('#extendPremium').should('not.contain.text', 'Euro').and('not.contain.text', '+VAT')
+        cy.contains('#extendPremium button', 'Extend with a subscription').click()
+        cy.get('#buyPremium').should('be.visible').and('contain.text', 'Extend Premium').and('contain.text', 'Choose Your Plan Type')
+        wizardOption(/^Subscription$/).click()
+        wizardOption('Just for me').click()
+        wizardOption(/^4 weeks$/).click()
+        cy.contains('#buyPremium h3', 'Complete Purchase').should('be.visible')
+        // the exact German charge every 4 weeks, not the old hard-coded net price
+        cy.get('#buyPremium').should('contain.text', formatMoney(11.53, 'EUR')).and('contain.text', 'per 4 weeks').and('not.contain.text', '8.69')
+        cy.intercept('POST', /\/api\/premium\/subscription\/l_premium(\?|$)/, { body: { directLink: 'https://checkout.stripe.com/c/pay/test' } }).as('checkout')
+        cy.window().then(window => cy.stub(window, 'open'))
+        confirmDeclaration()
+        cy.contains('button', 'Pay with card').click()
+        cy.wait('@checkout').its('request.query').should('deep.include', { provider: 'stripe', country: 'DE' })
+    })
 
     it('extends Premium Plus with a Premium Plus subscription, not Premium', () => {
         cy.intercept('GET', '**/api/premium/country', { body: { country: 'DE' } })
@@ -1373,10 +1365,9 @@ describe('Slot packages in the Premium wizard', () => {
     it('makes bundles reachable for an existing subscriber without entering the upgrade dialog', () => {
         stubProducts({ body: { premium_plus: { expiresAt: '2099-02-01T00:00:00Z' } } })
         stubSubscriptions({ body: [activeSubscription] })
-        // the "Premium for friends" card is part of the current page; the A/B split of a user agent changes daily
-        visitAuthenticatedPage('/premium?premiumVariant=current')
+        visitAuthenticatedPage('/premium')
         cy.on('window:before:load', installAuthenticatedWebSocket)
-        cy.contains('a', 'Explore slots & bundles').click()
+        cy.contains('a', 'Explore Slots and Bundles').click()
         cy.location('search').should('contain', 'slots=true')
         cy.contains('h2', 'Get slots').should('be.visible')
         cy.get(`#buyPremium ${OPTION_TITLE}`).should('have.length', 2)
@@ -2289,8 +2280,7 @@ describe('Stripe and PayPal checkout with the automatic promotion', () => {
     it('starts the slot flow fresh when slots are opened from a personal checkout', () => {
         stubUpgradeRates()
         stubProviders(directProviders)
-        // the "Explore Slots and Bundles" link belongs to the new page
-        openYearlyPremium('/premium?tier=premium&premiumVariant=new')
+        openYearlyPremium('/premium?tier=premium')
         cy.get('[data-testid="checkout-payment"]').should('exist')
         cy.contains('a', 'Explore Slots and Bundles').click()
         cy.contains('Choose the tier your friends will receive.').should('be.visible')

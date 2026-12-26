@@ -39,6 +39,7 @@ import {
     getCheckoutParams,
     getDirectPrice,
     getCheckoutErrorMessage,
+    getCheckoutErrorSlug,
     getDeclarationErrorSlug,
     getFirstPeriodLabel,
     getPerPeriodLabel,
@@ -50,10 +51,10 @@ import {
     isExactCharge,
     isFirstPaymentOnly
 } from '../../../utils/SubscriptionCheckout'
-import { usePremiumVariant } from '../PremiumVariantContext'
 import { trackPremiumFunnelEvent } from '../../../utils/PremiumTracking'
 import checkoutStyles from '../Checkout/Checkout.module.css'
 import { useBackForwardRestore } from '../Checkout/useBackForwardRestore'
+import { useTrackCheckoutProblem } from '../Checkout/useTrackCheckoutProblem'
 import CountrySelect from '../../CountrySelect/CountrySelect'
 import BillingPostcode, { useBillingPostcode } from '../../BillingPostcode/BillingPostcode'
 import {
@@ -142,7 +143,6 @@ function CountryRequired() {
 }
 
 function BuySubscription(props: Props) {
-    const variant = usePremiumVariant()
     const [creatorCode, setCreatorCode] = useState(props.initialCreatorCode ?? '')
     const [busyCheckout, setBusyCheckout] = useState<PaymentProvider | null>(null)
     const [codesOpen, setCodesOpen] = useState<boolean | null>(null)
@@ -184,6 +184,9 @@ function BuySubscription(props: Props) {
     // the refusal belongs to the plan it was given for
     const [refusal, setRefusal] = useState<{ productSlug: string; message: string } | null>(null)
     const declarationError = refusal?.productSlug === productSlug ? refusal.message : null
+
+    useTrackCheckoutProblem('no_payment_option', offer.unavailable, productSlug)
+    useTrackCheckoutProblem('discount_code', !!discountError, productSlug)
 
     // the next tier's quote with the same creator code, so its price is what its own checkout would charge
     const nextTier = getNextHigherTier(tier)
@@ -264,8 +267,9 @@ function BuySubscription(props: Props) {
     }
 
     /** the server refused the declaration: it is loaded again, unticked, and the next attempt gets a new request id */
-    function onCheckoutFailed(data: unknown) {
+    function onCheckoutFailed(data: unknown, choice: PaymentProvider) {
         setBusyCheckout(null)
+        trackPremiumFunnelEvent('checkout failed', { product: productSlug, provider: 'subscription', paymentProvider: choice, error: getCheckoutErrorSlug(data) })
         const message = getCheckoutErrorMessage(data)
         if (!getDeclarationErrorSlug(data)) {
             toast.error(message)
@@ -290,9 +294,9 @@ function BuySubscription(props: Props) {
             const response = await postApiPremiumSubscriptionSubscriptionSlug(productSlug, body, params, { headers: { GoogleToken: googleToken } })
             const link = response.status === 200 ? getCheckoutLink(response.data) : null
             if (link) window.open(link, '_self')
-            else onCheckoutFailed(response.data)
+            else onCheckoutFailed(response.data, choice)
         } catch {
-            onCheckoutFailed(null)
+            onCheckoutFailed(null, choice)
         }
     }
 
@@ -304,7 +308,7 @@ function BuySubscription(props: Props) {
             toast.error('Please login to continue with the purchase')
             return
         }
-        trackPremiumFunnelEvent('checkout started', variant, { product: productSlug, provider: 'subscription', paymentProvider: choice })
+        trackPremiumFunnelEvent('checkout started', { product: productSlug, provider: 'subscription', paymentProvider: choice })
         setRefusal(null)
         setBusyCheckout(choice)
         void openCheckout(choice, googleToken)

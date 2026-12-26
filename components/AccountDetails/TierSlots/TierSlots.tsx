@@ -5,6 +5,7 @@ import { toast } from 'react-toastify'
 import { getApiPremiumSlots, putApiPremiumSlotsIdAssignment } from '../../../api/_generated/skyApi'
 import type { OwnedTierSlot, SlotRecipient } from '../../../api/_generated/skyApi.schemas'
 import { GOOGLE_EMAIL, getSetting } from '../../../utils/SettingsUtils'
+import { usePaymentConfirmation } from '../../Premium/PaymentConfirmation/usePaymentConfirmation'
 
 // Accept the previous API response during rollout.
 type Slot = Omit<OwnedTierSlot, 'assigned'> & { assigned?: boolean }
@@ -31,6 +32,11 @@ function errorMessage(data: unknown) {
 interface Props {
     subscriptions: PremiumSubscription[]
     onCancelSubscription(subscription: PremiumSubscription): void
+}
+
+function SlotPurchaseConfirmation() {
+    usePaymentConfirmation()
+    return null
 }
 
 export default function TierSlots({ subscriptions, onCancelSubscription }: Props) {
@@ -95,6 +101,7 @@ export default function TierSlots({ subscriptions, onCancelSubscription }: Props
 
     return (
         <section id="purchased-slots" className="my-4" aria-labelledby="purchased-slots-title">
+            {fromCheckout && <SlotPurchaseConfirmation />}
             <div className="d-flex flex-wrap align-items-center gap-3 mb-2">
                 <h3 id="purchased-slots-title" className="mb-0">
                     Purchased slots
