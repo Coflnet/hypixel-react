@@ -1,33 +1,13 @@
-import { PREMIUM_EXPERIMENT, PremiumVariant, resolvePremiumVariant } from '../../utils/PremiumExperiment'
 import { recordHydrationErrors } from '../support/hydrationErrors'
 import { ANDROID_USER_AGENT, playContext } from '../support/playContext'
 
-// The /premium A/B test: the current page (control) and the redesign ("new"), plus the redesign's feature explorer,
-// clip player, comparison previews and plan buttons.
+// The /premium page: feature explorer, clip player, comparison previews, plan buttons, the purchase and its tracking.
 
 const googleToken = 'eyJhbGciOiJub25lIn0.eyJleHAiOjQxMDI0NDQ4MDAsImVtYWlsIjoiY3lwcmVzc0BleGFtcGxlLmNvbSIsIm5hbWUiOiJDeXByZXNzIn0.signature'
 const NEW_PAGE_TITLE = 'Get Flips Before Everyone Else'
 const MEDIA = '**/skycofl/features/v1'
+const BROWSER = 'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
 const GOOGLEBOT = 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'
-
-/** the first user agent of a fixed list that the hash assigns to `variant` today (the split rotates per UTC day) */
-function userAgentFor(variant: PremiumVariant): string {
-    const now = new Date()
-    for (let i = 0; i < 100; i++) {
-        const userAgent = `Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.${i}.0 Safari/537.36`
-        if (resolvePremiumVariant({ userAgent, now }).variant === variant) return userAgent
-    }
-    throw new Error(`no user agent found for ${variant}`)
-}
-
-/** asserts that the response does not set any cookie for the experiment */
-function expectNoExperimentCookie(response: Cypress.Response<unknown>) {
-    const cookies = ([] as string[]).concat(response.headers['set-cookie'] ?? [])
-    cookies.forEach(cookie => {
-        expect(cookie).not.to.match(/premium|variant/i)
-        expect(cookie).not.to.contain(PREMIUM_EXPERIMENT.name)
-    })
-}
 
 function requestAs(userAgent: string, url = '/premium') {
     return cy.request({ url, headers: { 'user-agent': userAgent } })
@@ -49,8 +29,18 @@ function expectTracked(...expected: unknown[][]) {
         })
 }
 
-/** a socket that accepts any login; with `storeToken` the page also finds a stored token and logs in on its own */
-function installAuthenticatedWebSocket(window: Cypress.AUTWindow, storeToken = true) {
+/** the account states the page reported, in order */
+function expectAccountStates(...states: string[]) {
+    cy.window()
+        .its('_paq')
+        .should((queue: MatomoQueue) => {
+            const reported = queue.filter(entry => entry[2] === 'account state').map(entry => entry[3])
+            expect(reported).to.deep.equal(states.map(state => `state=${state}`))
+        })
+}
+
+/** a socket that accepts any login of an account with `balance` CoflCoins; with `storeToken` the page also finds a stored token and logs in on its own */
+function installAuthenticatedWebSocket(window: Cypress.AUTWindow, storeToken = true, balance = '30000') {
     class AuthenticatedWebSocket {
         static OPEN = 1
         readyState = AuthenticatedWebSocket.OPEN
@@ -65,7 +55,7 @@ function installAuthenticatedWebSocket(window: Cypress.AUTWindow, storeToken = t
 
         send(value: string) {
             const request = JSON.parse(value)
-            const response = request.type === 'loginWithToken' ? googleToken : request.type === 'getCoflBalance' ? '30000' : ''
+            const response = request.type === 'loginWithToken' ? googleToken : request.type === 'getCoflBalance' ? balance : ''
             window.setTimeout(() => {
                 this.onmessage?.(
                     new MessageEvent('message', { data: JSON.stringify({ mId: request.mId, type: request.type, data: JSON.stringify(response), maxAge: 0 }) })
@@ -146,9 +136,9 @@ function signInDialog() {
     return cy.contains('.modal-dialog', 'Sign in to SkyCofl')
 }
 
-/** a signed out visitor on the redesign; the sign-in button exists once the page is hydrated */
+/** a signed out visitor; the sign-in button exists once the page is hydrated */
 function visitSignedOut() {
-    visitNewPage('/premium?premiumVariant=new', false, window => {
+    visitNewPage('/premium', false, window => {
         installAuthenticatedWebSocket(window, false)
         recordScrollTargets(window)
     })
@@ -193,7 +183,7 @@ function stubMedia() {
     cy.intercept('GET', `${MEDIA}/*.mp4`, { statusCode: 404, body: '' })
 }
 
-function visitNewPage(path = '/premium?premiumVariant=new', loggedIn = false, onBeforeLoad?: (window: Cypress.AUTWindow) => void) {
+function visitNewPage(path = '/premium', loggedIn = false, onBeforeLoad?: (window: Cypress.AUTWindow) => void) {
     cy.visit(path, {
         onBeforeLoad(window) {
             window.localStorage.clear()
@@ -227,67 +217,21 @@ beforeEach(() => {
     cy.intercept('GET', '**/api/premium/discount/auto*', { statusCode: 204 })
     cy.intercept('GET', 'https://accounts.google.com/gsi/client*', { headers: { 'content-type': 'application/javascript' }, body: '' })
     cy.intercept('GET', '**/preScript.js', { headers: { 'content-type': 'application/javascript' }, body: '' })
-    // the page reports to Matomo only; any request to an own experiment endpoint would be a regression
-    cy.intercept('POST', '**/api/experiment/**', cy.spy().as('experimentEndpoint'))
 })
 
-afterEach(() => {
-    cy.get('@experimentEndpoint').should('not.have.been.called')
-})
-
-describe('Premium page A/B test', () => {
-    it('derives the variant from the user agent, stores nothing and keeps the page out of shared caches', () => {
-        const newUserAgent = userAgentFor('new')
-        const currentUserAgent = userAgentFor('current')
-        requestAs(newUserAgent).then(response => {
-            expect(String(response.headers['cache-control'])).to.contain('no-store')
-            expect(String(response.headers['cache-control'])).to.contain('private')
-            expect(response.body).to.contain(NEW_PAGE_TITLE)
-            expectNoExperimentCookie(response)
-        })
-        requestAs(newUserAgent).its('body').should('contain', NEW_PAGE_TITLE)
-        requestAs(currentUserAgent).then(response => {
-            expect(response.body).not.to.contain(NEW_PAGE_TITLE)
-            expectNoExperimentCookie(response)
-        })
-        cy.getCookies().should(cookies => expect(cookies.map(cookie => cookie.name).join()).not.to.match(/premium|variant/i))
-    })
-
-    it('applies the QA override to that request only, without a cookie', () => {
-        const currentUserAgent = userAgentFor('current')
-        requestAs(currentUserAgent, '/premium?premiumVariant=new').then(response => {
-            expect(response.body).to.contain(NEW_PAGE_TITLE)
-            expectNoExperimentCookie(response)
-        })
-        requestAs(currentUserAgent).its('body').should('not.contain', NEW_PAGE_TITLE)
-        requestAs(userAgentFor('new'), '/premium?premiumVariant=current').its('body').should('not.contain', NEW_PAGE_TITLE)
-    })
-
-    it('always serves the current page to crawlers, even with an override', () => {
-        requestAs(GOOGLEBOT, '/premium?premiumVariant=new').then(response => {
-            expect(response.body).not.to.contain(NEW_PAGE_TITLE)
-            expect(response.body).to.contain('Features')
-            expectNoExperimentCookie(response)
-        })
-    })
-
-    it('counts crawlers that run scripts outside the experiment', () => {
-        // the override proves the server saw the crawler: it is ignored for bots only
-        cy.visit('/premium?premiumVariant=new', { headers: { 'user-agent': GOOGLEBOT }, onBeforeLoad: installMatomoQueue })
-        cy.contains('h2', 'Features').should('be.visible')
-        cy.contains(NEW_PAGE_TITLE).should('not.exist')
-        // MainApp tracks the page view in an effect after the first commit, so the page's own effects have run by then
-        cy.window()
-            .its('_paq')
-            .should((queue: MatomoQueue) => {
-                expect(queue.map(entry => entry[0])).to.include('trackPageView')
-                expect(queue.filter(entry => entry[0] === 'trackEvent' && entry[1] === 'experiment')).to.deep.equal([])
+describe('Premium page', () => {
+    it('serves the same page to visitors and crawlers and keeps it out of shared caches', () => {
+        for (const userAgent of [BROWSER, GOOGLEBOT]) {
+            requestAs(userAgent).then(response => {
+                expect(String(response.headers['cache-control'])).to.contain('no-store').and.to.contain('private')
+                expect(response.body).to.contain(NEW_PAGE_TITLE)
             })
+        }
     })
 
     it('holds Matomo events back until consent: requireConsent is queued before any event', () => {
         visitNewPage()
-        expectTracked(['trackEvent', 'experiment', 'premium-page-2026-11', 'new'])
+        expectTracked(['trackEvent', 'premium funnel', 'account state', 'state=signed_out'])
         cy.window()
             .its('_paq')
             .should((queue: MatomoQueue) => {
@@ -297,30 +241,15 @@ describe('Premium page A/B test', () => {
                 expect(names).not.to.include('setConsentGiven')
             })
     })
-
-    it('keeps the current page as control, without CoflCoin sending, and reports the variant', () => {
-        stubAccount()
-        visitNewPage('/premium?premiumVariant=current', true)
-        cy.wait(['@products', '@subscriptions'])
-        cy.contains('h2', 'Features').should('be.visible')
-        cy.contains('h2', 'CoflCoins').should('be.visible')
-        cy.get('#coflcoins-purchase').should('exist')
-        cy.contains('Send CoflCoins').should('not.exist')
-        cy.contains(NEW_PAGE_TITLE).should('not.exist')
-        expectTracked(
-            ['trackEvent', 'experiment', 'premium-page-2026-11', 'current'],
-            ['trackEvent', 'premium funnel', 'wizard step', 'variant=current;step=1']
-        )
-    })
 })
 
-describe('Premium redesign', () => {
+describe('Premium page sections and purchase', () => {
     afterEach(() => {
         cy.then(() => emulateReducedMotion('no-preference'))
     })
 
     it('renders the marketing sections on the server', () => {
-        cy.request('/premium?premiumVariant=new').then(response => {
+        cy.request('/premium').then(response => {
             expect(response.body).to.contain(NEW_PAGE_TITLE)
             expect(response.body).to.contain('FROM THE SKYCOFL COMMUNITY CHAT')
             expect(response.body).to.contain('Mr_Fahad_09')
@@ -340,7 +269,6 @@ describe('Premium redesign', () => {
     it('switches tabs and features, autoplays the selected clip and tears it down on change', () => {
         stubMedia()
         visitNewPage()
-        expectTracked(['trackEvent', 'experiment', 'premium-page-2026-11', 'new'])
         cy.get('#features').scrollIntoView()
         stage().find('h3').should('have.text', 'Auction Flipper')
         stage()
@@ -357,7 +285,7 @@ describe('Premium redesign', () => {
         stage().find('button[aria-label="Pause clip"]').click({ scrollBehavior: false })
         stage().find('[data-view]').should('have.attr', 'data-view', 'paused')
         stage().find('video').should('have.prop', 'paused', true)
-        expectTracked(['trackEvent', 'premium page', 'clip play', 'variant=new;feature=flipper;trigger=auto;place=explorer'])
+        expectTracked(['trackEvent', 'premium page', 'clip play', 'feature=flipper;trigger=auto;place=explorer'])
 
         cy.contains('button', 'Flip Finders').click().should('have.attr', 'aria-pressed', 'true')
         stage().find('h3').should('have.text', 'Flip Finders')
@@ -366,14 +294,14 @@ describe('Premium redesign', () => {
         stage().scrollIntoView()
         stage().find('video source').first().should('have.attr', 'src').and('match', /finders\.webm$/)
         stage().find('video').should('have.length', 1)
-        expectTracked(['trackEvent', 'premium page', 'feature selected', 'variant=new;feature=finders'])
+        expectTracked(['trackEvent', 'premium page', 'feature selected', 'feature=finders'])
 
         cy.contains('button', 'Notifiers').click()
         stage().find('[data-testid="feature-media"]').should('not.exist')
         stage().should('contain', 'MAX. NOTIFIERS').and('contain', '1,000')
 
         cy.contains('button', 'In-Game Mod').click().should('have.attr', 'aria-pressed', 'true')
-        expectTracked(['trackEvent', 'premium page', 'explorer tab', 'variant=new;tab=mod'])
+        expectTracked(['trackEvent', 'premium page', 'explorer tab', 'tab=mod'])
         stage().find('h3').should('have.text', 'Prices in Item Tooltips')
         stage().find('img').should('have.attr', 'src').and('match', /tooltip\.webp$/)
         stage().scrollIntoView()
@@ -407,7 +335,7 @@ describe('Premium redesign', () => {
         stage().find('button[aria-label="Play clip, 9 seconds"]').should('contain', '0:09').click()
         stage().find('video').should('exist')
         stage().find('[data-view]').should('have.attr', 'data-view', 'playing')
-        expectTracked(['trackEvent', 'premium page', 'clip play', 'variant=new;feature=flipper;trigger=tap;place=explorer'])
+        expectTracked(['trackEvent', 'premium page', 'clip play', 'feature=flipper;trigger=tap;place=explorer'])
     })
 
     it('opens one comparison preview at a time and closes it again', () => {
@@ -420,7 +348,7 @@ describe('Premium redesign', () => {
         cy.get('@bazaarPreview').should('have.attr', 'aria-expanded', 'true')
         cy.get('[data-testid="compare-preview"]').should('be.visible').and('contain', 'Plus Attribute flips and Mayor cycle flips.')
         cy.get('[data-testid="compare-preview"] img').should('have.attr', 'src').and('match', /bazaar\.webp$/)
-        expectTracked(['trackEvent', 'premium page', 'preview opened', 'variant=new;feature=bazaar'])
+        expectTracked(['trackEvent', 'premium page', 'preview opened', 'feature=bazaar'])
 
         cy.contains('tr', 'Average flip receive time').find('button[aria-expanded]').click()
         cy.get('[data-testid="compare-preview"]').should('have.length', 1).and('contain', 'Live BIN flips matched to your filters.')
@@ -460,10 +388,10 @@ describe('Premium redesign', () => {
             })
         expectInViewport('[data-testid="plan-premium"]')
         scrolledTo().should('be.empty')
-        cy.location('search').should('contain', 'tier=premium').and('contain', 'premiumVariant=new')
+        cy.location('search').should('contain', 'tier=premium')
         expectTracked(
-            ['trackEvent', 'premium page', 'plan button', 'variant=new;tier=premium'],
-            ['trackEvent', 'premium page', 'sign in prompt', 'variant=new;source=plan']
+            ['trackEvent', 'premium page', 'plan button', 'tier=premium'],
+            ['trackEvent', 'premium page', 'sign in prompt', 'source=plan']
         )
     })
 
@@ -502,9 +430,11 @@ describe('Premium redesign', () => {
         scrolledTo().should('deep.equal', ['buyPremium'])
         cy.location('search').should('contain', 'tier=premium_plus')
         expectTracked(
-            ['trackEvent', 'premium page', 'sign in prompt', 'variant=new;source=plan'],
-            ['trackEvent', 'premium funnel', 'wizard step', 'variant=new;step=2;tier=premium_plus']
+            ['trackEvent', 'premium page', 'sign in prompt', 'source=plan'],
+            ['trackEvent', 'premium funnel', 'wizard step', 'step=2;tier=premium_plus']
         )
+        // the completed login shows as the change of the account state
+        expectAccountStates('signed_out', 'free')
     })
 
     it('keeps the sign-in going through the agreement step and then shows what blocks the purchase', () => {
@@ -523,6 +453,7 @@ describe('Premium redesign', () => {
         expectInViewport('#terms-acceptance')
         scrolledTo().should('deep.equal', ['terms-acceptance'])
         cy.get('#buyPremium').should('not.exist')
+        expectAccountStates('signed_out', 'terms_needed')
     })
 
     it('drops the pending action when the dialog is closed without signing in', () => {
@@ -541,7 +472,7 @@ describe('Premium redesign', () => {
         // rendered with the same update that would have carried a resumed action's scroll
         cy.contains('You do not have a Premium account.').should('be.visible')
         scrolledTo().should('be.empty')
-        expectTracked(['trackEvent', 'premium page', 'sign in prompt', 'variant=new;source=plan'])
+        expectTracked(['trackEvent', 'premium page', 'sign in prompt', 'source=plan'])
     })
 
     it('opens the sign-in dialog for Buy CoflCoins and the slots link, and continues the slots after the sign-in', () => {
@@ -556,18 +487,18 @@ describe('Premium redesign', () => {
         cy.contains('a', 'Explore Slots and Bundles').click()
         signInDialog().should('be.visible')
         // no navigation: the page and its state stay
-        cy.location('search').should('equal', '?premiumVariant=new')
+        cy.location('search').should('equal', '')
         scrolledTo().should('be.empty')
         expectTracked(
-            ['trackEvent', 'premium page', 'sign in prompt', 'variant=new;source=coflcoins'],
-            ['trackEvent', 'premium page', 'sign in prompt', 'variant=new;source=slots'],
-            ['trackEvent', 'premium funnel', 'slots click', 'variant=new;source=link']
+            ['trackEvent', 'premium page', 'sign in prompt', 'source=coflcoins'],
+            ['trackEvent', 'premium page', 'sign in prompt', 'source=slots'],
+            ['trackEvent', 'premium funnel', 'slots click', 'source=link']
         )
 
         signInDialog().contains('button', 'Confirm Google identity').click()
         cy.contains('#buyPremium h2', 'Get slots').should('be.visible')
         expectInViewport('#buyPremium')
-        cy.location('search').should('contain', 'slots=true').and('contain', 'premiumVariant=new')
+        cy.location('search').should('contain', 'slots=true')
     })
 
     it('continues Buy CoflCoins at the CoflCoins purchase after the sign-in', () => {
@@ -585,7 +516,7 @@ describe('Premium redesign', () => {
         // after stubAccount: the newest matching intercept answers first
         stubAccount()
         const terms = holdFirstTermsRequest({ statusCode: 200, body: TERMS_ALLOWING_PURCHASE })
-        visitNewPage('/premium?premiumVariant=new', true, recordScrollTargets)
+        visitNewPage('/premium', true, recordScrollTargets)
         cy.wrap(terms).should(state => expect(state.requested, 'the automatic login started').to.equal(true))
         cy.contains('button', 'Get Premium+').click()
         cy.get('.modal-dialog').should('not.exist')
@@ -599,7 +530,7 @@ describe('Premium redesign', () => {
     it('reports a failed automatic login to the page (onLoginFail), which then offers the sign-in for the waiting action', () => {
         stubAccount()
         const terms = holdFirstTermsRequest({ statusCode: 500, body: '' })
-        visitNewPage('/premium?premiumVariant=new', true, recordScrollTargets)
+        visitNewPage('/premium', true, recordScrollTargets)
         cy.wrap(terms).should(state => expect(state.requested, 'the automatic login started').to.equal(true))
         cy.contains('button', /^Get Premium$/).click()
         cy.get('.modal-dialog').should('not.exist')
@@ -607,7 +538,7 @@ describe('Premium redesign', () => {
         signInDialog().should('be.visible')
         cy.window().should(window => expect(window.localStorage.getItem('googleId')).to.equal(null))
         scrolledTo().should('be.empty')
-        expectTracked(['trackEvent', 'premium page', 'sign in prompt', 'variant=new;source=plan'])
+        expectTracked(['trackEvent', 'premium page', 'sign in prompt', 'source=plan'])
     })
 
     it('still answers the click when the account fails to load after the sign-in', () => {
@@ -626,30 +557,30 @@ describe('Premium redesign', () => {
 
     it('opens the purchase wizard on the picked plan and tracks the funnel', () => {
         stubAccount()
-        visitNewPage('/premium?premiumVariant=new', true)
+        visitNewPage('/premium', true)
         cy.wait(['@products', '@subscriptions', '@terms'])
         cy.get('[data-testid="plan-price-premium_plus"]')
             .should('contain.text', '€42.47').and('contain.text', 'every 4 weeks')
             .and('contain.text', '€118.63 every 13 weeks, €421.50 every 52 weeks')
         cy.contains('button', 'Get Premium+').click()
         cy.get('#buyPremium').should('be.visible').and('contain', 'Choose Your Plan Type')
-        cy.location('search').should('contain', 'tier=premium_plus').and('contain', 'premiumVariant=new')
+        cy.location('search').should('contain', 'tier=premium_plus')
         expectTracked(
-            ['trackEvent', 'premium page', 'plan button', 'variant=new;tier=premium_plus'],
-            ['trackEvent', 'premium funnel', 'wizard step', 'variant=new;step=2;tier=premium_plus']
+            ['trackEvent', 'premium page', 'plan button', 'tier=premium_plus'],
+            ['trackEvent', 'premium funnel', 'wizard step', 'step=2;tier=premium_plus']
         )
         cy.get('#coflcoins-purchase').should('exist')
         cy.contains('Send CoflCoins').should('not.exist')
-        // the slots link reloads /premium and keeps the QA override
-        cy.contains('a', 'Explore Slots and Bundles').should('have.attr', 'href', '/premium?slots=true&premiumVariant=new#buyPremium')
+        // the slots link also works as a plain link
+        cy.contains('a', 'Explore Slots and Bundles').should('have.attr', 'href', '/premium?slots=true#buyPremium')
     })
 
-    it('offers card and PayPal in the redesign too and tracks the chosen provider', () => {
+    it('offers card and PayPal and tracks the chosen provider', () => {
         stubAccount()
         cy.intercept('GET', '**/api/premium/subscription/providers*', { body: [{ provider: 'stripe' }, { provider: 'paypal' }] })
         cy.intercept('POST', '**/api/topup/rates', { statusCode: 503, body: {} })
         cy.intercept('POST', '**/api/premium/subscription/l_premium-year?*', { body: { directLink: 'https://www.paypal.com/checkoutnow?token=test' } }).as('checkout')
-        visitNewPage('/premium?premiumVariant=new&tier=premium', true)
+        visitNewPage('/premium?tier=premium', true)
         cy.wait(['@products', '@subscriptions'])
         cy.get('#buyPremium').contains('[data-testid="wizard-option-title"]', /^Subscription$/).click()
         cy.get('#buyPremium').contains('[data-testid="wizard-option-title"]', 'Just for me').click()
@@ -670,7 +601,76 @@ describe('Premium redesign', () => {
             })
             expect(request.body.declarationRequestId).to.match(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
         })
-        expectTracked(['trackEvent', 'premium funnel', 'checkout started', 'variant=new;product=l_premium-year;provider=subscription;paymentProvider=paypal'])
+        expectTracked(['trackEvent', 'premium funnel', 'checkout started', 'product=l_premium-year;provider=subscription;paymentProvider=paypal'])
+    })
+
+    it('tracks what keeps a buyer from paying: a rejected code and a checkout that does not open', () => {
+        stubAccount()
+        cy.intercept('GET', '**/api/premium/subscription/providers*', { body: [{ provider: 'stripe' }] })
+        cy.intercept('GET', '**/api/discount/NOPE*', { body: { code: 'NOPE', amount: 0, isValid: false } })
+        cy.intercept('POST', '**/api/topup/rates', { statusCode: 503, body: {} })
+        cy.intercept('POST', '**/api/premium/subscription/l_premium?*', { statusCode: 400, body: { slug: 'active_play_subscription', message: 'cypress@example.com' } }).as('checkout')
+        visitNewPage('/premium?tier=premium&code=NOPE', true)
+        cy.get('#buyPremium').contains('[data-testid="wizard-option-title"]', /^Subscription$/).click()
+        cy.get('#buyPremium').contains('[data-testid="wizard-option-title"]', 'Just for me').click()
+        cy.get('#buyPremium').contains('[data-testid="wizard-option-title"]', /^4 weeks$/).click()
+        cy.contains('This discount code is not valid').should('be.visible')
+        confirmDeclaration()
+        cy.contains('button', 'Pay with card').click()
+        cy.wait('@checkout')
+        expectAccountStates('free')
+        expectTracked(
+            ['trackEvent', 'premium funnel', 'wizard step', 'step=5;tier=premium;type=subscription'],
+            ['trackEvent', 'premium funnel', 'checkout problem', 'reason=discount_code;product=l_premium'],
+            ['trackEvent', 'premium funnel', 'checkout failed', 'product=l_premium;provider=subscription;paymentProvider=stripe;error=active_play_subscription']
+        )
+        // neither the typed code nor the server's text is part of an event
+        cy.window()
+            .its('_paq')
+            .should((queue: MatomoQueue) => {
+                const events = JSON.stringify(queue.filter(entry => entry[0] === 'trackEvent'))
+                expect(events).not.to.contain('cypress@example.com').and.not.to.contain('NOPE')
+            })
+    })
+
+    it('tracks a checkout the CoflCoins balance does not cover', () => {
+        stubAccount()
+        cy.intercept('POST', '**/api/topup/rates', { body: { products: [] } })
+        visitNewPage('/premium?tier=premium', false, window => installAuthenticatedWebSocket(window, true, '100'))
+        cy.get('#buyPremium').contains('[data-testid="wizard-option-title"]', /^CoflCoins$/).click()
+        cy.get('#buyPremium').contains('[data-testid="wizard-option-title"]', 'Just for me').click()
+        cy.get('#buyPremium').contains('[data-testid="wizard-option-title"]', '1 Month').click()
+        cy.contains("You don't have enough CoflCoins").should('be.visible')
+        expectTracked(
+            ['trackEvent', 'premium funnel', 'wizard step', 'step=5;tier=premium;type=coflcoins'],
+            ['trackEvent', 'premium funnel', 'checkout problem', 'reason=not_enough_coflcoins;product=premium']
+        )
+    })
+
+    it('tracks a country without payment options, which never reaches the checkout', () => {
+        stubAccount()
+        cy.intercept('GET', '**/api/premium/subscription/providers*', { body: [] })
+        visitNewPage('/premium?tier=premium', true)
+        cy.get('#buyPremium').contains('[data-testid="wizard-option-title"]', /^Subscription$/).click()
+        cy.get('#buyPremium').contains('[data-testid="wizard-option-title"]', 'Just for me').click()
+        cy.contains('subscriptions are not available for buyers in').should('be.visible')
+        expectTracked(['trackEvent', 'premium funnel', 'checkout problem', 'reason=no_payment_option'])
+    })
+
+    it('tracks a CoflCoins top-up that does not open the payment page', () => {
+        stubAccount()
+        cy.intercept('POST', '**/api/topup/rates', { statusCode: 503, body: {} })
+        cy.intercept('POST', '**/api/topup/**/*cc_1800*', { statusCode: 500, body: {} }).as('topUp')
+        visitNewPage('/premium', true)
+        cy.get('#coflcoins-purchase').within(() => {
+            cy.contains('.card-title', /^1\D?800$/).click()
+            cy.contains('Buy with other payment methods').closest('[class*="paymentOption"]').find('button').click()
+        })
+        cy.wait('@topUp')
+        expectTracked(
+            ['trackEvent', 'premium funnel', 'coflcoins purchase click', 'product=s_cc_1800;provider=stripe'],
+            ['trackEvent', 'premium funnel', 'checkout failed', 'product=s_cc_1800;provider=stripe']
+        )
     })
 
     it('switches UK subscriptions from direct to managed checkout after a Northern Ireland postcode', () => {
@@ -694,7 +694,7 @@ describe('Premium redesign', () => {
         })
         cy.intercept('POST', '**/api/topup/rates', { statusCode: 503, body: {} })
         cy.intercept('POST', '**/api/premium/subscription/l_premium-year?*', { body: { directLink: 'https://checkout.stripe.com/test' } }).as('checkout')
-        visitNewPage('/premium?premiumVariant=new&tier=premium', true)
+        visitNewPage('/premium?tier=premium', true)
         cy.wait(['@products', '@subscriptions'])
         cy.get('#buyPremium').contains('[data-testid="wizard-option-title"]', /^Subscription$/).click()
         cy.get('#buyPremium').contains('[data-testid="wizard-option-title"]', 'Just for me').click()
@@ -717,11 +717,11 @@ describe('Premium redesign', () => {
         cy.wait('@checkout').its('request.query').should('deep.equal', { provider: 'stripe', country: 'GB', northernIreland: 'true' })
     })
 
-    it('shows Lemon Squeezy for Northern Ireland CoflCoins top-ups in both views', () => {
+    it('shows Lemon Squeezy for Northern Ireland CoflCoins top-ups in the wizard and the classic view', () => {
         stubAccount()
         cy.intercept('GET', '**/api/premium/country', { body: { country: 'GB' } })
         cy.intercept('POST', '**/api/topup/rates', { statusCode: 503, body: {} })
-        visitNewPage('/premium?premiumVariant=new', true)
+        visitNewPage('/premium', true)
         cy.wait(['@products', '@subscriptions'])
         cy.get('#coflcoins-purchase').within(() => {
             const directPayment = () => cy.contains('Buy with other payment methods').closest('[class*="paymentOption"]').find('button')
@@ -741,7 +741,7 @@ describe('Premium redesign', () => {
 
     it('keeps the ?tier= deep link working', () => {
         stubAccount()
-        visitNewPage('/premium?premiumVariant=new&tier=premium_plus', true)
+        visitNewPage('/premium?tier=premium_plus', true)
         cy.wait(['@products', '@subscriptions'])
         cy.get('#buyPremium').should('contain', 'Choose Your Plan Type')
     })
@@ -783,7 +783,7 @@ describe('Automatic promotion on /premium', () => {
             .and('have.attr', 'href', '#plans')
     }
 
-    it('advertises the sale and strikes the regular prices on the redesign', () => {
+    it('advertises the sale and strikes the regular prices', () => {
         stubSale()
         visitSignedOut()
         expectBanner()
@@ -804,17 +804,10 @@ describe('Automatic promotion on /premium', () => {
             .and('contain.text', 'then €42.47 every 4 weeks until cancelled')
             .and('contain.text', '€210.75')
             .find('s').first().should('have.text', '€42.47')
-        // the banner scrolls to the plans and keeps the page (and its QA override)
+        // the banner scrolls to the plans on this page
         cy.get('[data-testid="promotion-banner"]').click()
         cy.location('hash').should('equal', '#plans')
-        cy.location('search').should('contain', 'premiumVariant=new')
-    })
-
-    it('advertises the sale on the current page and links to its purchase area', () => {
-        stubSale()
-        visitNewPage('/premium?premiumVariant=current')
-        expectBanner()
-        cy.get('#plans #premium-sign-in').should('exist')
+        cy.location('pathname').should('equal', '/premium')
     })
 
     it('shows no banner and regular prices while no promotion runs', () => {
@@ -875,7 +868,7 @@ describe('Google Play subscription checkout', () => {
     it('keeps the existing wizard in the Android app with the rollout off', () => {
         stubAccount()
         cy.intercept('POST', '**/api/topup/rates', { body: { products: [] } })
-        visitNewPage('/premium?premiumVariant=new&playUpdate=1', true, window => playContext(window, false, 'standalone'))
+        visitNewPage('/premium?playUpdate=1', true, window => playContext(window, false, 'standalone'))
         cy.get('[data-testid="premium-wizard"]').should('be.visible')
         cy.get('[data-testid="premium-web-checkout"]').should('not.exist')
         cy.contains('a', 'Pay on the website instead').should('not.exist')
@@ -892,19 +885,20 @@ describe('Google Play subscription checkout', () => {
     })
 
     it('server-renders the web checkout for Android visitors and the mobile Googlebot', () => {
-        requestAs(ANDROID_USER_AGENT, '/premium?premiumVariant=new&playUpdate=1').its('body').should('match', /<h1[^>]*>Get Flips Before Everyone Else/)
-        requestAs(`${ANDROID_USER_AGENT} ${GOOGLEBOT}`, '/premium?playUpdate=1').its('body').should('match', /<h2[^>]*>Features<\/h2>/)
+        for (const userAgent of [ANDROID_USER_AGENT, `${ANDROID_USER_AGENT} ${GOOGLEBOT}`]) {
+            requestAs(userAgent, '/premium?playUpdate=1').its('body').should('match', /<h1[^>]*>Get Flips Before Everyone Else/)
+        }
     })
 
     it('keeps Android browser SSR content visible before hydration with the app hiding class', () => {
         // The rollout override is client-only. Exercise the shipped CSS on real SSR content without hydrating it.
         // Strip the script tags from the document: chunks cached by earlier tests would bypass a stub on their URLs.
-        cy.intercept('GET', '/premium?premiumVariant=new', req => {
+        cy.intercept('GET', '/premium', req => {
             req.continue(res => {
                 res.body = String(res.body).replace(/<script\b[^>]*\bsrc=[^>]*>\s*<\/script>/g, '')
             })
         })
-        cy.visit('/premium?premiumVariant=new', {
+        cy.visit('/premium', {
             headers: { 'user-agent': ANDROID_USER_AGENT },
             onBeforeLoad(window) {
                 Object.defineProperty(window.navigator, 'userAgent', { value: ANDROID_USER_AGENT })
@@ -927,7 +921,7 @@ describe('Google Play subscription checkout', () => {
     for (const context of ['browser', 'android'] as const) {
         it(`ignores the Play update URL in the ${context} browser`, () => {
             stubAccount()
-            visitNewPage('/premium?premiumVariant=new&playUpdate=1', true, window => playContext(window, true, context))
+            visitNewPage('/premium?playUpdate=1', true, window => playContext(window, true, context))
             cy.get('[data-testid="premium-web-checkout"]').should('be.visible')
             cy.get('[data-testid="premium-wizard"]').should('be.visible')
             cy.contains('a', 'Update or install the app from Google Play').should('not.exist')
@@ -942,7 +936,7 @@ describe('Google Play subscription checkout', () => {
         it(`keeps website checkout in ${device.name} standalone mode`, () => {
             stubAccount()
             cy.intercept('POST', '**/api/topup/rates', { body: { products: [] } })
-            visitNewPage('/premium?premiumVariant=new&playUpdate=1', true, window => playContext(window, true, 'standalone', device.userAgent))
+            visitNewPage('/premium?playUpdate=1', true, window => playContext(window, true, 'standalone', device.userAgent))
             cy.get('[data-testid="premium-web-checkout"]').should('be.visible')
             cy.get('[data-testid="premium-wizard"]').should('be.visible')
             cy.contains('a', 'Update or install the app from Google Play').should('not.exist')
@@ -960,7 +954,7 @@ describe('Google Play subscription checkout', () => {
         // The signed expiry is already in the past on this device.
         cy.clock(checkoutTime + 660_000, ['Date'])
         cy.intercept('POST', '**/api/premium/subscription/l_prem_plus/playstore', { body: signedCheckout }).as('playStart')
-        visitPlayCheckout('/premium?premiumVariant=new&tier=premium_plus&code=WEB')
+        visitPlayCheckout('/premium?tier=premium_plus&code=WEB')
         cy.wait(['@products', '@subscriptions'])
         cy.get('#play-subscription-tier option:enabled').should('have.length', 2)
         cy.get('#play-subscription-tier').should('have.value', 'l_prem_plus')
@@ -978,7 +972,7 @@ describe('Google Play subscription checkout', () => {
             'S.browser_fallback_url=https%3A%2F%2Fsky.coflnet.com%2Fpremium%3FplayUpdate%3D1;end'
         )
         cy.get('@openPlay').should('not.have.been.called')
-        cy.location('href').should('equal', `${Cypress.config('baseUrl')}/premium?premiumVariant=new&tier=premium_plus&code=WEB`)
+        cy.location('href').should('equal', `${Cypress.config('baseUrl')}/premium?tier=premium_plus&code=WEB`)
         cy.window().its('_paq').should(queue => {
             const events = JSON.stringify(queue)
             expect(events).not.to.contain(signedCheckout.signature)
@@ -1003,7 +997,7 @@ describe('Google Play subscription checkout', () => {
         cy.intercept('POST', '**/api/premium/subscription/l_prem_plus/playstore', {
             body: { ...signedCheckout, offerId: 'sale-30', discountPercent: 30 }
         }).as('playStart')
-        visitPlayCheckout('/premium?premiumVariant=new&tier=premium_plus')
+        visitPlayCheckout('/premium?tier=premium_plus')
         cy.wait(['@products', '@subscriptions'])
         buyWithPlay().click()
         cy.wait('@playStart')
@@ -1031,7 +1025,7 @@ describe('Google Play subscription checkout', () => {
             stubAccount()
             cy.clock(checkoutTime, ['Date'])
             cy.intercept('POST', '**/api/premium/subscription/l_prem_plus/playstore', { body: { ...signedCheckout, ...fields } }).as('playStart')
-            visitPlayCheckout('/premium?premiumVariant=new&tier=premium_plus')
+            visitPlayCheckout('/premium?tier=premium_plus')
             cy.wait(['@products', '@subscriptions'])
             buyWithPlay().click()
             cy.wait('@playStart')
@@ -1048,7 +1042,7 @@ describe('Google Play subscription checkout', () => {
             cy.intercept('POST', '**/api/premium/subscription/l_prem_plus/playstore', {
                 body: { ...signedCheckout, offerId: 'sale-30', discountPercent }
             }).as('playStart')
-            visitPlayCheckout('/premium?premiumVariant=new&tier=premium_plus')
+            visitPlayCheckout('/premium?tier=premium_plus')
             cy.wait(['@products', '@subscriptions'])
             buyWithPlay().click()
             cy.wait('@playStart')
@@ -1227,6 +1221,10 @@ describe('Google Play subscription checkout', () => {
         cy.contains('button', 'Buy now for').click()
         cy.wait('@coinsCheckout').its('request.body').should('include', { slug: 'premium', count: 1 })
         cy.contains('Purchase successful').should('be.visible')
+        expectTracked(
+            ['trackEvent', 'premium funnel', 'checkout started', 'product=premium;provider=coflcoins'],
+            ['trackEvent', 'premium funnel', 'purchase confirmed', 'product=premium;provider=coflcoins']
+        )
     })
 
     for (const scenario of [
@@ -1278,7 +1276,7 @@ describe('Google Play subscription checkout', () => {
             statusCode: 400,
             body: { slug: 'active_play_subscription' }
         }).as('websiteCheckout')
-        visitNewPage('/premium?premiumVariant=new&tier=premium', true, window => playContext(window, false, 'browser'))
+        visitNewPage('/premium?tier=premium', true, window => playContext(window, false, 'browser'))
         cy.get('#buyPremium').contains('[data-testid="wizard-option-title"]', /^Subscription$/).click()
         cy.get('#buyPremium').contains('[data-testid="wizard-option-title"]', 'Just for me').click()
         cy.get('#buyPremium').contains('[data-testid="wizard-option-title"]', /^4 weeks$/).click()
@@ -1338,7 +1336,8 @@ describe('Google Play subscription checkout', () => {
         cy.window().then(window => { window.location.hash = '#billing_error_l_prem_plus_Arbitrary%20payment%20instructions' })
         cy.contains('[role="alert"]', 'Google Play reported a checkout problem.').should('be.visible')
         cy.contains('Arbitrary payment instructions').should('not.exist')
-        visitNewPage('/premium?premiumVariant=new#billing_error_l_prem_plus_Arbitrary%20payment%20instructions', false,
+        // the query makes it another url than the one before: a changed hash alone would not reload the page
+        visitNewPage('/premium?tier=premium_plus#billing_error_l_prem_plus_Arbitrary%20payment%20instructions', false,
             window => playContext(window, true, 'android'))
         cy.contains(NEW_PAGE_TITLE).should('be.visible')
         cy.contains('[role="alert"]', 'Google Play reported a checkout problem.').should('be.visible')

@@ -96,11 +96,11 @@ export interface PurchaseLookup {
 }
 
 /**
- * Whether a payment credit confirms the purchase. The first lookup looks for one booked since shortly before the return; later
+ * The payment credit that confirms the purchase, undefined while there is none. The first lookup looks for one booked since shortly before the return; later
  * lookups for one that is not among the credits of the first. A PayPal return only accepts a PayPal credit.
  */
-export function isPurchaseConfirmed(transactions: CoinTransaction[], lookup: PurchaseLookup): boolean {
-    return transactions.filter(isPaymentCredit).some(credit => fitsPurchase(credit, lookup) && isNewCredit(credit, lookup))
+export function findPurchaseCredit(transactions: CoinTransaction[], lookup: PurchaseLookup): CoinTransaction | undefined {
+    return transactions.filter(isPaymentCredit).find(credit => fitsPurchase(credit, lookup) && isNewCredit(credit, lookup))
 }
 
 function fitsPurchase(credit: CoinTransaction, lookup: PurchaseLookup): boolean {

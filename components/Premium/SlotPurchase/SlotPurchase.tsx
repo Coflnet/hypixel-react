@@ -20,12 +20,13 @@ import SlotUpsell from './SlotUpsell'
 import { LemonSqueezyShutdownNote, LinkCodeReplacedNote, PromotionNote, ProviderButtons, Savings, SubscriptionUnavailable } from '../Checkout/CheckoutParts'
 import BuyPremiumConfirmationDialog from '../BuyPremiumConfirmationDialog/BuyPremiumConfirmationDialog'
 import styles from './SlotPurchase.module.css'
-import { usePremiumVariant } from '../PremiumVariantContext'
-import { trackPremiumFunnelEvent } from '../../../utils/PremiumTracking'
+import { useTrackCheckoutProblem } from '../Checkout/useTrackCheckoutProblem'
+import { EventDetails, trackPremiumFunnelEvent } from '../../../utils/PremiumTracking'
 import { PremiumTier, PurchaseType, getTierDisplayName } from '../PremiumPurchaseWizard/types'
 import {
     PaymentProvider,
     getCheckoutErrorMessage,
+    getCheckoutErrorSlug,
     getCheckoutLink,
     getCheckoutParams,
     CANCEL_ANYTIME,
@@ -55,6 +56,12 @@ const duration = (product: PurchaseableProduct) => {
 }
 const money = (amount: number, currency = 'EUR') => new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(amount)
 const tierName = (product: PurchaseableProduct) => (product.slotTier === 'premium_plus' ? 'Premium+' : 'Premium')
+
+/** the event details of a bundle's checkout; prepaid bundles are paid with CoflCoins and have no payment provider */
+function getTrackedCheckout(product: PurchaseableProduct, provider: PaymentProvider): EventDetails {
+    if (!isSubscription(product)) return { product: product.slug, provider: 'coflcoins' }
+    return { product: product.slug, provider: 'subscription', paymentProvider: provider }
+}
 
 interface Props {
     catalog: SlotCatalog
@@ -109,7 +116,6 @@ function useSlotCheckoutOffer(countryCode: string | undefined, purchaseType: Pur
 }
 
 export default function SlotPurchase({ catalog, tier, purchaseType, slotCount, initialDiscountCode, countryCode, busy, onBusyChange: setBusy, onCountryChange, onChooseSlotCount, onChooseTier }: Props) {
-    const variant = usePremiumVariant()
     const { products, loading, catalogError, pricingError, canUsePrices, price, priceWithCode, retry } = catalog
     const [selected, setSelected] = useState<PurchaseableProduct>()
     const [purchased, setPurchased] = useState<PurchaseableProduct>()
@@ -140,6 +146,13 @@ export default function SlotPurchase({ catalog, tier, purchaseType, slotCount, i
         isSubscription: purchaseType === PurchaseType.SUBSCRIPTION,
         provider: offer.codeProvider
     })
+
+    const shownProduct = (selected ?? offered[0])?.slug
+    useTrackCheckoutProblem('no_payment_option', offer.unavailable, shownProduct)
+    // a bundle paid with CoflCoins takes no code
+    useTrackCheckoutProblem('discount_code', purchaseType === PurchaseType.SUBSCRIPTION && !!discount.error, shownProduct)
+    const lacksCoflCoins = purchaseType === PurchaseType.COFLCOINS && !purchased && coflCoins >= 0 && coflCoins < (offered[0]?.cost ?? 0)
+    useTrackCheckoutProblem('not_enough_coflcoins', lacksCoflCoins, shownProduct)
 
     /** the discount code's percent for a product's billing period */
     function codePercent(product: PurchaseableProduct) {
@@ -191,11 +204,12 @@ export default function SlotPurchase({ catalog, tier, purchaseType, slotCount, i
         })
         const link = response.status === 200 ? getCheckoutLink(response.data) : null
         if (link) window.open(link, '_self')
-        else onCheckoutFailed(response.data)
+        else onCheckoutFailed(product, response.data, provider)
     }
 
     /** a refused declaration is reloaded, unticked, and gets a new request id on the next attempt */
-    function onCheckoutFailed(data: unknown) {
+    function onCheckoutFailed(product: PurchaseableProduct, data: unknown, provider: PaymentProvider) {
+        trackPremiumFunnelEvent('checkout failed', { ...getTrackedCheckout(product, provider), error: getCheckoutErrorSlug(data) })
         setError(getCheckoutErrorMessage(data, 'The purchase could not be completed. Check your account before trying again.'))
         if (!getDeclarationErrorSlug(data)) return
         checkoutRequest.renew()
@@ -216,11 +230,7 @@ export default function SlotPurchase({ catalog, tier, purchaseType, slotCount, i
         setBusy(true)
         setBusyProvider(recurring ? provider : null)
         setError('')
-        trackPremiumFunnelEvent('checkout started', variant, {
-            product: product.slug,
-            provider: recurring ? 'subscription' : 'coflcoins',
-            paymentProvider: recurring ? provider : undefined
-        })
+        trackPremiumFunnelEvent('checkout started', getTrackedCheckout(product, provider))
         try {
             if (recurring) {
                 await openSubscriptionCheckout(product, provider)
@@ -229,9 +239,10 @@ export default function SlotPurchase({ catalog, tier, purchaseType, slotCount, i
                 await api.purchaseWithCoflcoins(product.slug!, token!, 1, prepaidDeclaration)
                 document.dispatchEvent(new CustomEvent(CUSTOM_EVENTS.COFLCOIN_UPDATE, { detail: { coflCoins: coflCoins - product.cost! } }))
                 setPurchased(product)
+                trackPremiumFunnelEvent('purchase confirmed', getTrackedCheckout(product, provider))
             }
         } catch {
-            onCheckoutFailed(null)
+            onCheckoutFailed(product, null, provider)
         } finally {
             setBusy(false)
             setBusyProvider(null)
