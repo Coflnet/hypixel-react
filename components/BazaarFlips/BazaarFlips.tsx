@@ -1,15 +1,16 @@
 'use client'
 import Image from 'next/image'
 import React from 'react'
-import { Alert, Badge } from 'react-bootstrap'
+import { Alert } from 'react-bootstrap'
 import api from '../../api/ApiHelper'
 import Number from '../Number/Number'
 import { SpreadFlip } from '../../api/_generated/skyApi.schemas'
 import { useGetApiFlipBazaarSpread } from '../../api/_generated/skyApi'
 import { GenericFlipList, SortOption } from '../GenericFlipList'
 import Link from 'next/link'
-import { formatToPriceToShorten } from '../../utils/Formatter'
+import { formatToPriceToShorten, roundCoins } from '../../utils/Formatter'
 import { getGeneratedApiErrorMessage, hasSuccessfulArrayResponse } from '../../utils/GeneratedApiResponseUtils'
+import styles from './BazaarFlips.module.css'
 
 const SORT_OPTIONS: SortOption<SpreadFlip>[] = [
     {
@@ -56,59 +57,62 @@ export function BazaarFlips() {
     const errorMessage = getGeneratedApiErrorMessage(response, query.error, 'Unable to load bazaar flips right now')
 
     function renderFlipContent(flip: SpreadFlip) {
+        const profit = flip.flip?.profitPerHour || 0
         return (
-            <>
-                <h4>{getFlipHeader(flip)}</h4>
-                <p>
-                    <span style={{ width: '150px', float: 'left' }}>Buy-order at:</span> <Number number={Math.round((flip.flip?.sellPrice || 0) * 10) / 10} />
-                </p>
-                <p>
-                    <span style={{ width: '150px', float: 'left' }}>Sell-order at:</span> <Number number={Math.round((flip.flip?.buyPrice || 0) * 10) / 10} /> Coins
-                </p>
-                {flip.flip?.medianBuyPrice && (
-                    <p>
-                        <span style={{ width: '150px', float: 'left' }}>Median:</span>{' '}
-                        <Number number={Math.round((flip.flip?.medianBuyPrice || 0) * 10) / 10} /> Coins
-                    </p>
-                )}
-                <p>
-                    <span style={{ width: '150px', float: 'left' }}>Profit per Hour:</span> {formatToPriceToShorten(flip.flip?.profitPerHour || 0)} Coins
-                </p>
-                <p>
-                    <span style={{ width: '150px', float: 'left' }}>Sells/hour:</span>
-                    <Number number={Math.round((flip.flip?.volume || 0) / 168)} />
-                </p>
-                {flip.isManipulated && (
-                    <p style={{ display: 'flex', justifyContent: 'end' }}>
-                        <Badge bg="info" style={{ width: '150px', float: 'left' }}>
-                            Seems Manipulated
-                        </Badge>
-                    </p>
-                )}
-            </>
+            <div className={styles.card}>
+                <div className={styles.header}>
+                    <Image
+                        crossOrigin="anonymous"
+                        src={api.getItemImageUrl({ tag: flip.flip?.itemTag || '' }) || ''}
+                        height="40"
+                        width="40"
+                        alt=""
+                        className={styles.icon}
+                        loading="lazy"
+                    />
+                    <div>
+                        <h4>{flip.itemName}</h4>
+                        {flip.isManipulated ? <span className={styles.warning}>Seems manipulated</span> : null}
+                    </div>
+                </div>
+                <div className={styles.profit}>
+                    <strong className={profit < 0 ? styles.loss : undefined}>
+                        {profit > 0 ? '+' : ''}
+                        {formatToPriceToShorten(profit, 1)}
+                    </strong>{' '}
+                    profit per hour
+                </div>
+                <dl className={styles.stats}>
+                    <div>
+                        <dt>Buy order</dt>
+                        <dd>
+                            <Number number={roundCoins(flip.flip?.sellPrice)} />
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>Median</dt>
+                        <dd>{flip.flip?.medianBuyPrice ? <Number number={roundCoins(flip.flip.medianBuyPrice)} /> : '-'}</dd>
+                    </div>
+                    <div>
+                        <dt>Sell order</dt>
+                        <dd>
+                            <Number number={roundCoins(flip.flip?.buyPrice)} />
+                        </dd>
+                    </div>
+                    <div>
+                        <dt>Sells/hour</dt>
+                        <dd>
+                            <Number number={Math.round((flip.flip?.volume || 0) / 168)} />
+                        </dd>
+                    </div>
+                </dl>
+            </div>
         )
     }
 
     function onFlipClick(flip: SpreadFlip) {
         const url = `https://sky.coflnet.com/item/${flip.flip?.itemTag}`
         window.open(url, '_blank')
-    }
-
-    function getFlipHeader(flip: SpreadFlip) {
-        return (
-            <span>
-                <Image
-                    crossOrigin="anonymous"
-                    src={api.getItemImageUrl({ tag: flip.flip?.itemTag || '' }) || ''}
-                    height="32"
-                    width="32"
-                    alt=""
-                    style={{ marginRight: '5px' }}
-                    loading="lazy"
-                />
-                {flip.itemName}
-            </span>
-        )
     }
 
     function filterFunction(flip: SpreadFlip, nameFilter: string | null | undefined, minimumProfit: number): boolean {
@@ -160,17 +164,19 @@ export function BazaarFlips() {
             ) : errorMessage ? (
                 <Alert variant="danger">{errorMessage}</Alert>
             ) : (
-                <GenericFlipList
-                    items={flips}
-                    sortOptions={SORT_OPTIONS}
-                    onFlipClick={onFlipClick}
-                    getFlipLink={flip => `https://sky.coflnet.com/item/${flip.flip?.itemTag}`}
-                    renderFlipContentAction={renderFlipContent}
-                    filterFunction={filterFunction}
-                    getItemKeyAction={flip => flip.itemName || ''}
-                    premiumMessage="The top 3 flips can only be seen with starter premium or better"
-                    clickMessage="Click on a flip for further details"
-                />
+                <div className={styles.flips}>
+                    <GenericFlipList
+                        items={flips}
+                        sortOptions={SORT_OPTIONS}
+                        onFlipClick={onFlipClick}
+                        getFlipLink={flip => `https://sky.coflnet.com/item/${flip.flip?.itemTag}`}
+                        renderFlipContentAction={renderFlipContent}
+                        filterFunction={filterFunction}
+                        getItemKeyAction={flip => flip.itemName || ''}
+                        premiumMessage="The top 3 flips can only be seen with starter premium or better"
+                        clickMessage="Click on a flip for further details"
+                    />
+                </div>
             )}
         </>
     )
