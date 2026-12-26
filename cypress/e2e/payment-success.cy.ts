@@ -86,6 +86,20 @@ function stubTransactions(body: () => unknown, page: () => Cypress.AUTWindow | u
 const SLOW_HINT = '[data-testid="payment-slow"]'
 
 describe('Payment success page', () => {
+    it('waits for a slot credit on the account return even after a recent unrelated top-up', () => {
+        cy.intercept('GET', '**/api/premium/subscription', { body: [] })
+        cy.intercept('GET', '**/api/premium/slots', { body: [] })
+        const recent = { ...OLD_TOPUP, timeStamp: new Date(Date.now() - 30000).toISOString() }
+        const slot = { ...BOOKED_PERIOD[1], productId: 'l_premium-slots-4', timeStamp: new Date().toISOString() }
+        cy.intercept('GET', '**/api/premium/transactions', { body: [slot, recent] }).as('poll')
+        cy.intercept({ method: 'GET', url: '**/api/premium/transactions', times: 1 }, { body: [recent] })
+        visitSuccess('/account?slots=checkout#purchased-slots', true)
+        cy.location('search').should('include', 'slots=checkout').and('include', `${RETURNED_AT_PARAM}=`)
+        cy.location('hash').should('equal', '#purchased-slots')
+        cy.wait('@poll')
+        cy.window().its('_paq').should('deep.include', ['trackEvent', 'premium funnel', 'purchase confirmed', 'product=l_premium-slots-4'])
+    })
+
     it('waits for the payment confirmation, then shows the success state and stops polling', () => {
         let page: Cypress.AUTWindow | undefined
         let booked = false

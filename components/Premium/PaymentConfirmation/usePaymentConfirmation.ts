@@ -114,8 +114,11 @@ async function lookUpPurchase(token: string, loadedAt: number, first: RefObject<
     const known = first.current?.token === token ? first.current : null
     const returnedAt = known?.returnedAt ?? getReturnedAt(response.headers, loadedAt)
     const purchase = getPurchaseReturn(window.location.search)
-    const credit = findPurchaseCredit(response.data, { returnedAt, baseline: known?.keys ?? null, purchase, playSubscription })
-    if (!known) first.current = { token, returnedAt, keys: getCreditKeys(response.data) }
+    const transactions = new URLSearchParams(window.location.search).get('slots') === 'checkout'
+        ? response.data.filter(transaction => transaction.productId?.includes('-slots'))
+        : response.data
+    const credit = findPurchaseCredit(transactions, { returnedAt, baseline: known?.keys ?? null, purchase, playSubscription })
+    if (!known) first.current = { token, returnedAt, keys: getCreditKeys(transactions) }
     if (!credit) return { status: 'waiting', returnedAt }
     // the premium and account pages read the cached ownership; the buttons of the success state lead there
     await refreshPremiumProducts().catch(() => {})
