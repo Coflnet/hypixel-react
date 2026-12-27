@@ -237,7 +237,7 @@ describe('Premium page', () => {
             .should((queue: MatomoQueue) => {
                 const names = queue.map(entry => entry[0])
                 expect(names.indexOf('requireConsent')).to.be.within(0, names.indexOf('trackEvent'))
-                expect(queue).to.deep.include(['setExcludedQueryParams', ['subscription_id', 'ba_token', 'token', 'code']])
+                expect(queue).to.deep.include(['setExcludedQueryParams', ['subscription_id', 'ba_token', 'token', 'PayerID', 'code']])
                 expect(names).not.to.include('rememberConsentGiven')
                 expect(names).not.to.include('setConsentGiven')
             })
