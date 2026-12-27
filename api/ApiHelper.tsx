@@ -258,11 +258,13 @@ export function initAPI(returnSSRResponse: boolean = false): API {
     // RatChecker already shows a per-file "scanner unavailable"/"rate limited" message inline with a link to
     // isthisarat.com, and the player auction/bid lists show a rate limit inline with its cooldown - the generic
     // toast would just duplicate that on top of it. The flipper shows "..." for an unknown update countdown, a
-    // failure there leaves the flips working and is no reason for an error toast.
+    // failure there leaves the flips working and is no reason for an error toast. The mod login page shows a failure
+    // itself, or the terms a new account still has to accept.
     let showsErrorInline = (requestType: RequestType, error: any): boolean => {
         if (requestType === RequestType.CHECK_FOR_RAT || requestType === RequestType.ARCHIVED_AUCTIONS || requestType === RequestType.FLIP_UPDATE_TIME) {
             return true
         }
+        if (requestType === RequestType.AUTHENTICATE_MOD_CONNECTION) return true
         const isPlayerList = requestType === RequestType.PLAYER_AUCTION || requestType === RequestType.PLAYER_BIDS
         return isPlayerList && isRateLimitError(error)
     }
