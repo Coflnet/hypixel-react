@@ -11,9 +11,9 @@ import { useCheckoutOffer } from '../../../hooks/useCheckoutOffer'
 import SlotPurchase from '../SlotPurchase/SlotPurchase'
 import PackageSelectionStep from './Steps/PackageSelectionStep'
 import useSlotCatalog from '../../../hooks/useSlotCatalog'
-import { usePremiumVariant } from '../PremiumVariantContext'
 import { trackPremiumFunnelEvent } from '../../../utils/PremiumTracking'
 import { STEP, WizardState, getNextStep, getPreviousStep, getStepFlow, getStepHelper, getStepTitle, getSummaryChips } from './wizardFlow'
+import { useTrackCheckoutProblem } from '../Checkout/useTrackCheckoutProblem'
 import { useStepTitleFocus } from './useStepTitleFocus'
 import WizardHeader from './WizardHeader'
 
@@ -33,14 +33,13 @@ export interface TierRequest {
     tier: PremiumTier
 }
 
-/** reports every wizard step the visitor reaches on /premium; tier changes within a step are not counted again */
-function useTrackWizardStep(step: number, tier: PremiumTier | null) {
-    const variant = usePremiumVariant()
-    const tierRef = useRef(tier)
-    tierRef.current = tier
+/** reports every wizard step the visitor reaches on /premium with the choices made so far; changing them within a step is not counted again */
+function useTrackWizardStep(step: number, tier: PremiumTier | null, type: PurchaseType | null) {
+    const choices = useRef({ tier, type })
+    choices.current = { tier, type }
     useEffect(() => {
-        trackPremiumFunnelEvent('wizard step', variant, { step, tier: tierRef.current })
-    }, [variant, step])
+        trackPremiumFunnelEvent('wizard step', { step, ...choices.current })
+    }, [step])
 }
 
 function ChevronLeftIcon() {
@@ -93,10 +92,11 @@ function PremiumPurchaseWizard(props: Props) {
     const { selectedCountry, handleCountryChange } = useCountryDetection()
     const durationOffer = useCheckoutOffer(currentStep === STEP.DURATION && selectedType === PurchaseType.SUBSCRIPTION ? selectedCountry?.value : undefined)
     const slotCatalog = useSlotCatalog(selectedCountry?.value)
-    const variant = usePremiumVariant()
     const titleId = useId()
     const { titleRef, focusNextTitle } = useStepTitleFocus()
-    useTrackWizardStep(currentStep, selectedTier)
+    useTrackWizardStep(currentStep, selectedTier, selectedType)
+    // a country without providers ends at the duration step, the checkout never opens
+    useTrackCheckoutProblem('no_payment_option', durationOffer.unavailable)
 
     function setSelectedTier(tier: PremiumTier | null) {
         setTier(tier)
@@ -258,7 +258,7 @@ function PremiumPurchaseWizard(props: Props) {
     }
 
     function trackSlotsChoice(count: number) {
-        if (count > 0) trackPremiumFunnelEvent('slots click', variant, { source: 'wizard', slots: count, tier: selectedTier })
+        if (count > 0) trackPremiumFunnelEvent('slots click', { source: 'wizard', slots: count, tier: selectedTier })
     }
 
     const choosePackage = (count: number, advance: boolean) => {

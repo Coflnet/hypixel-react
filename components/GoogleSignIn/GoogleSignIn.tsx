@@ -14,8 +14,6 @@ import { atobUnicode } from '../../utils/Base64Utils'
 import { Button, Modal } from 'react-bootstrap'
 import AgreementDocumentList from '../Legal/AgreementDocumentList'
 import { isTermsReminderPostponed, postponeTermsReminder } from '../../utils/TermsReminderUtils'
-import { usePremiumVariant } from '../Premium/PremiumVariantContext'
-import { formatEventName } from '../../utils/PremiumTracking'
 import { isTokenUnexpired, userFromToken } from '../../utils/LoginTokenUtils'
 
 const USER_CHANGED_RELOAD_KEY = 'userChangedReload'
@@ -60,7 +58,6 @@ function GoogleSignIn(props: Props) {
     const completedLogin = useRef(false)
     const legalLocale = typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('de') ? 'de' : 'en'
     const { trackEvent } = useMatomo()
-    const premiumVariant = usePremiumVariant()
     const forceUpdate = useForceUpdate()
 
     useEffect(() => {
@@ -238,11 +235,9 @@ function GoogleSignIn(props: Props) {
         if (props.onManualLoginClick) {
             props.onManualLoginClick()
         }
-        // on /premium the A/B variant is added, so sign-in clicks can be compared between the variants
         trackEvent({
             category: 'login',
-            action: 'click',
-            name: formatEventName({ variant: premiumVariant })
+            action: 'click'
         })
     }
 

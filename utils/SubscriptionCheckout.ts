@@ -275,6 +275,13 @@ export function getDeclarationErrorSlug(data: unknown): DeclarationErrorSlug | n
     return slugs.find(slug => text.includes(slug)) ?? null
 }
 
+/** the machine-readable error of a failed checkout response for tracking; free text is left out, it may name the account */
+export function getCheckoutErrorSlug(data: unknown): string | undefined {
+    const slug = data && typeof data === 'object' ? (data as { slug?: unknown }).slug : undefined
+    if (typeof slug === 'string' && /^[a-z0-9_]+$/i.test(slug)) return slug
+    return getDeclarationErrorSlug(data) ?? undefined
+}
+
 export function getCheckoutErrorMessage(data: unknown, fallbackMessage = CHECKOUT_FAILED_MESSAGE): string {
     if (hasErrorSlug(data, 'active_play_subscription') || readSlug(data).includes('Cancel your Google Play subscription before subscribing here.')) {
         return 'You already subscribe through Google Play. Manage your subscription in Google Play.'

@@ -1,4 +1,4 @@
-// Features shown in the explorer of the /premium redesign. Copy is taken verbatim from the approved design.
+// Features shown in the explorer of /premium. Copy is taken verbatim from the approved design.
 // To add a feature, append an entry. Media is a one-line change per feature:
 //   (no `media`) no media box, `media: STILL` a still image only, `media: clip(9)` poster plus a 9 second clip.
 // The files are <id>.webp, <id>.webm and <id>.mp4 under FEATURE_MEDIA_BASE (utils/FeatureMedia.ts).

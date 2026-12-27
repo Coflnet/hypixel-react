@@ -14,8 +14,9 @@ function loadModule(path) {
 }
 
 const confirmation = loadModule('../utils/PaymentConfirmation.ts')
-const { getPurchaseReference, getPurchaseReturn, getServerNow, getServerReturnedAt, parseServerTime, getCreditKeys, isPurchaseConfirmed, getPollDelay, RECENT_CREDIT_MS } =
+const { getPurchaseReference, getPurchaseReturn, getServerNow, getServerReturnedAt, parseServerTime, getCreditKeys, findPurchaseCredit, getPollDelay, RECENT_CREDIT_MS } =
     confirmation
+const isPurchaseConfirmed = (transactions, lookup) => findPurchaseCredit(transactions, lookup) !== undefined
 
 const MINUTE = 60 * 1000
 // the PayPal subscription of the report: back on the page at 15:06:32 UTC, the period booked at 15:07:11

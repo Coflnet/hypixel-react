@@ -86,6 +86,20 @@ function stubTransactions(body: () => unknown, page: () => Cypress.AUTWindow | u
 const SLOW_HINT = '[data-testid="payment-slow"]'
 
 describe('Payment success page', () => {
+    it('waits for a slot credit on the account return even after a recent unrelated top-up', () => {
+        cy.intercept('GET', '**/api/premium/subscription', { body: [] })
+        cy.intercept('GET', '**/api/premium/slots', { body: [] })
+        const recent = { ...OLD_TOPUP, timeStamp: new Date(Date.now() - 30000).toISOString() }
+        const slot = { ...BOOKED_PERIOD[1], productId: 'l_premium-slots-4', timeStamp: new Date().toISOString() }
+        cy.intercept('GET', '**/api/premium/transactions', { body: [slot, recent] }).as('poll')
+        cy.intercept({ method: 'GET', url: '**/api/premium/transactions', times: 1 }, { body: [recent] })
+        visitSuccess('/account?slots=checkout#purchased-slots', true)
+        cy.location('search').should('include', 'slots=checkout').and('include', `${RETURNED_AT_PARAM}=`)
+        cy.location('hash').should('equal', '#purchased-slots')
+        cy.wait('@poll')
+        cy.window().its('_paq').should('deep.include', ['trackEvent', 'premium funnel', 'purchase confirmed', 'product=l_premium-slots-4'])
+    })
+
     it('waits for the payment confirmation, then shows the success state and stops polling', () => {
         let page: Cypress.AUTWindow | undefined
         let booked = false
@@ -112,6 +126,12 @@ describe('Payment success page', () => {
         })
         tickUntil(() => pageText(page!).includes('Payment confirmed'), 'the booked payment is confirmed')
         cy.contains('Waiting for payment confirmation').should('not.exist')
+        cy.window()
+            .its('_paq')
+            .should((queue: unknown[][]) => {
+                const events = queue.filter(entry => entry[0] === 'trackEvent')
+                expect(events).to.deep.equal([['trackEvent', 'premium funnel', 'purchase confirmed', 'product=l_premium']])
+            })
         // the premium and account pages read the refreshed ownership the success state links to
         cy.window().should(window => {
             const cached = window.sessionStorage.getItem('skycoflApiCache:premium-products:cypress%40example.com')
@@ -131,7 +151,7 @@ describe('Payment success page', () => {
 
     it('recognises a payment booked before the buyer came back', () => {
         let page: Cypress.AUTWindow | undefined
-        stubTransactions(() => [...BOOKED_PERIOD, OLD_TOPUP], () => page)
+        const lookups = stubTransactions(() => [...BOOKED_PERIOD, OLD_TOPUP], () => page)
         // reloaded half an hour later: the return time in the url still recognises the payment booked 1 s before the return
         // (a Stripe webhook can be faster than the redirect)
         cy.clock(RETURNED_AT + 30 * 60 * 1000, ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'])
@@ -139,6 +159,14 @@ describe('Payment success page', () => {
             page = window
         })
         tickUntil(() => pageText(page!).includes('Payment confirmed'), 'the booked payment is confirmed')
+        cy.then(() => {
+            const count = lookups.length
+            page!.dispatchEvent(new page!.Event('offline'))
+            page!.dispatchEvent(new page!.Event('online'))
+            cy.tick(1000)
+            cy.wait(300)
+            cy.then(() => expect(lookups, 'a new connection does not look again').to.have.length(count))
+        })
     })
 
     it('reads the return time off the server clock when the device clock is fast', () => {

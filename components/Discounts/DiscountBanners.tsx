@@ -49,11 +49,11 @@ function useHasPremiumPlus(): boolean {
     return hasPremiumPlus
 }
 
-/** where the sale banners send visitors: the plans of either /premium variant (both pages have the #plans anchor) */
+/** where the sale banners send visitors: the plans of the /premium page */
 export const PLANS_HREF = '/premium#plans'
 
 interface PromotionBannerProps {
-    /** "#plans" on /premium itself, so the page (and its query, e.g. the QA variant override) stays */
+    /** "#plans" on /premium itself, so the page (and its query, e.g. a discount code) stays */
     href?: string
     /** the promotion most visitors get (fetched on the server, see getLikelyPromotion): reserves the banner's space while loading */
     likelyPromotion?: AutoDiscount | null

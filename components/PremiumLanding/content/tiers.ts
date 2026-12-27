@@ -1,4 +1,4 @@
-// The four account tiers in the order every column of the /premium redesign uses.
+// The four account tiers in the order every column of /premium uses.
 
 export type TierName = 'Free' | 'Starter' | 'Premium' | 'Premium+'
 

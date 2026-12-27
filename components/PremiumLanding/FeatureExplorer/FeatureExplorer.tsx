@@ -4,7 +4,6 @@ import { getChatColor } from '../content/chatColors'
 import { FEATURE_TABS, FeatureTab, getFeaturesOfTab, PremiumFeature } from '../content/features'
 import { TIER_CLASS, TIER_NAMES } from '../content/tiers'
 import FeatureMediaBox from '../FeatureMedia/FeatureMediaBox'
-import { usePremiumVariant } from '../../Premium/PremiumVariantContext'
 import { trackPremiumPageEvent } from '../../../utils/PremiumTracking'
 import page from '../PremiumLanding.module.css'
 import styles from './FeatureExplorer.module.css'
@@ -44,14 +43,13 @@ function FeatureButton({ feature, selected, onSelect }: { feature: PremiumFeatur
 }
 
 function Stage({ feature }: { feature: PremiumFeature }) {
-    const variant = usePremiumVariant()
     return (
         <div className={styles.stage} data-testid="feature-stage">
             <FeatureMediaBox
                 featureId={feature.id}
                 title={feature.title}
                 media={feature.media}
-                onClipStart={trigger => trackPremiumPageEvent('clip play', variant, { feature: feature.id, trigger, place: 'explorer' })}
+                onClipStart={trigger => trackPremiumPageEvent('clip play', { feature: feature.id, trigger, place: 'explorer' })}
             />
             <div className={styles.caption}>
                 <div className={styles.captionText}>
@@ -65,7 +63,6 @@ function Stage({ feature }: { feature: PremiumFeature }) {
 }
 
 export default function FeatureExplorer() {
-    const variant = usePremiumVariant()
     const [tab, setTab] = useState<FeatureTab>('web')
     const [selectedId, setSelectedId] = useState<string>()
     const features = getFeaturesOfTab(tab)
@@ -75,13 +72,13 @@ export default function FeatureExplorer() {
         if (next === tab) return
         setTab(next)
         setSelectedId(undefined)
-        trackPremiumPageEvent('explorer tab', variant, { tab: next })
+        trackPremiumPageEvent('explorer tab', { tab: next })
     }
 
     function selectFeature(id: string) {
         if (id === selected.id) return
         setSelectedId(id)
-        trackPremiumPageEvent('feature selected', variant, { feature: id })
+        trackPremiumPageEvent('feature selected', { feature: id })
     }
 
     return (

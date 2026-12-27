@@ -17,7 +17,6 @@ import CountrySelect from '../CountrySelect/CountrySelect'
 import { useCountryDetection } from '../../hooks/useCountryDetection'
 import { getGeneratedApiErrorMessage } from '../../utils/GeneratedApiResponseUtils'
 import styles from './CoflCoinsPurchase.module.css'
-import { usePremiumVariant } from '../Premium/PremiumVariantContext'
 import { trackPremiumFunnelEvent } from '../../utils/PremiumTracking'
 import { isAndroidApp } from '../../utils/AndroidApp'
 import { usePlaySubscriptionsEnabled } from '../../hooks/usePlaySubscriptionsEnabled'
@@ -27,7 +26,6 @@ import { getPlayBillingError, getPlaySubscriptionResult } from '../../utils/Play
 const PAYMENT_REDIRECT_ERROR = 'Something went wrong. Please try again.'
 
 function Payment() {
-    const variant = usePremiumVariant()
     const playSubscriptionsEnabled = usePlaySubscriptionsEnabled()
     const playApp = usePlayApp()
     const [loadingId, setLoadingId] = useState('')
@@ -94,6 +92,7 @@ function Payment() {
             console.log('[Billing] androidBillingSuccess event received', customEvent.detail)
 
             setLoadingId('')
+            trackPremiumFunnelEvent('purchase confirmed', { product: customEvent.detail?.productId, provider: 'googleplay' })
             toast.success('Purchase successful! Your CoflCoins have been added.')
             // Refresh coflcoins balance
             document.dispatchEvent(new CustomEvent('coflcoin-update'))
@@ -130,6 +129,7 @@ function Payment() {
                 const { productId, purchaseToken } = event.data
                 console.log('[Billing] Purchase success via postMessage', { productId, purchaseToken })
                 setLoadingId('')
+                trackPremiumFunnelEvent('purchase confirmed', { product: productId, provider: 'googleplay' })
                 toast.success('Purchase successful! Your CoflCoins have been added.')
                 document.dispatchEvent(new CustomEvent('coflcoin-update'))
             } else if (event.data?.type === 'androidBillingError') {
@@ -171,6 +171,7 @@ function Payment() {
     }
 
     function startTopUp(
+        provider: 'paypal' | 'stripe' | 'lemonsqueezy',
         topUpCall: typeof postApiTopupPaypalProductSlug | typeof postApiTopupStripeProductSlug | typeof postApiTopupLemonsqueezyProductSlug,
         productId: string,
         coflCoins?: number,
@@ -185,6 +186,11 @@ function Payment() {
         setLoadingId(coflCoins ? `${productId}_${coflCoins}` : productId)
         setCurrentRedirectLink('')
 
+        function onFailed(message: string | null) {
+            trackPremiumFunnelEvent('checkout failed', { product: productId, provider })
+            onPaymentRedirectFail(message)
+        }
+
         topUpCall(
             productId,
             {
@@ -197,32 +203,32 @@ function Payment() {
             .then(response => {
                 const directLink = response?.status === 200 ? response.data?.directLink ?? response.data?.dirctLink : undefined
                 if (response?.status !== 200 || !directLink) {
-                    onPaymentRedirectFail(getGeneratedApiErrorMessage(response, null, PAYMENT_REDIRECT_ERROR))
+                    onFailed(getGeneratedApiErrorMessage(response, null, PAYMENT_REDIRECT_ERROR))
                     return
                 }
                 setCurrentRedirectLink(directLink)
                 window.open(directLink, '_self')
             })
-            .catch(error => onPaymentRedirectFail(getGeneratedApiErrorMessage(null, error, PAYMENT_REDIRECT_ERROR)))
+            .catch(error => onFailed(getGeneratedApiErrorMessage(null, error, PAYMENT_REDIRECT_ERROR)))
     }
 
     function onPayPaypal(productId: string, coflCoins?: number, codes?: PurchaseCodes) {
-        trackPremiumFunnelEvent('coflcoins purchase click', variant, { product: productId, provider: 'paypal' })
-        startTopUp(postApiTopupPaypalProductSlug, productId, coflCoins, codes)
+        trackPremiumFunnelEvent('coflcoins purchase click', { product: productId, provider: 'paypal' })
+        startTopUp('paypal', postApiTopupPaypalProductSlug, productId, coflCoins, codes)
     }
 
     function onPayStripe(productId: string, coflCoins?: number, codes?: PurchaseCodes) {
-        trackPremiumFunnelEvent('coflcoins purchase click', variant, { product: productId, provider: 'stripe' })
-        startTopUp(postApiTopupStripeProductSlug, productId, coflCoins, codes)
+        trackPremiumFunnelEvent('coflcoins purchase click', { product: productId, provider: 'stripe' })
+        startTopUp('stripe', postApiTopupStripeProductSlug, productId, coflCoins, codes)
     }
 
     function onPayLemonSqueezy(productId: string, coflCoins?: number, codes?: PurchaseCodes) {
-        trackPremiumFunnelEvent('coflcoins purchase click', variant, { product: productId, provider: 'lemonsqueezy' })
-        startTopUp(postApiTopupLemonsqueezyProductSlug, productId, coflCoins, codes)
+        trackPremiumFunnelEvent('coflcoins purchase click', { product: productId, provider: 'lemonsqueezy' })
+        startTopUp('lemonsqueezy', postApiTopupLemonsqueezyProductSlug, productId, coflCoins, codes)
     }
 
     function onPayGooglePlay(productId: string, coflCoins?: number) {
-        trackPremiumFunnelEvent('coflcoins purchase click', variant, { product: productId, provider: 'googleplay' })
+        trackPremiumFunnelEvent('coflcoins purchase click', { product: productId, provider: 'googleplay' })
         setLoadingId(coflCoins ? `${productId}_${coflCoins}` : productId)
         console.log('[Billing] onPayGooglePlay called', { productId, coflCoins })
 
@@ -254,6 +260,7 @@ function Payment() {
             })
             .catch(error => {
                 console.error('[Billing] Failed to get userId or trigger purchase:', error)
+                trackPremiumFunnelEvent('checkout failed', { product: productId, provider: 'googleplay' })
                 toast.error('Failed to start purchase flow')
                 setLoadingId('')
             })

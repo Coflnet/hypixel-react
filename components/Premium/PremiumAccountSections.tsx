@@ -1,7 +1,6 @@
 'use client'
 import { MouseEvent, ReactNode, useState } from 'react'
-import { useSearchParams } from 'next/navigation'
-import { Alert, Button, Card } from 'react-bootstrap'
+import { Alert, Button } from 'react-bootstrap'
 import GoogleSignIn from '../GoogleSignIn/GoogleSignIn'
 import { getLoadingElement } from '../../utils/LoadingUtils'
 import CoflCoinsPurchase from '../CoflCoins/CoflCoinsPurchase'
@@ -14,7 +13,6 @@ import { CoinsSaleNote } from '../Discounts/DiscountBanners'
 import AgreementDocumentList from '../Legal/AgreementDocumentList'
 import UpgradeSubscription from './UpgradeSubscription/UpgradeSubscription'
 import { PremiumAccount } from './usePremiumAccount'
-import { usePremiumVariant } from './PremiumVariantContext'
 import { trackPremiumFunnelEvent } from '../../utils/PremiumTracking'
 import { SIGN_IN_TARGET, WIZARD_TARGET } from './purchaseTarget'
 import { PremiumTier, getTierDisplayName } from './PremiumPurchaseWizard/types'
@@ -22,12 +20,11 @@ import { getPurchaseHeading } from './PremiumPurchaseWizard/wizardFlow'
 import { findRenewingSubscription, getTierOfProduct, getTierOfSubscription } from '../../utils/PremiumUpgradeUtils'
 import { PLAY_SUBSCRIPTION_MANAGEMENT } from '../../utils/PlaySubscriptions'
 import type { SignInDialogControl } from './useSignInPrompt'
-import { PREMIUM_VARIANT_QUERY, withVariantOverride } from '../../utils/PremiumExperiment'
 import { useScrollToHashTarget } from '../../hooks/useScrollToHashTarget'
 import { getScrollBehavior } from '../../hooks/useScrollToAfterRender'
 import sectionStyles from './PremiumAccountSections.module.css'
 
-// Account and purchase building blocks of /premium, shared by both A/B variants so behaviour stays identical.
+// Account and purchase building blocks of /premium, on the website and in the Android app.
 
 export const SLOTS_URL = '/premium?slots=true#buyPremium'
 
@@ -140,12 +137,9 @@ function PurchaseWizardPanel({ account }: AccountProps) {
     const { showSlots, hasPremium, showUpgradeWizard, activePremiumProduct, premiumSubscriptions, requestedTier } = account
     // undefined until the wizard chose a tier: the requested tier names the heading meanwhile
     const [wizardTier, setWizardTier] = useState<PremiumTier | null>()
-    // the current page separates its sections with rules; the redesign nests the wizard in its plans section
-    const isRedesign = usePremiumVariant() === 'new'
     const scrollOnArrival = useScrollToHashTarget(WIZARD_TARGET)
     return (
-        <div id={WIZARD_TARGET} ref={scrollOnArrival} className={`${sectionStyles.purchaseSection} ${isRedesign ? sectionStyles.purchaseSectionNew : ''}`}>
-            {isRedesign ? null : <hr />}
+        <div id={WIZARD_TARGET} ref={scrollOnArrival} className={sectionStyles.purchaseSection}>
             <div className={sectionStyles.purchaseHead}>
                 <h2 className={sectionStyles.purchaseTitle}>{getPurchaseTitle(account, wizardTier)}</h2>
                 {hasPremium && showUpgradeWizard && (
@@ -181,14 +175,10 @@ interface SlotsLinkProps {
     onSignInNeeded?(): void
 }
 
-/** link to the slot and bundle purchase; tracked as a funnel step in both variants */
+/** link to the slot and bundle purchase; tracked as a funnel step */
 export function SlotsLink({ children, className, variant = 'success', onSignInNeeded }: SlotsLinkProps) {
-    const pageVariant = usePremiumVariant()
-    // the link reloads /premium: a QA visitor keeps the variant forced with ?premiumVariant=
-    const queryOverride = useSearchParams()?.get(PREMIUM_VARIANT_QUERY)
-
     function onClick(event: MouseEvent) {
-        trackPremiumFunnelEvent('slots click', pageVariant, { source: 'link' })
+        trackPremiumFunnelEvent('slots click', { source: 'link' })
         // a modified click (new tab or window) keeps working as a link
         if (!onSignInNeeded || isModifiedClick(event)) return
         event.preventDefault()
@@ -196,7 +186,7 @@ export function SlotsLink({ children, className, variant = 'success', onSignInNe
     }
 
     return (
-        <Button as="a" href={withVariantOverride(SLOTS_URL, queryOverride)} variant={variant} className={className} onClick={onClick}>
+        <Button as="a" href={SLOTS_URL} variant={variant} className={className} onClick={onClick}>
             {children}
         </Button>
     )
@@ -234,12 +224,6 @@ function ExtendHeaderActions({ account }: AccountProps) {
 function scrollToWizard() {
     // the click renders the wizard; it is in the page once the frame after it is drawn
     window.requestAnimationFrame(() => document.getElementById(WIZARD_TARGET)?.scrollIntoView({ block: 'start', behavior: getScrollBehavior() }))
-}
-
-/** the slot purchase for a visitor already on /premium: no reload, the wizard opens and scrolls into view */
-function openSlotsInPage(account: PremiumAccount) {
-    account.requestSlots()
-    scrollToWizard()
 }
 
 interface RenewingNoticeProps {
@@ -316,7 +300,7 @@ function ExtendWithSubscription({ account }: AccountProps) {
     )
 }
 
-export function ExtendPremiumSection({ account, showFriendsCard }: AccountProps & { showFriendsCard: boolean }) {
+export function ExtendPremiumSection({ account }: AccountProps) {
     const { isLoggedIn, isLoading, canPurchase, hasPremium, showUpgradeWizard, activePremiumProduct, premiumSubscriptions } = account
     if (!isLoggedIn || isLoading || !canPurchase || !hasPremium || showUpgradeWizard) return null
     return (
@@ -330,15 +314,6 @@ export function ExtendPremiumSection({ account, showFriendsCard }: AccountProps 
                 Already have premium? You can extend your subscription, add more time, or upgrade to a higher tier.
             </p>
             <ExtendWithSubscription account={account} />
-            {showFriendsCard ? (
-                <Card className="mb-4">
-                    <Card.Body>
-                        <h4>Premium for friends</h4>
-                        <p>Give your friends Premium access with a single slot or a four-slot bundle.</p>
-                        <SlotsLink onSignInNeeded={() => openSlotsInPage(account)}>Explore slots & bundles</SlotsLink>
-                    </Card.Body>
-                </Card>
-            ) : null}
             <details>
                 <summary style={{ cursor: 'pointer', marginBottom: '20px' }}>
                     <strong>Advanced Options</strong>

@@ -4,7 +4,6 @@ import { useOutsideClick } from '../../../hooks/useOutsideClick'
 import { useIsTouchFirst } from '../../../hooks/useAutoplayPolicy'
 import { FeatureMedia } from '../../../utils/FeatureMedia'
 import { trackPremiumPageEvent } from '../../../utils/PremiumTracking'
-import { usePremiumVariant } from '../../Premium/PremiumVariantContext'
 import FeatureMediaBox from '../FeatureMedia/FeatureMediaBox'
 import { closePreview, setOpenPreview, usePreviewState } from './previewStore'
 import { useAnchoredPosition, useCloseOnUnmount, useDelayedAction, useEscapeToClose } from './usePreviewPopover'
@@ -30,7 +29,6 @@ interface PopoverProps extends Props {
 
 /** mounted only while open, so its media is requested only then and torn down on close */
 function PreviewPopover({ id, rowId, featureId, title, short, media, anchorRef, wrapperRef, buttonRef }: PopoverProps) {
-    const variant = usePremiumVariant()
     const popoverRef = useRef<HTMLDivElement>(null)
     useAnchoredPosition(anchorRef, popoverRef)
     useOutsideClick(wrapperRef, () => closePreview(rowId))
@@ -43,7 +41,7 @@ function PreviewPopover({ id, rowId, featureId, title, short, media, anchorRef, 
                 title={title}
                 media={media}
                 compact
-                onClipStart={trigger => trackPremiumPageEvent('clip play', variant, { feature: featureId, trigger, place: 'preview' })}
+                onClipStart={trigger => trackPremiumPageEvent('clip play', { feature: featureId, trigger, place: 'preview' })}
             />
             <div className={styles.popoverText}>
                 <span className={styles.popoverTitle}>{title}</span>
@@ -65,7 +63,6 @@ function PlayCircleIcon() {
 /** "Preview" button of a comparison row with its popover. Hover/focus opens it on pointer devices, a click pins it, a tap toggles it. */
 export default function ComparePreview(props: Props) {
     const { rowId, featureId } = props
-    const variant = usePremiumVariant()
     const open = usePreviewState(rowId)
     const touchFirst = useIsTouchFirst()
     const timer = useDelayedAction()
@@ -78,7 +75,7 @@ export default function ComparePreview(props: Props) {
     function show(pinned: boolean) {
         timer.cancel()
         anchorRef.current = buttonRef.current?.closest('td, th') ?? buttonRef.current
-        if (!open) trackPremiumPageEvent('preview opened', variant, { feature: featureId })
+        if (!open) trackPremiumPageEvent('preview opened', { feature: featureId })
         setOpenPreview({ rowId, pinned })
     }
 

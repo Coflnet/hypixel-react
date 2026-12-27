@@ -3,7 +3,6 @@ import { ReactNode } from 'react'
 import { useCountryDetection } from '../../../hooks/useCountryDetection'
 import { useScrollToAfterRender } from '../../../hooks/useScrollToAfterRender'
 import { trackPremiumPageEvent } from '../../../utils/PremiumTracking'
-import { usePremiumVariant } from '../../Premium/PremiumVariantContext'
 import { PremiumAccount, usePremiumAccount } from '../../Premium/usePremiumAccount'
 import {
     CoflCoinsPurchaseBlock,
@@ -161,12 +160,11 @@ function ExtrasCards({ account, onBuyCoflCoins, onSlotsNeedSignIn }: ExtrasCards
 
 /** `communityQuotes` is rendered by the server page (no client JS) and placed under the plan cards */
 export default function PremiumPlansSection({ communityQuotes }: { communityQuotes?: ReactNode }) {
-    const variant = usePremiumVariant()
     const account = usePremiumAccount()
     const pricing = usePlanPricing()
     const scrollTo = useScrollToAfterRender(SIGN_IN_TARGET)
     const signIn = useSignInPrompt(account, {
-        onPrompt: action => trackPremiumPageEvent('sign in prompt', variant, { source: action }),
+        onPrompt: action => trackPremiumPageEvent('sign in prompt', { source: action }),
         onContinue: continueAction
     })
 
@@ -177,7 +175,7 @@ export default function PremiumPlansSection({ communityQuotes }: { communityQuot
     }
 
     function selectPlan(tier: PremiumTier) {
-        trackPremiumPageEvent('plan button', variant, { tier })
+        trackPremiumPageEvent('plan button', { tier })
         account.requestTier(tier)
         signIn.runSignedIn('plan')
     }
@@ -204,7 +202,7 @@ export default function PremiumPlansSection({ communityQuotes }: { communityQuot
                     <PremiumSignIn account={account} dialog={signIn.dialog} />
                     <TermsAlerts account={account} />
                     <PurchaseWizardSection account={account} />
-                    <ExtendPremiumSection account={account} showFriendsCard={false} />
+                    <ExtendPremiumSection account={account} />
                 </div>
                 <ExtrasCards
                     account={account}

@@ -9,6 +9,7 @@ import { PremiumTier } from './PremiumPurchaseWizard/types'
 import type { TierRequest } from './PremiumPurchaseWizard/PremiumPurchaseWizard'
 import type { PurchaseReadiness } from './purchaseTarget'
 import { getLegalLocale } from '../../utils/LegalLinks'
+import { useTrackAccountState } from './useTrackAccountState'
 
 /** reads ?tier=, ?upgrade= and ?slots= once after mount */
 function useUpgradeRequestFromUrl(onSlots: () => void, onUpgrade: () => void) {
@@ -40,7 +41,7 @@ function setSlotsInUrl() {
     replaceUrl(url)
 }
 
-/** account, ownership and terms state of the /premium page; shared by both A/B variants */
+/** account, ownership and terms state of the /premium page, on the website and in the Android app */
 export function usePremiumAccount() {
     const [isLoggedIn, setIsLoggedIn] = useState(false)
     const [hasPremium, setHasPremium] = useState<boolean>()
@@ -55,6 +56,7 @@ export function usePremiumAccount() {
     const [termsStatus, setTermsStatus] = useState<TermsStatus>()
     const legalLocale = getLegalLocale()
 
+    useTrackAccountState({ isLoggedIn, isLoading, hasPremium, termsStatus })
     usePremiumRefresh(isLoggedIn, () => Promise.allSettled([loadPremiumProducts(), loadPremiumSubscriptions()]))
     useUpgradeRequestFromUrl(
         () => setShowSlots(true),
@@ -69,7 +71,7 @@ export function usePremiumAccount() {
         url.searchParams.delete('tier')
         url.searchParams.delete('upgrade')
         url.searchParams.delete('slots')
-        // other parameters stay, e.g. the QA override ?premiumVariant=, so a reload keeps the variant
+        // other parameters stay, e.g. a discount code or a campaign, so a reload keeps them
         window.history.replaceState({}, '', url.pathname + url.search)
     }
 

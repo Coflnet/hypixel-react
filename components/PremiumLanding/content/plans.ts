@@ -1,4 +1,4 @@
-// Plan cards of the /premium redesign. Prices are not stored here: they come from utils/PricingUtils
+// Plan cards of /premium. Prices are not stored here: they come from utils/PricingUtils
 // (see planPricing.ts) so country and VAT handling match the purchase wizard.
 
 import { PremiumTier } from '../../Premium/PremiumPurchaseWizard/types'
