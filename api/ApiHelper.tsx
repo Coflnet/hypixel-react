@@ -52,6 +52,7 @@ import {
 } from '../utils/Parser/APIResponseParser'
 import { PREMIUM_TYPES } from '../utils/PremiumTypeUtils'
 import { getProperty } from '../utils/PropertiesUtils'
+import { isRefusedTokenError } from '../utils/RefusedSessionUtils'
 import {
     FLIPPER_FILTER_KEY,
     getSetting,
@@ -265,6 +266,8 @@ export function initAPI(returnSSRResponse: boolean = false): API {
             return true
         }
         if (requestType === RequestType.AUTHENTICATE_MOD_CONNECTION) return true
+        // whoever handles the refused login shows one notice to sign in again
+        if (requestType === RequestType.LOGIN_WITH_TOKEN && isRefusedTokenError(error)) return true
         const isPlayerList = requestType === RequestType.PLAYER_AUCTION || requestType === RequestType.PLAYER_BIDS
         return isPlayerList && isRateLimitError(error)
     }
@@ -1104,8 +1107,10 @@ export function initAPI(returnSSRResponse: boolean = false): API {
             const response = request
                 ? await postApiUserTerms(request, { locale }, googleTokenHeaders(token))
                 : await getApiUserTerms({ locale }, googleTokenHeaders(token))
-            if (response.status !== 200)
-                throw new Error(typeof response.data === 'string' ? response.data : JSON.stringify(response.data) || 'Agreement request failed')
+            if (response.status !== 200) {
+                const error = new Error(typeof response.data === 'string' ? response.data : JSON.stringify(response.data) || 'Agreement request failed')
+                throw response.status === 401 ? Object.assign(error, { slug: 'invalid_token' }) : error
+            }
             setAuthenticatedCache(cacheKey, response.data, true)
             return response.data
         }

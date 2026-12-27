@@ -17,6 +17,7 @@ import { isTermsReminderPostponed, postponeTermsReminder } from '../../utils/Ter
 import { usePremiumVariant } from '../Premium/PremiumVariantContext'
 import { formatEventName } from '../../utils/PremiumTracking'
 import { isTokenUnexpired, userFromToken } from '../../utils/LoginTokenUtils'
+import { isRefusedTokenError, showSignedOutNotice } from '../../utils/RefusedSessionUtils'
 
 const USER_CHANGED_RELOAD_KEY = 'userChangedReload'
 // a closing dialog gives the focus back to the control that opened it; without preventScroll the browser scrolls
@@ -154,9 +155,8 @@ function GoogleSignIn(props: Props) {
                 setShowTermsModal(true)
                 return
             }
-            if (slug !== 'invalid_token')
-                toast.error(`An error occoured while trying to sign in with Google. ${error ? slug || JSON.stringify(error) : null}`)
-            else console.warn('setGoogle: Invalid token error', error)
+            if (isRefusedTokenError(error)) showSignedOutNotice()
+            else toast.error(`An error occoured while trying to sign in with Google. ${error ? slug || JSON.stringify(error) : null}`)
             failLogin()
         } finally {
             setTermsLoading(false)
@@ -173,13 +173,15 @@ function GoogleSignIn(props: Props) {
             setTermsStatus(status)
             if (status.required && !(status.canContinueWithoutAccepting && isTermsReminderPostponed(status.agreementHash, loginToken))) setShowTermsModal(true)
             else await finishLogin(loginToken)
-        } catch {
+        } catch (error) {
             if (superseded(loginToken)) return
-            toast.error(
-                legalLocale === 'de'
-                    ? 'Die aktuellen Vertragsbedingungen konnten nicht geprüft werden. Bitte versuchen Sie es erneut.'
-                    : 'The current agreement could not be checked. Please try again.'
-            )
+            if (isRefusedTokenError(error)) showSignedOutNotice()
+            else
+                toast.error(
+                    legalLocale === 'de'
+                        ? 'Die aktuellen Vertragsbedingungen konnten nicht geprüft werden. Bitte versuchen Sie es erneut.'
+                        : 'The current agreement could not be checked. Please try again.'
+                )
             failLogin()
         } finally {
             setTermsLoading(false)
