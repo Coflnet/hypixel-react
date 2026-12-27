@@ -30,7 +30,7 @@ function visitAuthMod() {
     })
     cy.visit('/authmod?conId=AAAAAAAAAAAAAAAAAAAAAAA%3D', {
         onBeforeLoad(window) {
-            installAuthenticatedWebSocket(window)
+            installAuthenticatedWebSocket(window, true, googleToken + '-site')
             window.localStorage.removeItem('googleId')
         }
     })

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { getURLSearchParam } from '../../utils/Parser/URLParser'
 import api from '../../api/ApiHelper'
+import { getApiUserTerms } from '../../api/_generated/skyApi'
 import Link from 'next/link'
 import { Button } from 'react-bootstrap'
 import { getLoadingElement } from '../../utils/LoadingUtils'
@@ -14,9 +15,9 @@ const TERMS_CHECK_TIMEOUT_MS = 3000
 /** the api rejects accounts that never accepted the terms with a plain 401, only the terms status tells why */
 async function isTermsAcceptanceMissing(googleToken: string): Promise<boolean> {
     try {
-        const timeout = new Promise<never>((_, reject) => setTimeout(reject, TERMS_CHECK_TIMEOUT_MS))
-        const terms = await Promise.race([api.getTermsStatus('en', googleToken, true), timeout])
-        return terms.required && !terms.canContinueWithoutAccepting
+        const options = { headers: { GoogleToken: googleToken }, signal: AbortSignal.timeout(TERMS_CHECK_TIMEOUT_MS) }
+        const response = await getApiUserTerms({ locale: 'en' }, options)
+        return response.status === 200 && response.data.required && !response.data.canContinueWithoutAccepting
     } catch {
         return false
     }
