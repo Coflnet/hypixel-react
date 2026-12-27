@@ -8,9 +8,9 @@ TEST_RUNNER=true NEXT_PUBLIC_TEST_RUNNER=true npm run build
 TEST_RUNNER=true NEXT_PUBLIC_TEST_RUNNER=true npm start
 ```
 
-In another terminal, run `npm run cypress:verify`. It starts three fresh Cypress processes and stops at the first failure. All three full runs must pass; a later pass never erases an earlier failure. To use another server port, append `-- --config baseUrl=http://localhost:3107`.
+In another terminal, run `npm run cypress:verify`. It runs the whole suite once and stops at the first failure. GitHub Actions also repeats changed specs twice in fresh Cypress processes and splits the work over four runners; a later pass never erases an earlier failure. To use another server port, append `-- --config baseUrl=http://localhost:3107`.
 
-JUnit reports and screenshots are stored separately for each run in `test-results/cypress`. The workflow uploads these as `cypress-results`, including on failure. For diagnosis, run one spec with `npm run cypress:run -- --spec cypress/e2e/terms-acceptance.cy.ts`; repeat the full verification after fixing it.
+JUnit reports and screenshots are stored separately for each run in `test-results/cypress`. The workflow uploads these as `cypress-results-<shard>`, including on failure. For diagnosis, run one spec with `npm run cypress:run -- --spec cypress/e2e/terms-acceptance.cy.ts`; repeat the full verification after fixing it.
 
 ## September 2026 failure analysis
 
