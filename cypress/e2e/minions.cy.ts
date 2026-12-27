@@ -126,6 +126,18 @@ describe('Minion calculator', () => {
         cy.contains('Check Solar Panel').should('be.visible')
     })
 
+    it('lists a repeated unpriced ingredient once', () => {
+        const [minion] = ranking('Revenant Minion', 900000, false).minions
+        cy.intercept('GET', '**/api/minions/best*', {
+            ...ranking('', 0, false),
+            minions: [{ ...minion, unpricedIngredients: ['1x Wooden Sword', '1x Wooden Pickaxe', '1x Wooden Sword'] }]
+        }).as('bestMinions')
+        cy.visit('/minions')
+        cy.contains('button', 'Collect daily').click()
+        cy.wait('@bestMinions')
+        cy.contains('[data-cy=minion-ranking] div', 'Unpriced:').should('have.text', 'Unpriced: 2x Wooden Sword, 1x Wooden Pickaxe')
+    })
+
     it('normalizes a fractional result limit from the URL', () => {
         cy.visit('/minions?limit=1.5')
         cy.get('#limit').should('have.value', '1')

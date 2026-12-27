@@ -219,6 +219,19 @@ describe('Bazaar plan', () => {
         cy.contains('Tracking').should('be.visible')
     })
 
+    it('leaves Minecraft color codes out of the tracking toast', () => {
+        stubAccount()
+        cy.intercept('POST', '**/api/flip/bazaar/plan/track', { statusCode: 204 })
+        cy.fixture('bazaar-plan/qualified.json').then(plan => {
+            const orders = plan.orders.map((order: { itemName: string }) => ({ ...order, itemName: `§5${order.itemName}` }))
+            cy.intercept('POST', '**/api/flip/bazaar/plan', { ...plan, orders }).as('plan')
+        })
+        cy.visit('/bazaarPlan', { onBeforeLoad: window => installLogin(window) })
+        cy.wait('@plan', { timeout: PAGE_READY_TIMEOUT })
+        cy.get('[data-cy=plan-row][data-item-tag=ENCHANTED_GOLD] [data-cy=plan-track]').click()
+        cy.contains('.Toastify__toast', 'Tracking').should('be.visible').and('not.contain.text', '§')
+    })
+
     it('keeps the old premium bazaar page unchanged while the plan is unlisted', () => {
         cy.request({ url: '/premiumBazaar', followRedirect: false }).then(response => {
             expect(response.status).to.equal(200)

@@ -37,6 +37,19 @@ export function formatMinionProducts(minion: MinionRanking, names?: ItemNames | 
     return (minion.productTags ?? []).map(tag => getMinionProductName(tag, names)).join(', ')
 }
 
+/**
+ * The API lists one "<quantity>x <name>" entry per tier that needs an ingredient; this sums them into one per ingredient.
+ */
+export function combineIngredients(ingredients: string[]): string[] {
+    const totals = new Map<string, number>()
+    for (const ingredient of ingredients) {
+        const match = /^(\d+(?:\.\d+)?)x (.+)$/.exec(ingredient)
+        const name = match ? match[2] : ingredient
+        totals.set(name, (totals.get(name) ?? 0) + (match ? Number(match[1]) : 0))
+    }
+    return Array.from(totals, ([name, total]) => (total ? `${Math.round(total * 100) / 100}x ${name}` : name))
+}
+
 function formatPayback(days?: number | null): string {
     if (days == null) {
         return 'no payback'
