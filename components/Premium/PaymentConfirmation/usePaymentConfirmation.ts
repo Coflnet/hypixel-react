@@ -139,7 +139,8 @@ function usePurchaseLookup(token: string | null, loadedAt: number | null, playSu
         staleTime: 0,
         retry: false,
         refetchInterval: query => (isWaiting(query) ? getPollDelay(Date.now() - loadedAt!) : false),
-        refetchOnWindowFocus: query => isWaiting(query)
+        refetchOnWindowFocus: query => isWaiting(query),
+        refetchOnReconnect: query => isWaiting(query)
     })
 }
 

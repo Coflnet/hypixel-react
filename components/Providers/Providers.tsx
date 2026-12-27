@@ -20,7 +20,9 @@ const matomoTrackingInstance = createInstance({
         // the page's own effects, which may already push events (e.g. the account state on /premium).
         requireConsent: true,
         // Cookie tracking remains disabled until the CMP signals full consent.
-        requireCookieConsent: true
+        requireCookieConsent: true,
+        // PayPal's purchase ids and discount codes; nested because the tracker spreads the outer array
+        setExcludedQueryParams: [['subscription_id', 'ba_token', 'token', 'code']]
     }
 })
 

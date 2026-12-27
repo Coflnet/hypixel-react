@@ -151,7 +151,7 @@ describe('Payment success page', () => {
 
     it('recognises a payment booked before the buyer came back', () => {
         let page: Cypress.AUTWindow | undefined
-        stubTransactions(() => [...BOOKED_PERIOD, OLD_TOPUP], () => page)
+        const lookups = stubTransactions(() => [...BOOKED_PERIOD, OLD_TOPUP], () => page)
         // reloaded half an hour later: the return time in the url still recognises the payment booked 1 s before the return
         // (a Stripe webhook can be faster than the redirect)
         cy.clock(RETURNED_AT + 30 * 60 * 1000, ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'])
@@ -159,6 +159,14 @@ describe('Payment success page', () => {
             page = window
         })
         tickUntil(() => pageText(page!).includes('Payment confirmed'), 'the booked payment is confirmed')
+        cy.then(() => {
+            const count = lookups.length
+            page!.dispatchEvent(new page!.Event('offline'))
+            page!.dispatchEvent(new page!.Event('online'))
+            cy.tick(1000)
+            cy.wait(300)
+            cy.then(() => expect(lookups, 'a new connection does not look again').to.have.length(count))
+        })
     })
 
     it('reads the return time off the server clock when the device clock is fast', () => {
