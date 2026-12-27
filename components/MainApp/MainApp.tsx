@@ -22,6 +22,7 @@ import { initCoflCoinManager } from '../../utils/CoflCoinsUtils'
 import properties from '../../properties'
 import { isStaleChunkError, recoverFromStaleChunks } from '../../utils/StaleChunkUtils'
 import { claimReloadFeedbackToast, getReloadFeedbackPrompt, isReloadNavigation, ReloadFeedbackToast } from '../../utils/ReloadFeedbackUtils'
+import { showRequestedSignedOutNotice } from '../../utils/RefusedSessionUtils'
 import SiteFooter from '../SiteFooter/SiteFooter'
 
 initCoflCoinManager()
@@ -61,6 +62,7 @@ export function MainApp(props: { children: ReactNode }) {
     useEffect(() => {
         window.sessionStorage.setItem('sessionId', generateUUID())
         checkForReload()
+        showRequestedSignedOutNotice()
         startMigrations()
     }, [])
 

@@ -4,6 +4,7 @@ import api from './ApiHelper'
 import { toast } from 'react-toastify'
 import { getProperty } from '../utils/PropertiesUtils'
 import { userFromToken } from '../utils/LoginTokenUtils'
+import { isRefusedTokenError, requestSignedOutNotice } from '../utils/RefusedSessionUtils'
 import { getNextMessageId } from '../utils/MessageIdUtils'
 import { atobUnicode, btoaUnicode } from '../utils/Base64Utils'
 
@@ -34,6 +35,19 @@ function isUserChangedClose(event?: Event): boolean {
     return (event as CloseEvent | undefined)?.reason === USER_CHANGED_SLUG
 }
 
+// Like local sign-out, discard subscriptions and state bound to the previous account.
+function resetTabLogin(): void {
+    sessionStorage.removeItem('googleId')
+    disconnect()
+    location.reload()
+}
+
+function signOutRefusedToken(): void {
+    localStorage.removeItem('googleId')
+    requestSignedOutNotice()
+    resetTabLogin()
+}
+
 // Keep an authenticated socket's tab mirror current even on pages without a token hook.
 function reconcileLogin(): boolean {
     const token = localStorage.getItem('googleId')
@@ -44,10 +58,7 @@ function reconcileLogin(): boolean {
         sessionStorage.setItem('googleId', token)
         return true
     }
-    // Like local sign-out, discard subscriptions and state bound to the previous account.
-    sessionStorage.removeItem('googleId')
-    disconnect()
-    location.reload()
+    resetTabLogin()
     return false
 }
 
@@ -113,12 +124,13 @@ function initWebsocket(): void {
     }
 
     let onOpen = async (socket: WebSocket, isReconnecting: boolean): Promise<void> => {
+        let previous: string | null = null
         try {
             await api.setConnectionId()
             if (socket !== websocket || reconnectTimeout !== undefined) return
             if (isReconnecting && !reconcileLogin()) return
             isConnectionIdSet = true
-            const previous = sessionStorage.getItem('googleId')
+            previous = sessionStorage.getItem('googleId')
             if (isReconnecting && previous) {
                 const token = await api.loginWithToken(previous)
                 if (socket !== websocket || reconnectTimeout !== undefined) return
@@ -133,8 +145,12 @@ function initWebsocket(): void {
                 apiSubscriptions = []
                 toReconnect.forEach(subscription => subscription.resubscribe(subscription))
             }
-        } catch {
-            if (socket === websocket) onWebsocketClose()
+        } catch (error) {
+            if (socket !== websocket) return
+            if (!previous || !isRefusedTokenError(error)) return onWebsocketClose()
+            // Another tab may have stored a newer token (or signed out) meanwhile, the next connection picks that up.
+            if (localStorage.getItem('googleId') !== previous) return onWebsocketClose(undefined, true)
+            signOutRefusedToken()
         }
     }
 
