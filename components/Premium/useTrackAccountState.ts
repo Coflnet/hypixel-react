@@ -18,15 +18,15 @@ export interface AccountSnapshot {
 export function getAccountState(account: AccountSnapshot): AccountState | undefined {
     if (!account.isLoggedIn) return account.hasStoredLogin ? undefined : 'signed_out'
     if (account.isLoading || account.hasPremium === undefined) return undefined
-    // owners see the management of their plan instead of the purchase wizard
-    if (account.hasPremium) return 'premium'
+    // the terms come first, without them owners cannot extend or upgrade either
     if (!account.termsStatus) return 'terms_unavailable'
-    return account.termsStatus.canStartNewContract === true ? 'free' : 'terms_needed'
+    if (account.termsStatus.canStartNewContract !== true) return 'terms_needed'
+    return account.hasPremium ? 'premium' : 'free'
 }
 
 /**
  * Reports the visitor's account state and every change of it, which also shows the steps in between: `signed_out` followed by
- * another state is a completed login, `terms_needed` followed by `free` are accepted terms.
+ * another state is a completed login, `terms_needed` followed by `free` or `premium` are accepted terms.
  */
 export function useTrackAccountState({ isLoggedIn, isLoading, hasPremium, termsStatus }: Omit<AccountSnapshot, 'hasStoredLogin'>) {
     const reported = useRef<AccountState | undefined>(undefined)

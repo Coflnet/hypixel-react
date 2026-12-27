@@ -93,7 +93,9 @@ describe('Premium tracking helper', () => {
         expect(getAccountState(account)).to.equal('free')
         expect(getAccountState({ ...account, termsStatus: { canStartNewContract: false } })).to.equal('terms_needed')
         expect(getAccountState({ ...account, termsStatus: undefined })).to.equal('terms_unavailable')
-        expect(getAccountState({ ...account, hasPremium: true, termsStatus: undefined })).to.equal('premium')
+        expect(getAccountState({ ...account, hasPremium: true })).to.equal('premium')
+        // owners without accepted terms cannot extend or upgrade
+        expect(getAccountState({ ...account, hasPremium: true, termsStatus: { canStartNewContract: false } })).to.equal('terms_needed')
         expect(getAccountState({ ...account, isLoggedIn: false, hasStoredLogin: false })).to.equal('signed_out')
         // a stored login about to be used, an account still loading, products that failed to load
         expect(getAccountState({ ...account, isLoggedIn: false })).to.equal(undefined)
