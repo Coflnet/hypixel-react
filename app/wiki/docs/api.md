@@ -221,7 +221,7 @@ For auction-backed item analysis beyond simple LBIN or history charts, use the a
 
 **Example cURL:**
 ```bash
-curl "https://sky.coflnet.com/api/item/price/HYPERION/analysis?days=30&Tier=LEGENDARY"
+curl "https://sky.coflnet.com/api/item/price/HYPERION/analysis?days=30&Rarity=LEGENDARY"
 ```
 
 ## Auctions
@@ -426,7 +426,7 @@ Get detailed information about a specific auction.
 
 **Example cURL:**
 ```bash
-curl -X GET "https://sky.coflnet.com/api/auction/12345678-1234-1234-1234-123456789012"
+curl -X GET "https://sky.coflnet.com/api/auction/12345678123412341234123456789012"
 ```
 
 **Example Go:**
@@ -463,7 +463,7 @@ func getAuctionDetails(auctionUUID string) (*Auction, error) {
 }
 
 func main() {
-	auction, _ := getAuctionDetails("12345678-1234-1234-1234-123456789012")
+	auction, _ := getAuctionDetails("12345678123412341234123456789012")
 	fmt.Printf("Item: %s, Price: %d\n", auction.ItemName, auction.HighestBidAmount)
 }
 ```
@@ -507,6 +507,15 @@ Relevant rollout notes for the current API behavior:
 - [April 2026 updates](https://sky.coflnet.com/updates/2026/4) - Bazaar export fixes, Premium+ requirements for older detailed bazaar data, and API wiki rate-limit clarifications
 - [May 2026 updates](https://sky.coflnet.com/updates/2026/5) - follow-up fixes affecting Bazaar recommendations and filter handling
 
+
+## Caching
+Most public responses are cached by their exact URL. The same request in another spelling is a separate cache entry, so write values exactly like the API returns them to use the cache wherever possible:
+- Item tags as listed by `/api/items`, for example `HYPERION` instead of `hyperion`. Only potion types are lower case, like `POTION_speed`.
+- UUIDs in lower case without dashes
+- Filter names and values as listed by `/api/filter/options?itemTag={itemTag}`, for example `Rarity=LEGENDARY`. Names are case-sensitive. Some values also work in another case, but then miss the cache.
+- Query parameters always in the same order
+
+The `cf-cache-status` response header is `HIT` when a response came from the cache.
 
 ## Rate Limits
 To ensure fair usage of our API, we enforce the following rate limits:
