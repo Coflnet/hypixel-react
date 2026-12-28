@@ -1,61 +1,90 @@
-.bazaarFlips :global(.list-group-item) {
-    width: -webkit-fill-available;
-    border-radius: 20px;
+/* the premium message on the blurred flips has inline styles made for higher cards */
+.flips :global(.list-group-item) > p {
+    top: 50% !important;
+    left: 5% !important;
+    width: 90% !important;
+    transform: translateY(-50%);
+    line-height: 1.4;
 }
 
-.list {
+.card {
+    line-height: 1.5;
+}
+
+.header {
     display: flex;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    flex-direction: initial;
+    align-items: center;
+    gap: 12px;
+    min-height: 48px;
 }
 
-#tooltip-container .tooltip-inner {
-    max-width: fit-content;
-}
-
-.bazaarFlips .flipCard {
-    width: calc(100% - 10px);
-    height: auto;
-    padding-bottom: 15px;
-}
-
-@media all and (min-width: 768px) {
-    .bazaarFlips .flipCard {
-        width: calc(50% - 10px);
-    }
-}
-
-@media all and (min-width: 1424px) {
-    .bazaarFlips .flipCard {
-        width: calc(33% - 10px);
-    }
-}
-
-.bazaarFlips .preventSelect {
-    -webkit-touch-callout: none;
-    -webkit-user-select: none;
-    -khtml-user-select: none;
-    -moz-user-select: none;
-    -ms-user-select: none;
-}
-
-.bazaarFlips .label {
-    width: 150px;
-    float: left;
-}
-
-.bazaarFlips :global(.list-group-item) :global(p) {
+.header h4 {
     margin: 0;
-}
-.bazaarFlips :global(.list-group-item) .craftRequirement {
-    text-align: right;
+    font-size: 1.2rem;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
 }
 
-.bazaarFlips :global(.list-group-item) .craftRequirementLabel {
-    margin-right: 10px;
+/* some names come in lower case, e.g. "looting 7 enchant" */
+.header h4::first-letter {
+    text-transform: uppercase;
 }
-.filterInput {
-    width: 100%;
-    margin-right: 3vh;
+
+.icon {
+    flex: none;
+    object-fit: contain;
+}
+
+.warning {
+    color: #ffb35c;
+    font-size: 0.9rem;
+}
+
+.profit {
+    margin: 12px 0;
+    color: #a8a8a8;
+}
+
+.profit strong {
+    margin-right: 4px;
+    color: #5fd38a;
+    font-size: 1.8rem;
+    line-height: 1;
+}
+
+.profit .loss {
+    color: #f08a80;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 22px;
+    margin: 0;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.stats > div {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    column-gap: 8px;
+}
+
+.stats dt {
+    color: #a8a8a8;
+    font-weight: 400;
+}
+
+.stats dd {
+    margin: 0;
+    font-weight: 600;
+}
+
+@media (max-width: 767.98px) {
+    .stats {
+        gap: 4px 16px;
+        font-size: 0.9rem;
+    }
 }
