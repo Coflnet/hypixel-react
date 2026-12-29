@@ -189,7 +189,7 @@ export default function useDiscountCode(initialCode?: string | null, { weeks, va
         const controller = new AbortController()
         const timer = setTimeout(() => controller.abort(), CHECK_TIMEOUT_MS)
         try {
-            return await getApiDiscountCode(value, params, { signal: controller.signal })
+            return await getApiDiscountCode(encodeURIComponent(value), params, { signal: controller.signal })
         } finally {
             clearTimeout(timer)
         }

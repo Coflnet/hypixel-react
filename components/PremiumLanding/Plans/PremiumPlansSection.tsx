@@ -15,7 +15,7 @@ import {
 } from '../../Premium/PremiumAccountSections'
 import { PremiumTier } from '../../Premium/PremiumPurchaseWizard/types'
 import { PLAN_BUTTON_LABEL, PLAN_CARDS, PlanCard } from '../content/plans'
-import { PlanBilling, getPlanBilling, getPlanPrice, getPlanTaxNote } from '../content/planPricing'
+import { getPlanBilling, getPlanPrice, getPlanTaxNote } from '../content/planPricing'
 import { useDisplayedOffer } from '../../../hooks/useCheckoutOffer'
 import type { AutoDiscount } from '../../../api/_generated/skyApi.schemas'
 import { describeBestAmount, describePromotionScope, formatPromotionEnd } from '../../../utils/SubscriptionCheckout'
@@ -39,24 +39,17 @@ function CheckIcon() {
     )
 }
 
-interface PlanPricing {
-    countryCode?: string
-    /** how the cards' prices are charged (exact, net, estimate) and which renewal wording applies */
-    billing: PlanBilling
-    /** the automatic promotion of the buyer's providers or the discount code from the link, null without one */
-    promotion: AutoDiscount | null
-}
+type PlanPricing = ReturnType<typeof usePlanPricing>
 
 /** the buyer's country, how the plan prices will be charged and the promotion they get */
-function usePlanPricing(): PlanPricing {
+function usePlanPricing() {
     const countryCode = useCountryDetection().selectedCountry?.value
     const offer = useDisplayedOffer(countryCode)
-    // the previous country's providers are kept while this country's load: they do not decide its prices
-    return { countryCode, billing: getPlanBilling(offer, countryCode), promotion: offer.loading ? null : offer.promotion }
+    return { countryCode, billing: getPlanBilling(offer, countryCode), promotion: offer.promotion, promotionFor: offer.promotionFor }
 }
 
 function PlanPrice({ tier, pricing }: { tier: PremiumTier; pricing: PlanPricing }) {
-    const price = getPlanPrice(tier, pricing.countryCode, pricing.billing, pricing.promotion)
+    const price = getPlanPrice(tier, pricing.countryCode, pricing.billing, pricing.promotionFor)
     return (
         <div className={styles.price} data-testid={`plan-price-${tier}`}>
             <div className={styles.priceLine}>

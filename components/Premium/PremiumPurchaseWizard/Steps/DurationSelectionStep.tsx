@@ -3,7 +3,7 @@ import OptionGroup, { StruckOriginal, WizardOption } from '../OptionGroup'
 import { Duration, PurchaseType, PremiumTier, getDurationOptions } from '../types'
 import { VAT_RATES, SUBSCRIPTION_PRICES } from '../../../../utils/PricingUtils'
 import type { AutoDiscount } from '../../../../api/_generated/skyApi.schemas'
-import type { CheckoutOffer } from '../../../../hooks/useCheckoutOffer'
+import type { DisplayedOffer } from '../../../../hooks/useCheckoutOffer'
 import {
     getBillingWeeks,
     describeRenewal,
@@ -31,7 +31,7 @@ interface Props {
     selectedDuration: Duration | null
     onDurationSelect: (duration: Duration, advance: boolean) => void
     countryCode?: string
-    offer: CheckoutOffer
+    offer: DisplayedOffer
     coinsOnly?: boolean
 }
 
@@ -198,7 +198,7 @@ function getOptionPrices(props: Props, duration: Duration): OptionPrices {
     const direct = isExactCharge(offer.providers, props.countryCode, offer.mode) || net
     const taxProps = net ? { ...props, countryCode: undefined } : props
     if (!isSubscription(props)) return { price: `~${euro(getCoflCoinsMonthPrice(taxProps, duration, direct), direct)}`, unit: getCoflCoinsUnit(taxProps, duration, direct) }
-    const billing = { direct, net, continues: isFourWeekContinuation(offer), settled: !offer.loading, promotion: offer.promotion }
+    const billing = { direct, net, continues: isFourWeekContinuation(offer), settled: !offer.loading, promotion: offer.promotionFor(getBillingWeeks(duration)) }
     return getSubscriptionPrices(taxProps, duration, billing)
 }
 

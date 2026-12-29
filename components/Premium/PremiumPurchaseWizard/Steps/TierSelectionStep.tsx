@@ -174,7 +174,7 @@ export default function TierSelectionStep({
         const isSuggested = suggestedTier === tier
         const canSelect = canSelectTier(tier, currentTier, isUpgrade)
         // the plan card's price: a price that is charged (Premium and Premium Plus every 4 weeks, Starter for 52 weeks), with the promotion
-        const price = showPrices ? getPlanPrice(tier, countryCode, billing, offer.promotion) : undefined
+        const price = showPrices ? getPlanPrice(tier, countryCode, billing, offer.promotionFor) : undefined
         return {
             value: tier,
             title: config.title,
