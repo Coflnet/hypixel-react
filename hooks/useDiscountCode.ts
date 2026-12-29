@@ -86,7 +86,7 @@ function isLegacyYearlyOnly(discount: ValidatedDiscount): boolean {
 }
 
 /** why the code cannot be used for a billing period of `weeks`, null when it can */
-function getPeriodError(discount: ValidatedDiscount, weeks: number | undefined): string | null {
+export function getPeriodError(discount: ValidatedDiscount, weeks: number | undefined): string | null {
     if (weeks === undefined) return null
     const fits = hasPeriodAmounts(discount)
         ? !isPercentDiscount(discount) || getPeriodPercent(discount, weeks) > 0

@@ -6,7 +6,7 @@ import { canSelectTier } from '../wizardFlow'
 import { Country } from '../../../../utils/CountryUtils'
 import { NotePart, PlanBilling, PlanPrice, getPlanBilling, getPlanPrice, getPlanTaxNote } from '../../../PremiumLanding/content/planPricing'
 import { PlanNote } from '../../../PremiumLanding/Plans/PlanNote'
-import { useCheckoutOffer } from '../../../../hooks/useCheckoutOffer'
+import { useDisplayedOffer } from '../../../../hooks/useCheckoutOffer'
 import { getTierHighlights, getTierIntro } from '../../../PremiumLanding/content/tierHighlights'
 import { describePromotion } from '../../../../utils/SubscriptionCheckout'
 import type { AutoDiscount } from '../../../../api/_generated/skyApi.schemas'
@@ -166,7 +166,7 @@ export default function TierSelectionStep({
 }: Props) {
     const countryCode = selectedCountry?.value
     const showPrices = !forFriends && !coinsOnly
-    const offer = useCheckoutOffer(showPrices ? countryCode : undefined)
+    const offer = useDisplayedOffer(showPrices ? countryCode : undefined)
     const billing = getPlanBilling(offer, countryCode)
 
     function toOption(config: TierConfig): WizardOption<PremiumTier> {

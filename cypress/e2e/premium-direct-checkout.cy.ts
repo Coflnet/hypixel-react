@@ -119,6 +119,51 @@ describe('Stripe and PayPal checkout with the automatic promotion', () => {
         cy.wait('@checkout').its('request.query').should('deep.include', { provider: 'stripe', country: 'US' })
     })
 
+    const winterCode = {
+        code: 'WINTER', name: 'Winter holiday', amountType: 'percent', amount: 20, periodAmounts: { 4: 20, 13: 30, 52: 50 }, duration: 'once',
+        isValid: true, isLimitedToProducts: false, isSubscriptionOnly: true, durationInMonths: 0
+    }
+
+    // regression: ?discount= was ignored and a code from the link only lowered the price at the checkout
+    for (const param of ['discount', 'code']) {
+        it(`shows the prices with the code from ?${param}= before the checkout`, () => {
+            stubProviders(directProviders)
+            cy.intercept('GET', '**/api/premium/discount/auto*', { statusCode: 204 })
+            cy.intercept('GET', '**/api/discount/winter*', { body: winterCode })
+            visitAuthenticatedPage(`/premium?${param}=winter`)
+            cy.get('[data-testid="plan-price-premium"]').should('contain.text', '€7.75').and('contain.text', '-20%').and('contain.text', '€48.34')
+            cy.get('[data-testid="plan-sale-line"]').should('contain.text', 'Winter holiday').and('contain.text', 'up to 50% off your first payment')
+            wizardOption(/^Premium$/).closest('label').should('contain.text', '€7.75').and('contain.text', '-20%')
+            wizardOption(/^Premium$/).click()
+            wizardOption(/^Subscription$/).click()
+            wizardOption('Just for me').click()
+            durationRow('Yearly').should('contain.text', '€48.34').and('contain.text', '-50%')
+            wizardOption(/^Yearly$/).click()
+            cy.get('#buyPremium input[placeholder="Enter discount code"]').should('have.value', 'winter')
+            cy.get('#buyPremium').should('contain.text', '€48.34').and('contain.text', '-50%')
+        })
+    }
+
+    it('keeps the sale prices when the sale beats the code from the link', () => {
+        stubProviders(directProviders)
+        stubPromotion()
+        cy.intercept('GET', '**/api/discount/winter*', { body: winterCode }).as('winter')
+        visitAuthenticatedPage('/premium?discount=winter')
+        cy.wait('@winter')
+        cy.get('[data-testid="plan-price-premium"]').should('contain.text', '€7.27').and('contain.text', '-25%')
+        cy.get('[data-testid="plan-sale-line"]').should('contain.text', 'Black Friday')
+    })
+
+    it('keeps the regular prices for an invalid code from the link', () => {
+        stubProviders(directProviders)
+        cy.intercept('GET', '**/api/premium/discount/auto*', { statusCode: 204 })
+        cy.intercept('GET', '**/api/discount/nope*', { body: { ...winterCode, isValid: false } }).as('nope')
+        visitAuthenticatedPage('/premium?discount=nope')
+        cy.wait('@nope')
+        cy.get('[data-testid="plan-price-premium"]').should('contain.text', '€9.69').and('not.contain.text', '%')
+        cy.get('[data-testid="plan-sale-line"]').should('not.exist')
+    })
+
     // the tier step used a hard-coded sale ("-30% with code FALL"); it shows the promotion of the buyer's providers, no code needed
     it('shows the sale prices of the promotion on the tier step', () => {
         stubProviders(directProviders)

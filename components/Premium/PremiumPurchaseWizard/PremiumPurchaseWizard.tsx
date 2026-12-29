@@ -7,7 +7,8 @@ import { TierSelectionStep, PaymentMethodStep, DurationSelectionStep, PurchaseCo
 import { PREMIUM_RANK } from '../../../utils/PremiumTypeUtils'
 import { getTierOfProduct, parseTierFromUrl } from '../../../utils/PremiumUpgradeUtils'
 import { useCountryDetection } from '../../../hooks/useCountryDetection'
-import { useCheckoutOffer } from '../../../hooks/useCheckoutOffer'
+import { useDisplayedOffer } from '../../../hooks/useCheckoutOffer'
+import { getLinkCode } from '../../../utils/LinkDiscount'
 import SlotPurchase from '../SlotPurchase/SlotPurchase'
 import PackageSelectionStep from './Steps/PackageSelectionStep'
 import useSlotCatalog from '../../../hooks/useSlotCatalog'
@@ -90,7 +91,7 @@ function PremiumPurchaseWizard(props: Props) {
     const [upgradeDiscountCode, setUpgradeDiscountCode] = useState<string | null>(null)
     const [upgradeCreatorCode, setUpgradeCreatorCode] = useState<string | null>(null)
     const { selectedCountry, handleCountryChange } = useCountryDetection()
-    const durationOffer = useCheckoutOffer(currentStep === STEP.DURATION && selectedType === PurchaseType.SUBSCRIPTION ? selectedCountry?.value : undefined)
+    const durationOffer = useDisplayedOffer(currentStep === STEP.DURATION && selectedType === PurchaseType.SUBSCRIPTION ? selectedCountry?.value : undefined)
     const slotCatalog = useSlotCatalog(selectedCountry?.value)
     const titleId = useId()
     const { titleRef, focusNextTitle } = useStepTitleFocus()
@@ -167,7 +168,7 @@ function PremiumPurchaseWizard(props: Props) {
     useEffect(() => {
         const urlParams = new URLSearchParams(window.location.search)
         const tierParam = urlParams.get('tier')
-        const codeParam = urlParams.get('code')
+        const codeParam = getLinkCode()
 
         // If discount code is in URL, store it for auto-apply
         if (codeParam) {

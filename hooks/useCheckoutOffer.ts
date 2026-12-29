@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { keepPreviousData } from '@tanstack/react-query'
-import { useGetApiPremiumDiscountAuto, useGetApiPremiumSubscriptionProviders } from '../api/_generated/skyApi'
+import { useGetApiDiscountCode, useGetApiPremiumDiscountAuto, useGetApiPremiumSubscriptionProviders } from '../api/_generated/skyApi'
 import type { AutoDiscount } from '../api/_generated/skyApi.schemas'
 import {
     PaymentProvider,
@@ -12,6 +12,7 @@ import {
     getPromotionFor,
     isPromotionRunning
 } from '../utils/SubscriptionCheckout'
+import { getLinkCode, getLinkPromotion } from '../utils/LinkDiscount'
 import { useCountryDetection } from './useCountryDetection'
 
 const PROVIDERS_STALE_TIME = 10 * 60 * 1000
@@ -98,6 +99,25 @@ export function useCheckoutOffer(country?: string, productSlug?: string, norther
         codeProvider: providers.codeProvider,
         loading: providers.loading || auto.loading
     }
+}
+
+const subscribeNever = () => () => {}
+
+/**
+ * The offer for prices shown before the checkout (plan cards, wizard steps): like useCheckoutOffer, with the discount code from the
+ * link in place of the promotion once it validated and where the checkout would apply it too.
+ */
+export function useDisplayedOffer(country?: string): CheckoutOffer {
+    const offer = useCheckoutOffer(country)
+    // null on the server and in the first client render, so hydration matches
+    const code = useSyncExternalStore(subscribeNever, getLinkCode, () => null)
+    const query = useGetApiDiscountCode(
+        code ?? '',
+        { isSubscription: true, provider: offer.codeProvider },
+        { query: { enabled: !!code && !offer.loading && offer.providers.length > 0, staleTime: Infinity, retry: false } }
+    )
+    if (offer.loading || query.data?.status !== 200) return offer
+    return { ...offer, promotion: getLinkPromotion(query.data.data, offer.promotion, offer.providers) ?? offer.promotion }
 }
 
 /**
