@@ -6,6 +6,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { getQueryClient } from '../../utils/QueryUtils'
 import { FavoritesProvider } from '../Favorites/FavoritesContext'
 import { AdsProvider } from './AdsProvider'
+import { EmotionStyleProvider } from './EmotionStyleProvider'
 import { FlipSettingsProvider } from './FlipSettingsProvider'
 
 function hasGlobalPrivacyControl() {
@@ -48,7 +49,9 @@ export function Providers({ children, adsEnabled }: { children: ReactNode; adsEn
                 <GoogleOAuthProvider clientId="570302890760-nlkgd99b71q4d61am4lpqdhen1penddt.apps.googleusercontent.com">
                     <FavoritesProvider>
                         <AdsProvider enabled={adsEnabled}>
-                            <FlipSettingsProvider>{children}</FlipSettingsProvider>
+                            <FlipSettingsProvider>
+                                <EmotionStyleProvider>{children}</EmotionStyleProvider>
+                            </FlipSettingsProvider>
                         </AdsProvider>
                     </FavoritesProvider>
                 </GoogleOAuthProvider>
