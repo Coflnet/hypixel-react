@@ -100,17 +100,19 @@ function euro(value: number): string {
     return `€${value.toFixed(2)}`
 }
 
+type PromotionForPeriod = (weeks: number) => AutoDiscount | null
+
 /** everything a card's prices depend on */
 class PlanPricer {
     constructor(
         private readonly countryCode: string | undefined,
         private readonly billing: PlanBilling,
-        private readonly promotion: AutoDiscount | null
+        private readonly promotionFor: PromotionForPeriod
     ) {}
 
     /** the promotion is applied only where the charge is known exactly (direct checkout or Managed Payments) */
-    private get activePromotion(): AutoDiscount | null {
-        return this.billing.exact || this.billing.net ? this.promotion : null
+    private activePromotion(weeks: number): AutoDiscount | null {
+        return this.billing.exact || this.billing.net ? this.promotionFor(weeks) : null
     }
 
     /** a before-tax price as the buyer pays it: the exact charge of a direct checkout, the net price of Managed Payments, otherwise the country's tax estimate */
@@ -127,12 +129,12 @@ class PlanPricer {
     /** the term of a price: Lemon Squeezy renews the same term; card/PayPal plans run their first term, a 4-week one simply repeats */
     private term(weeks: number, discounted: boolean): Pick<PeriodOffer, 'period' | 'firstTermOnly'> {
         if (!this.billing.continues) return { period: `every ${weeks} weeks`, firstTermOnly: false }
-        const firstTermOnly = weeks > RENEWAL_WEEKS || (discounted && isFirstPaymentOnly(this.activePromotion))
+        const firstTermOnly = weeks > RENEWAL_WEEKS || (discounted && isFirstPaymentOnly(this.activePromotion(weeks)))
         return { period: firstTermOnly ? `for the first ${weeks} weeks` : `every ${weeks} weeks`, firstTermOnly }
     }
 
     offer(product: ProductId, weeks: number): PeriodOffer {
-        const percent = getPeriodPercent(this.activePromotion, weeks)
+        const percent = getPeriodPercent(this.activePromotion(weeks), weeks)
         const original = this.charge(this.planPrice(product, weeks), 0)
         const amount = this.charge(this.planPrice(product, weeks), percent)
         const discounted = percent > 0 && amount < original
@@ -145,9 +147,10 @@ class PlanPricer {
     }
 
     /** the 4-week price a plan continues with and a trailing space, named only once the offer is settled (it is not guessed before) */
-    renewal(product: ProductId): string {
+    renewal(product: ProductId, weeks: number): string {
         if (!this.billing.settled) return ''
-        return `${euro(this.charge(this.planPrice(product, RENEWAL_WEEKS), getRenewalPercent(this.activePromotion)))} `
+        const percent = getRenewalPercent(this.activePromotion(weeks))
+        return `${euro(this.charge(this.planPrice(product, RENEWAL_WEEKS), percent))} `
     }
 
     /** the term with the tax that is not in the amount */
@@ -166,18 +169,19 @@ function thenRenewal(headline: PeriodOffer, renewal: string): string[] {
 /** Stripe and PayPal: the 13 and 52 week plans continue every 4 weeks at the 4-week price after their first term */
 function getContinuationNote(tier: PremiumTier, pricer: PlanPricer, headline: PeriodOffer): NotePart[] {
     const product = PRODUCT_OF[tier]
-    const renewal = pricer.renewal(product)
-    const then = thenRenewal(headline, renewal)
+    const then = thenRenewal(headline, pricer.renewal(product, HEADLINE_WEEKS[tier]))
     if (tier === PremiumTier.STARTER) return [...then, CANCEL_ANYTIME]
+    const quarterly = pricer.renewal(product, 13)
+    const yearly = pricer.renewal(product, 52)
     // "until cancelled" is said once: after the headline's first term when it has one, otherwise here
     const after = then.length > 0 ? '.' : ' until cancelled.'
     return [
         ...then,
         'Or ',
         pricer.offer(product, 13),
-        ' or ',
+        quarterly === yearly ? ' or ' : `, then ${quarterly}every ${RENEWAL_WEEKS} weeks. Or `,
         pricer.offer(product, 52),
-        `, then ${renewal}every ${RENEWAL_WEEKS} weeks${after} ${CANCEL_ANYTIME}`
+        `, then ${yearly}every ${RENEWAL_WEEKS} weeks${after} ${CANCEL_ANYTIME}`
     ]
 }
 
@@ -193,9 +197,9 @@ export function getPlanPrice(
     tier: PremiumTier,
     countryCode?: string,
     billing: PlanBilling = UNSETTLED_BILLING,
-    promotion: AutoDiscount | null = null
+    promotion: AutoDiscount | null | PromotionForPeriod = null
 ): PlanPrice {
-    const pricer = new PlanPricer(countryCode, billing, promotion)
+    const pricer = new PlanPricer(countryCode, billing, typeof promotion === 'function' ? promotion : () => promotion)
     const offer = pricer.offer(PRODUCT_OF[tier], HEADLINE_WEEKS[tier])
     const note = billing.continues ? getContinuationNote(tier, pricer, offer) : getRenewsSameTermNote(tier, pricer)
     return { amount: offer.amount, original: offer.original, badge: offer.badge, unit: pricer.unit(offer.period), note }

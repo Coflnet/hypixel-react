@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { keepPreviousData } from '@tanstack/react-query'
-import { useGetApiPremiumDiscountAuto, useGetApiPremiumSubscriptionProviders } from '../api/_generated/skyApi'
+import { useGetApiDiscountCode, useGetApiPremiumDiscountAuto, useGetApiPremiumSubscriptionProviders } from '../api/_generated/skyApi'
 import type { AutoDiscount } from '../api/_generated/skyApi.schemas'
 import {
     PaymentProvider,
@@ -10,8 +11,11 @@ import {
     getProviderMode,
     getNextPromotionChange,
     getPromotionFor,
-    isPromotionRunning
+    isPercentDiscount,
+    isPromotionRunning,
+    weighLinkCode
 } from '../utils/SubscriptionCheckout'
+import { getPeriodError } from './useDiscountCode'
 import { useCountryDetection } from './useCountryDetection'
 
 const PROVIDERS_STALE_TIME = 10 * 60 * 1000
@@ -68,7 +72,7 @@ export function useAutoPromotion(country?: string, northernIreland?: boolean) {
     const loading = !country || query.isLoading || query.isPlaceholderData
     const promotion: AutoDiscount | null = !loading && query.data?.status === 200 ? query.data.data : null
     const now = usePromotionClock(promotion)
-    return { promotion: isPromotionRunning(promotion, now) ? promotion : null, loading }
+    return { promotion: isPromotionRunning(promotion, now) ? promotion : null, autoCode: promotion?.code, loading }
 }
 
 export interface CheckoutOffer {
@@ -78,6 +82,8 @@ export interface CheckoutOffer {
     unavailable: boolean
     /** the automatic promotion, only when one of `providers` honours it */
     promotion: AutoDiscount | null
+    /** Also kept after the sale ends so a link to it cannot bring it back. */
+    autoCode?: string | null
     /** how the providers bill: `managed` (Stripe adds the tax, the page shows net prices) or `direct`; null without providers */
     mode: ProviderMode | null
     /** the provider a discount code is checked for, regardless of availability and undefined while unknown */
@@ -94,11 +100,44 @@ export function useCheckoutOffer(country?: string, productSlug?: string, norther
         providers: providers.providers,
         unavailable: providers.unavailable,
         promotion: getPromotionFor(auto.promotion, providers.providers),
+        autoCode: auto.autoCode,
         mode: providers.mode,
         codeProvider: providers.codeProvider,
         loading: providers.loading || auto.loading
     }
 }
+
+export function useLinkCode() {
+    const params = useSearchParams()
+    return params?.get('code')?.trim() || params?.get('discount')?.trim() || null
+}
+
+/** Before checkout, show the code that wins each term. Only name a sale when it covers all the displayed prices. */
+export function useDisplayedOffer(country?: string) {
+    const offer = useCheckoutOffer(country)
+    const code = useLinkCode()
+    const enabled = !!code && !offer.loading && offer.providers.length > 0 && code.toUpperCase() !== offer.autoCode?.toUpperCase()
+    const query = useGetApiDiscountCode(
+        encodeURIComponent(code ?? ''),
+        { isSubscription: true, provider: offer.codeProvider },
+        { query: { enabled, retry: false } }
+    )
+    const link = enabled && query.data?.status === 200 ? query.data.data : null
+    const promotion = offer.loading ? null : offer.promotion
+    if (!link?.isValid || link.isLimitedToProducts || !isPercentDiscount(link)) return { ...offer, promotion, promotionFor: () => promotion }
+
+    const promotionFor = (weeks: number): AutoDiscount | null => {
+        const valid = !getPeriodError(link, weeks)
+        const choice = weighLinkCode(link, valid, weeks, { promotion, planPrice: null, providers: offer.providers })
+        if (choice !== 'link') return promotion
+        return valid ? link : null
+    }
+    const first = promotionFor(4)
+    const same = first === promotionFor(13) && first === promotionFor(52)
+    return { ...offer, promotion: same ? first : null, promotionFor }
+}
+
+export type DisplayedOffer = ReturnType<typeof useDisplayedOffer>
 
 /**
  * The promotion the visitor's country gets right now, for banners outside a checkout: null while it is unknown and when none runs

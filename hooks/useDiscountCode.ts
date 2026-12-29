@@ -86,7 +86,7 @@ function isLegacyYearlyOnly(discount: ValidatedDiscount): boolean {
 }
 
 /** why the code cannot be used for a billing period of `weeks`, null when it can */
-function getPeriodError(discount: ValidatedDiscount, weeks: number | undefined): string | null {
+export function getPeriodError(discount: ValidatedDiscount, weeks: number | undefined): string | null {
     if (weeks === undefined) return null
     const fits = hasPeriodAmounts(discount)
         ? !isPercentDiscount(discount) || getPeriodPercent(discount, weeks) > 0
@@ -189,7 +189,7 @@ export default function useDiscountCode(initialCode?: string | null, { weeks, va
         const controller = new AbortController()
         const timer = setTimeout(() => controller.abort(), CHECK_TIMEOUT_MS)
         try {
-            return await getApiDiscountCode(value, params, { signal: controller.signal })
+            return await getApiDiscountCode(encodeURIComponent(value), params, { signal: controller.signal })
         } finally {
             clearTimeout(timer)
         }
