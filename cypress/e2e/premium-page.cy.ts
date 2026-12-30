@@ -658,8 +658,8 @@ describe('Premium page sections and purchase', () => {
 
     it('tracks a checkout the CoflCoins balance does not cover', () => {
         stubAccount()
-        cy.intercept('POST', '**/api/topup/rates', { body: { products: [] } })
         visitNewPage('/premium?tier=premium', false, window => installAuthenticatedWebSocket(window, true, '100'))
+        cy.get('#subscription-early-start-declaration').should('exist')
         cy.get('#buyPremium').contains('button', 'Pay with CoflCoins').click()
         cy.get('#buyPremium select').should('have.value', 'monthly')
         cy.contains("You don't have enough CoflCoins").should('be.visible')
@@ -675,6 +675,7 @@ describe('Premium page sections and purchase', () => {
         stubGoogleIdentity()
         cy.intercept('POST', '**/api/topup/rates', { statusCode: 401, body: {} }).as('quotes')
         visitNewPage('/premium?tier=premium', false, window => installAuthenticatedWebSocket(window, false))
+        expectTracked(['trackEvent', 'premium funnel', 'review opened', 'tier=premium;type=subscription'])
         cy.contains('button', 'Sign in to continue').should('be.visible')
         cy.get('@quotes.all').should('be.empty')
         cy.contains('button', 'Sign in to continue').click()

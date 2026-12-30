@@ -565,7 +565,7 @@ describe('Stripe and PayPal checkout with the automatic promotion', () => {
     // regression: Premium's 3 months matched the "3 weeks" option of Premium+ by its raw value, 8,100 CoflCoins for 3 weeks
     it('offers the 11 week Premium+ option next to 3 months of Premium paid with CoflCoins, and preselects it', () => {
         stubUpgradeRates()
-        visitAuthenticatedPage('/premium?tier=premium')
+        openCheckout('4 weeks')
         cy.get('#buyPremium').contains('button', 'Pay with CoflCoins').click()
         cy.get('#buyPremium').contains('label', 'Access period').find('select').select('3 Months')
         cy.get('[data-testid="upsell-price"]').should('have.text', '21,600 CoflCoins for 11 weeks, paid once')
