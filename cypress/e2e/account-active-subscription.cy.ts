@@ -125,7 +125,7 @@ describe('Premium refresh after checkout', () => {
             })
             tickUntil(() => pageText(page).includes('Premium (Subscription)'), 'a poll picks up the payment')
             cy.contains('No Premium').should('not.exist')
-            if (path === '/premium') cy.contains('You have a Premium account.').should('be.visible')
+            if (path === '/premium') cy.get('#extendPremium').should('be.visible')
             cy.window().then(window => {
                 expect(JSON.parse(window.sessionStorage.getItem(cacheKey)!).value).to.deep.equal(ownership)
                 expect(JSON.parse(window.localStorage.getItem('lastPremiumProducts')!)).to.deep.equal(ownership)
@@ -150,7 +150,7 @@ describe('Premium refresh after checkout', () => {
         cy.intercept('POST', '**/api/premium/user/owns', { body: ownership }).as('refreshedProducts')
         cy.window().then(window => window.dispatchEvent(new window.Event('focus')))
         cy.wait('@refreshedProducts')
-        cy.contains('You have a Premium account.').should('be.visible')
+        cy.get('#extendPremium').should('be.visible')
     })
 
     it('does not reset the selected purchase step when ownership is unchanged', () => {
@@ -304,7 +304,7 @@ describe('Account deletion with subscription lookup', () => {
                 cy.wrap(buttons[cancelButtonIndex]).click()
             })
         cy.contains('.modal-title', 'Cancel Subscription').should('be.visible')
-        cy.contains('button', 'Confirm cancelation').click()
+        cy.contains('button', 'Confirm cancellation').click()
         cy.wait('@cancelSubscription')
         cy.contains('Premium products could not be loaded').should('be.visible')
     })
@@ -427,7 +427,9 @@ describe('Contract cancellation link', () => {
             expect(inPage, 'cancellation links outside the footer and the sidebar').to.have.length(0)
         })
         cy.contains('button', 'Cancel subscription').click()
-        cy.get('.modal').should('contain.text', 'Feedback is optional.')
+        cy.get('.modal').should('contain.text', 'Access continues through the paid period').and('not.contain.text', 'Feedback is optional.')
+        cy.get('.modal').contains('button', 'Keep subscription').should('be.visible')
+        cy.get('.modal').contains('button', 'Confirm cancellation').should('be.visible')
         cy.get('.modal [data-testid="cancel-contract-link"]').should('not.exist')
         cy.get('footer [data-testid="cancel-contract-link"]').should('exist')
     })
@@ -620,6 +622,35 @@ describe('Premium page upgrade button', () => {
         cy.contains('.modal-title', 'Upgrade subscription').should('be.visible')
     })
 
+    it('can keep a renewing subscription or confirm cancellation from the Premium page management link', () => {
+        let canceled = false
+        cy.intercept('DELETE', '**/api/premium/subscription/active-subscription', request => {
+            expect(request.headers.googletoken).to.equal(googleToken)
+            canceled = true
+            request.reply({ statusCode: 200 })
+        }).as('cancelSubscription')
+        stubProducts({ body: { premium: { expiresAt: '2099-02-01T00:00:00Z' } } })
+        cy.intercept('GET', '**/api/premium/subscription', request => request.reply({ body: [
+            { ...activeSubscription, productName: 'premium', endsAt: canceled ? activeSubscription.renewsAt : null }
+        ] }))
+        visitAuthenticatedPage('/premium')
+        cy.contains('a', 'Manage or cancel subscription').should('have.attr', 'href', '#premium-sign-in').click()
+        const cancel = () => cy.get('#subscription-active-subscription').contains('button', 'Cancel subscription')
+        cancel().click()
+        cy.get('.modal').should('contain.text', 'Access continues through the paid period').and('not.contain.text', 'Feedback is optional.')
+        cy.get('.modal input, .modal textarea, .modal [data-testid="cancel-contract-link"]').should('not.exist')
+        cy.get('.modal').contains('button', 'Keep subscription').click()
+        cy.get('.modal').should('not.exist')
+        cy.get('@cancelSubscription.all').should('have.length', 0)
+        cancel().click()
+        cy.get('.modal').contains('button', 'Confirm cancellation').click()
+        cy.wait('@cancelSubscription')
+        cy.get('.modal').should('not.exist')
+        cy.get('#subscription-active-subscription').should('contain.text', 'Canceled')
+        cy.contains('a', 'Manage or cancel subscription').should('not.exist')
+        cy.location('pathname').should('eq', '/premium')
+    })
+
     // regression: an owner whose subscription still renews could start a second one of the same tier and be billed twice
     it('asks before starting another subscription of the tier that already renews', () => {
         visitPremium({ statusCode: 200, body: [{ ...activeSubscription, productName: 'premium' }] })
@@ -686,12 +717,11 @@ describe('Discount codes at the subscription checkout', () => {
         stubSubscriptions({ body: [] })
     })
 
-    function openCheckout(duration: '4 weeks' | 'Yearly', path = '/premium?tier=premium') {
+    function openCheckout(path = '/premium?tier=premium') {
         visitAuthenticatedPage(path)
-        wizardOption(/^Subscription$/).click()
-        wizardOption('Just for me').click()
-        wizardOption(new RegExp(`^${duration}$`)).click()
-        cy.contains('#buyPremium h3', 'Complete Purchase').should('be.visible')
+        cy.contains('#buyPremium h2', 'Personal subscription').should('be.visible')
+        cy.get('#subscription-early-start-declaration').should('exist')
+        cy.contains('#buyPremium fieldset label', '4 weeks').find('input').should('be.checked')
     }
 
     function discountInput() {
@@ -720,7 +750,7 @@ describe('Discount codes at the subscription checkout', () => {
             expect(request.query).not.to.have.property('provider')
             request.reply({ statusCode: 200, body: { directLink: 'https://test.lemonsqueezy.com/checkout/premium' } })
         }).as('checkout')
-        openCheckout('4 weeks')
+        openCheckout()
         applyDiscount('SAVE20')
         cy.wait('@save20')
         cy.get('#buyPremium').should('contain.text', 'Discount code valid!').and('contain.text', '7.76')
@@ -735,14 +765,14 @@ describe('Discount codes at the subscription checkout', () => {
         cy.intercept('POST', '**/api/premium/subscription/l_premium*', request => {
             request.reply({ statusCode: 200, body: { directLink: 'https://test.lemonsqueezy.com/checkout/premium' } })
         }).as('checkout')
-        openCheckout('4 weeks')
+        openCheckout()
         applyDiscount('YEARLY20')
         cy.wait('@yearly20')
         cy.get('#buyPremium').should('contain.text', 'only valid for yearly billing').and('not.contain.text', 'Discount code valid!')
         cy.get('#buyPremium').contains('button', 'Switch to yearly and apply discount').click()
         cy.get('#buyPremium').should('contain.text', 'Discount code valid!').and('not.contain.text', 'only valid for yearly billing')
-        cy.get('#buyPremium [aria-label="Change duration: Yearly"]').should('be.visible')
-        cy.get('#buyPremium').should('contain.text', 'Renews every 52 weeks').and('contain.text', 'per 52 weeks').and('not.contain.text', 'per 4 weeks')
+        cy.contains('#buyPremium fieldset label', '52 weeks').find('input').should('be.checked')
+        cy.get('#buyPremium [class*="totalUnit"]').should('contain.text', 'every 52 weeks').and('not.contain.text', 'per 4 weeks')
         cy.get('#buyPremium').should('contain.text', formatMoney(77.36, 'EUR')).and('contain.text', formatMoney(96.69, 'EUR'))
         cy.window().then(window => cy.stub(window, 'open').as('checkoutNavigation'))
         confirmDeclaration()
@@ -759,7 +789,7 @@ describe('Discount codes at the subscription checkout', () => {
     })
 
     it('prefills and validates the code from the page URL', () => {
-        openCheckout('4 weeks', '/premium?tier=premium&code=SAVE20')
+        openCheckout('/premium?tier=premium&code=SAVE20')
         cy.wait('@save20')
         discountInput().should('have.value', 'SAVE20')
         cy.get('#buyPremium').should('contain.text', 'Discount code valid!').and('contain.text', '7.76')

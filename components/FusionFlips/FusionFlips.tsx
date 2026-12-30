@@ -217,7 +217,7 @@ export function FusionFlips() {
                     hasPremium ? (
                         <span style={{ color: '#2ecc71', fontSize: '0.9em' }}>✅ Included in your premium tier</span>
                     ) : (
-                        <Link href="https://sky.coflnet.com/premium?tier=starter_premium" target="_blank" style={{ color: '#6c5ce7', fontSize: '0.9em' }}>
+                        <Link href="/premium?tier=starter" target="_blank" style={{ color: '#6c5ce7', fontSize: '0.9em' }}>
                             🔒 Requires starter premium — combine multiple fusions for higher profit margins
                         </Link>
                     )

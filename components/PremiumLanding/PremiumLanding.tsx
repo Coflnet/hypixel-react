@@ -35,10 +35,13 @@ export default function PremiumLanding({ likelyPromotion }: { likelyPromotion?: 
             <div className={styles.promotion}>
                 <PromotionBanner href="#plans" likelyPromotion={likelyPromotion} />
             </div>
+            <PremiumPlansSection />
             <PremiumHero />
             <FeatureExplorer />
-            <PremiumPlansSection communityQuotes={<CommunityQuotes quotes={COMMUNITY_QUOTES} />} />
             <ComparePlans />
+            <div className={styles.sectionInner}>
+                <CommunityQuotes quotes={COMMUNITY_QUOTES} />
+            </div>
             <ClosingCallToAction />
         </div>
     )

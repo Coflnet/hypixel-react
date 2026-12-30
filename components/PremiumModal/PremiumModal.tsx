@@ -22,7 +22,7 @@ export default function PremiumModal({ show, onHide }: PremiumModalProps) {
                     Get access to this for free
                 </a>
                 <a href="/premium?tier=starter" className="btn btn-primary" onClick={onHide} style={{ marginLeft: 8 }}>
-                    Buy access (Premium)
+                    Get Starter Premium
                 </a>
                 <Button variant="light" onClick={onHide} style={{ marginLeft: 8 }}>
                     Close

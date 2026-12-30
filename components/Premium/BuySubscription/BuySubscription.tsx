@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { ReactNode, useState } from 'react'
 import { Spinner } from 'react-bootstrap'
 import styles from './BuySubscription.module.css'
 import stepStyles from '../PremiumPurchaseWizard/Steps/Steps.module.css'
@@ -7,6 +7,7 @@ import { CheckoutCodes, Duration, PremiumTier, getTierDisplayName } from '../Pre
 import { TierUpsellPanel } from '../../Discounts/DiscountBanners'
 import discountStyles from '../../Discounts/Discounts.module.css'
 import { postApiPremiumSubscriptionSubscriptionSlug } from '../../../api/_generated/skyApi'
+import type { ValidatedDiscount } from '../../../api/_generated/skyApi.schemas'
 import {
     getProviderPrice,
     getProviderOriginalPrice,
@@ -41,12 +42,14 @@ import {
     getCheckoutErrorMessage,
     getCheckoutErrorSlug,
     getDeclarationErrorSlug,
+    getEveryPeriodLabel,
     getFirstPeriodLabel,
     getPerPeriodLabel,
     getPeriodPercent,
     getSavingsPercent,
     getSubscriptionDeclaration,
     getTaxLabel,
+    getTermPrices,
     getVatNote,
     isExactCharge,
     isFirstPaymentOnly
@@ -54,6 +57,7 @@ import {
 import { trackPremiumFunnelEvent } from '../../../utils/PremiumTracking'
 import checkoutStyles from '../Checkout/Checkout.module.css'
 import { useBackForwardRestore } from '../Checkout/useBackForwardRestore'
+import { useCountryDetection } from '../../../hooks/useCountryDetection'
 import { useTrackCheckoutProblem } from '../Checkout/useTrackCheckoutProblem'
 import CountrySelect from '../../CountrySelect/CountrySelect'
 import BillingPostcode, { useBillingPostcode } from '../../BillingPostcode/BillingPostcode'
@@ -98,6 +102,10 @@ interface Props {
     onUpgradeTier?: (tier: PremiumTier, codes: CheckoutCodes) => void
     /** changes the wizard's billing period, e.g. to the yearly billing a code is limited to */
     onSelectDuration?: (duration: Duration) => void
+    review?: {
+        billing(busy: boolean, selectedPrice: ReturnType<typeof getTermPrices> & { badge: string | null }, manualCode?: ValidatedDiscount | null): ReactNode
+        alternatives(codes: CheckoutCodes): ReactNode
+    }
 }
 
 const CHECKOUT_NOTE = 'Renews automatically until you cancel. Cancel any time on this page; Premium stays active until the end of the paid period.'
@@ -133,10 +141,10 @@ function TierFeatures({ tier }: { tier: PremiumTier }) {
 }
 
 /** an unknown country: the buyer picks it before any payment button works, it decides the tax and the providers */
-function CountryRequired() {
+function CountryRequired({ showSelector }: { showSelector: boolean }) {
     return (
         <div data-testid="checkout-country-required">
-            <CountrySelect />
+            {showSelector && <CountrySelect />}
             <SummaryNote>Choose your country to see the final price and the payment options.</SummaryNote>
         </div>
     )
@@ -187,6 +195,9 @@ function BuySubscription(props: Props) {
 
     useTrackCheckoutProblem('no_payment_option', offer.unavailable, productSlug)
     useTrackCheckoutProblem('discount_code', !!discountError, productSlug)
+    useTrackCheckoutProblem('declaration_unavailable', declaration.error && !offer.unavailable, productSlug)
+    const { isDetecting } = useCountryDetection()
+    useTrackCheckoutProblem('country_required', !buyerCountry && !isDetecting, productSlug)
 
     // the next tier's quote with the same creator code, so its price is what its own checkout would charge
     const nextTier = getNextHigherTier(tier)
@@ -234,6 +245,10 @@ function BuySubscription(props: Props) {
         if (isValidatingDiscount && discountCode.trim()) return discountCode.trim()
         if (discount.isTouched() || props.initialDiscountCode === '') return ''
         return undefined
+    }
+
+    function checkoutCodes(): CheckoutCodes {
+        return { discountCode: getCarriedDiscountCode(), creatorCode: pricing.appliedCreatorCode }
     }
 
     /** what the next tier costs for this billing period, with the tax wording of the page; null until its quote is known */
@@ -305,6 +320,7 @@ function BuySubscription(props: Props) {
         if (!buyerCountry || offer.loading || offer.unavailable || !declaration.confirmed) return
         const googleToken = sessionStorage.getItem('googleId')
         if (!googleToken) {
+            trackPremiumFunnelEvent('checkout problem', { reason: 'sign_in_required', product: productSlug })
             toast.error('Please login to continue with the purchase')
             return
         }
@@ -321,7 +337,7 @@ function BuySubscription(props: Props) {
     }
 
     // open while a code is prefilled or in use, until the visitor toggles it
-    const isCodesOpen = codesOpen ?? (!!props.initialDiscountCode || !!pricing.appliedCreatorCode || !!validatedDiscount || !!discountError)
+    const isCodesOpen = codesOpen ?? (!!props.initialDiscountCode || !!pricing.appliedCreatorCode || (!props.review && !!validatedDiscount) || !!discountError)
 
     function renderSavings(discountInfo: ReturnType<typeof getTotalDiscountInfo>) {
         if (!discountInfo.creatorPercent && !discountInfo.discountCodePercent) return null
@@ -353,6 +369,10 @@ function BuySubscription(props: Props) {
 
     /** a 13/52 week plan: what the first term costs and that it then continues every 4 weeks until cancelled */
     function renderContinuationNote() {
+        if (props.review) {
+            const renewal = getRenewalLabel()
+            return <SummaryNote>Then {renewal && `${renewal} `}every {RENEWAL_WEEKS} weeks until cancelled. {CANCEL_ANYTIME}.</SummaryNote>
+        }
         const firstOnly = discountCodePercent > 0 && isFirstPaymentOnly(validatedDiscount)
         const text = describeRenewal(billingWeeks, getRenewalLabel(), firstOnly)
         if (firstOnly) {
@@ -394,16 +414,37 @@ function BuySubscription(props: Props) {
         const hasActiveDiscount = (getCreatorCodePercent() ?? 0) > 0
         const showOriginal = (hasActiveDiscount || !!validatedDiscount) && !!originalPrice
         const hasCodeDiscount = !!discountInfo.creatorPercent || !!discountInfo.discountCodePercent
+        const totalLabel = isNet ? 'Subtotal before tax' : isDirect ? 'Total today' : 'Estimated total'
+        const firstTermOnly = continuesEvery4Weeks || (discountCodePercent > 0 && isFirstPaymentOnly(validatedDiscount))
+        const unit = props.review ? getPriceUnit(firstTermOnly ? `for the first ${billingWeeks} weeks` : getEveryPeriodLabel(billingWeeks)) : getPriceUnit()
+        // A creator's quote belongs to one product. A validated percentage code can price other periods too.
+        const manualCode = pricing.appliedCreatorCode ? null : discount.isTouched() ? validatedDiscount : undefined
         return (
             <>
-                <SummaryRow label="Plan">
-                    <span className={TIER_CLASS[tier] ?? ''}>{getTierDisplayName(tier)}</span>
-                </SummaryRow>
-                <SummaryRow label="Payment">Subscription</SummaryRow>
-                <SummaryRow label="Billing">{getBillingLabel(billingWeeks, isFourWeekContinuation(offer))}</SummaryRow>
+                {props.review ? (
+                    props.review.billing(!!busyCheckout, {
+                        ...getTermPrices(finalPrice, billingWeeks, money),
+                        badge: discountCodePercent ? `-${discountCodePercent}%` : null
+                    }, manualCode)
+                ) : (
+                    <>
+                        <SummaryRow label="Plan">
+                            <span className={TIER_CLASS[tier] ?? ''}>{getTierDisplayName(tier)}</span>
+                        </SummaryRow>
+                        <SummaryRow label="Payment">Subscription</SummaryRow>
+                        <SummaryRow label="Billing">{getBillingLabel(billingWeeks, isFourWeekContinuation(offer))}</SummaryRow>
+                    </>
+                )}
                 {discountInfo.creatorPercent ? <SummaryRow label="Creator code">-{discountInfo.creatorPercent}%</SummaryRow> : null}
-                {discountInfo.discountCodePercent ? <SummaryRow label="Discount code">-{discountInfo.discountCodePercent}%</SummaryRow> : null}
-                <SummaryTotal label="Price" amount={money(finalPrice)} original={showOriginal ? money(originalPrice!) : null} unit={getPriceUnit()}>
+                {discountInfo.discountCodePercent && !props.review ? (
+                    <SummaryRow label="Discount code">-{discountInfo.discountCodePercent}%</SummaryRow>
+                ) : null}
+                <SummaryTotal
+                    label={props.review ? totalLabel : 'Price'}
+                    amount={money(finalPrice)}
+                    original={showOriginal ? money(originalPrice!) : null}
+                    unit={unit}
+                >
                     {renderSavings(discountInfo)}
                     {renderYearlySavings(hasCodeDiscount)}
                     {renderRenewalNote()}
@@ -484,7 +525,7 @@ function BuySubscription(props: Props) {
 
     /** card and PayPal while the direct providers are on, otherwise the single Lemon Squeezy button; none without a country */
     function renderPaymentButtons() {
-        if (!buyerCountry) return <CountryRequired />
+        if (!buyerCountry) return <CountryRequired showSelector={!props.review} />
         if (offer.loading)
             return (
                 <CheckoutButton tier={tier} busy busyLabel="Loading payment options..." onClick={() => undefined}>
@@ -492,7 +533,7 @@ function BuySubscription(props: Props) {
                 </CheckoutButton>
             )
         // a discount code still being checked (e.g. the promotion standing in for the link's code) would be left out of the checkout
-        const blocked = !declaration.confirmed || isValidatingDiscount || discount.adopting
+        const blocked = !declaration.confirmed || isValidatingDiscount || discount.adopting || (!!props.review && pricing.isLoading)
         if (offer.providers.length > 0)
             return <ProviderButtons tier={tier} providers={offer.providers} busyProvider={busyCheckout} disabled={blocked} onPay={onSubscribeClick} />
         return (
@@ -515,7 +556,7 @@ function BuySubscription(props: Props) {
         if (offer.unavailable)
             return (
                 <PaymentActions>
-                    <CountrySelect />
+                    {!props.review && <CountrySelect />}
                     <SubscriptionUnavailable countryCode={buyerCountry} />
                 </PaymentActions>
             )
@@ -535,6 +576,7 @@ function BuySubscription(props: Props) {
                 <>
                     <BillingPostcode state={postcode} subscription />
                     {renderActions()}
+                    {!busyCheckout && props.review?.alternatives(checkoutCodes())}
                 </>
             }
         >
@@ -544,7 +586,7 @@ function BuySubscription(props: Props) {
                     currentTier={tier}
                     price={getUpgradePrice()}
                     codeSavings={getUpgradeSavings()}
-                    onUpgrade={nextTier => props.onUpgradeTier?.(nextTier, { discountCode: getCarriedDiscountCode(), creatorCode: pricing.appliedCreatorCode })}
+                    onUpgrade={nextTier => props.onUpgradeTier?.(nextTier, checkoutCodes())}
                 />
             </div>
         </CheckoutLayout>

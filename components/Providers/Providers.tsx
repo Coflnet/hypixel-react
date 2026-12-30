@@ -23,7 +23,7 @@ const matomoTrackingInstance = createInstance({
         // Cookie tracking remains disabled until the CMP signals full consent.
         requireCookieConsent: true,
         // PayPal's purchase ids and discount codes; nested because the tracker spreads the outer array
-        setExcludedQueryParams: [['subscription_id', 'ba_token', 'token', 'PayerID', 'code']]
+        setExcludedQueryParams: [['subscription_id', 'ba_token', 'token', 'PayerID', 'code', 'discount']]
     }
 })
 

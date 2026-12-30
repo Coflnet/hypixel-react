@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
+import { trackPremiumFunnelEvent } from '../../../utils/PremiumTracking'
 import { postApiTopupRates } from '../../../api/_generated/skyApi'
 import { BatchProductPricingResponse } from '../../../api/_generated/skyApi.schemas'
 
@@ -11,7 +12,7 @@ export async function requestPricing(productSlug: string, countryCode: string, c
         { productSlugs: [productSlug], countryCode, creatorCode: creatorCode || null },
         { headers: googleToken ? { GoogleToken: googleToken } : {} }
     )
-    if (response.status !== 200) throw new Error(PRICING_ERROR)
+    if (response.status !== 200) throw new Error(PRICING_ERROR, { cause: response.status })
     return response.data
 }
 
@@ -40,8 +41,11 @@ export function useSubscriptionPricing(productSlug: string, countryCode?: string
             if (request !== latestRequest.current) return
             setPricingData(data)
             setAppliedCreatorCode(creatorCode || null)
-        } catch {
+        } catch (error) {
             if (request !== latestRequest.current) return
+            if (error instanceof Error && error.cause === 401) {
+                trackPremiumFunnelEvent('checkout problem', { reason: 'pricing_unauthorized', product: productSlug })
+            }
             const takenOver = !!creatorCode && !!(await onRejected?.(creatorCode))
             if (request !== latestRequest.current) return
             if (takenOver) return load(appliedCreatorCode ?? '')

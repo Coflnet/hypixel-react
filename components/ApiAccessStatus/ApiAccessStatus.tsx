@@ -6,6 +6,7 @@ import api from '../../api/ApiHelper'
 import { CopyButton } from '../CopyButton/CopyButton'
 
 const API_BASE = 'https://sky.coflnet.com/api'
+const premiumPlusUrl = '/premium?tier=premium_plus'
 
 interface BlacklistStatus {
     ip: string
@@ -142,11 +143,11 @@ export default function ApiAccessStatus() {
                                     ) : hasPremiumPlus === false ? (
                                         <div className="mt-2">
                                             <p>You need <strong>Premium+</strong> to unblock your IP and get higher rate limits.</p>
-                                            <Button variant="primary" href="/premium">Get Premium+</Button>
+                                            <Button variant="primary" href={premiumPlusUrl}>Get Premium+</Button>
                                         </div>
                                     ) : !token ? (
                                         <div className="mt-2">
-                                            <p><a href="/premium">Log in</a> and subscribe to Premium+ to unblock your IP.</p>
+                                            <p><a href={premiumPlusUrl}>Log in</a> and subscribe to Premium+ to unblock your IP.</p>
                                         </div>
                                     ) : null}
                                 </Alert>

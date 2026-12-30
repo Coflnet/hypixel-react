@@ -80,7 +80,7 @@ export default function PremiumHero() {
         <section className={styles.hero}>
             <div className={styles.copy}>
                 <span className={styles.eyebrow}>SKYCOFL PREMIUM</span>
-                <h1 className={styles.title}>Get Flips Before Everyone Else</h1>
+                <h2 className={styles.title}>Get Flips Before Everyone Else</h2>
                 <p className={styles.lead}>
                     Premium delivers auction flips about 6 seconds sooner than a free account, unlocks the top results of every flip finder and adds tools
                     to the SkyCofl mod.

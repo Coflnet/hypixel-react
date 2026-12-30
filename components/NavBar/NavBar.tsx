@@ -15,9 +15,16 @@ import Link from 'next/link'
 import React, { useEffect, useState } from 'react'
 import { Menu, MenuItem, Sidebar } from 'react-pro-sidebar'
 import { useReferralRewardsEligibility } from '../../utils/Hooks'
+import { trackPremiumPageEvent } from '../../utils/PremiumTracking'
+import { CUSTOM_EVENTS } from '../../api/ApiTypes.d'
+import { isUsableStoredToken } from '../../utils/LoginTokenUtils'
+import { hasHighEnoughPremium, PREMIUM_RANK } from '../../utils/PremiumTypeUtils'
+import { parsePremiumProducts } from '../../utils/Parser/APIResponseParser'
+import { LAST_PREMIUM_PRODUCTS } from '../../utils/SettingsUtils'
 import CancelContractLink from '../Legal/CancelContractLink'
 import WithdrawContractLink from '../Legal/WithdrawContractLink'
 import { useBottomOverlayHeight } from '../../hooks/useBottomOverlayHeight'
+import { usePlayApp } from '../../hooks/usePlayApp'
 import styles from './NavBar.module.css'
 import { ShowChart } from '@mui/icons-material'
 
@@ -31,11 +38,41 @@ function NavBar(props: Props) {
     const [isWideOpen, setIsWideOpen] = useState(false)
     const [isHovering, setIsHovering] = useState(false)
     const [isSmall, setIsSmall] = useState(false)
+    const [hasPremium, setHasPremium] = useState(false)
     const isReferralEligible = useReferralRewardsEligibility()
+    const playApp = usePlayApp()
     // the cookie banner and the anchor ad cover the bottom of the window, the sidebar's cancellation link stays above them
     const coveredHeight = useBottomOverlayHeight()
 
     const collapsed = isSmall ? false : !isWideOpen && !isHovering
+    const premiumLabel = playApp ? 'Premium / Shop' : hasPremium ? 'Manage Premium' : 'Get Premium'
+    const premiumHref = playApp ? '/premium' : hasPremium ? '/premium#premium-sign-in' : '/premium#plans'
+
+    useEffect(() => {
+        if (playApp) return
+        function updatePremiumStatus() {
+            try {
+                // Reuse the last known products for navigation; ownership is verified on the premium page.
+                const token = sessionStorage.getItem('googleId') ?? localStorage.getItem('googleId')
+                const cached = localStorage.getItem(LAST_PREMIUM_PRODUCTS)
+                setHasPremium(isUsableStoredToken(token) && !!cached && hasHighEnoughPremium(parsePremiumProducts(JSON.parse(cached)), PREMIUM_RANK.STARTER))
+            } catch {
+                setHasPremium(false)
+            }
+        }
+
+        updatePremiumStatus()
+        window.addEventListener(CUSTOM_EVENTS.PREMIUM_PRODUCTS_UPDATED, updatePremiumStatus)
+        window.addEventListener('storage', updatePremiumStatus)
+        window.addEventListener('focus', updatePremiumStatus)
+        document.addEventListener(CUSTOM_EVENTS.GOOGLE_LOGIN, updatePremiumStatus)
+        return () => {
+            window.removeEventListener(CUSTOM_EVENTS.PREMIUM_PRODUCTS_UPDATED, updatePremiumStatus)
+            window.removeEventListener('storage', updatePremiumStatus)
+            window.removeEventListener('focus', updatePremiumStatus)
+            document.removeEventListener(CUSTOM_EVENTS.GOOGLE_LOGIN, updatePremiumStatus)
+        }
+    }, [playApp])
 
     useEffect(() => {
         setIsSmall(window.innerWidth < 1500)
@@ -154,8 +191,13 @@ function NavBar(props: Props) {
                             <MenuItem className={styles.menuItem} component={<Link href={'/subscriptions'} />} icon={<NotificationIcon />}>
                                 Notifier
                             </MenuItem>
-                            <MenuItem className={styles.menuItem} component={<Link href={'/premium'} />} icon={<AccountBalanceIcon />}>
-                                Premium / Shop
+                            <MenuItem
+                                className={`${styles.menuItem} ${!playApp && !hasPremium ? styles.premiumMenuItem : ''}`}
+                                onClick={() => trackPremiumPageEvent('premium link', { source: 'sidebar', target: playApp ? 'play' : hasPremium ? 'manage' : 'plans' })}
+                                component={<Link href={premiumHref} aria-label={premiumLabel} title={premiumLabel} />}
+                                icon={<AccountBalanceIcon />}
+                            >
+                                {premiumLabel}
                             </MenuItem>
                             <MenuItem className={styles.menuItem} component={<Link href={'/mod'} />} icon={<DownloadIcon />}>
                                 Mod

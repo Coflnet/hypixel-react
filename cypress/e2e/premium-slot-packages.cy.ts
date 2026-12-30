@@ -62,7 +62,7 @@ describe('Slot packages in the Premium wizard', () => {
 
     it('offers all three packages between payment and duration and skips duration for assignable slots', () => {
         cy.viewport(1280, 1300)
-        visitAuthenticatedPage('/premium')
+        visitAuthenticatedPage('/premium?upgrade=true')
         wizardOption(/^Premium Plus$/).click()
         cy.contains('Step 2 of 5').should('be.visible')
         cy.contains('#buyPremium h3', 'Choose Your Plan Type').should('be.visible')
@@ -117,7 +117,7 @@ describe('Slot packages in the Premium wizard', () => {
 
     // regression: plan type and duration were <div onClick> cards that keyboard users could not reach
     it('lets keyboard-only users choose the plan type and duration with arrow keys and Continue', () => {
-        visitAuthenticatedPage('/premium?tier=premium')
+        visitAuthenticatedPage('/premium?upgrade=true&tier=premium')
         cy.contains('#buyPremium h3', 'Choose Your Plan Type').should('be.visible')
         cy.get('#buyPremium input[type="radio"]').first().focus()
         cy.press(Cypress.Keyboard.Keys.DOWN)
@@ -156,7 +156,7 @@ describe('Slot packages in the Premium wizard', () => {
     })
 
     it('advances on a pointer click and jumps back to a step from its summary chip', () => {
-        visitAuthenticatedPage('/premium?tier=premium')
+        visitAuthenticatedPage('/premium?upgrade=true&tier=premium')
         wizardOption(/^Subscription$/).click()
         cy.contains('#buyPremium h3', 'Choose Your Package').should('be.visible')
         wizardOption('Just for me').click()
@@ -197,7 +197,7 @@ describe('Slot packages in the Premium wizard', () => {
     it('says how the tier prices are billed, and does not say a plan renews every 52 weeks while the payment providers are unknown', () => {
         const providers = responseGate()
         cy.intercept('GET', '**/api/premium/subscription/providers*', request => providers.hold(request, { statusCode: 404, body: {} })).as('slowProviders')
-        visitAuthenticatedPage('/premium')
+        visitAuthenticatedPage('/premium?upgrade=true')
         const plus = () => wizardOption(/^Premium Plus$/).closest('label')
         plus().should('contain.text', '€354.20 for the first 52 weeks, then every 4 weeks until cancelled').and('not.contain.text', 'every 52 weeks')
         providers.release()
@@ -212,9 +212,7 @@ describe('Slot packages in the Premium wizard', () => {
     it('enables the checkout button again when the page comes back from the back/forward cache', () => {
         cy.intercept('POST', '**/api/premium/subscription/l_premium-year*', { statusCode: 200, body: { directLink: 'https://test.lemonsqueezy.com/checkout/premium' } }).as('checkout')
         visitAuthenticatedPage('/premium?tier=premium')
-        wizardOption(/^Subscription$/).click()
-        wizardOption('Just for me').click()
-        wizardOption(/^Yearly$/).click()
+        cy.contains('#buyPremium label', '52 weeks').click()
         cy.window().then(window => cy.stub(window, 'open').as('checkoutNavigation'))
         confirmDeclaration()
         cy.contains('button', 'Continue to our secure payment processor').click()
@@ -230,7 +228,7 @@ describe('Slot packages in the Premium wizard', () => {
 
     // regression: upgrading Starter in place added a "Just for me" chip and a Back path through a package step never shown
     it('keeps the steps the visitor saw after upgrading Starter in place at the checkout', () => {
-        visitAuthenticatedPage('/premium?tier=starter')
+        visitAuthenticatedPage('/premium?upgrade=true&tier=starter')
         wizardOption(/^Subscription$/).click()
         cy.contains('#buyPremium h3', 'Select Duration').should('be.visible')
         wizardOption(/^Yearly$/).click()
@@ -250,7 +248,7 @@ describe('Slot packages in the Premium wizard', () => {
     })
 
     it('hides Back on the first step instead of disabling it and needs a choice before Continue', () => {
-        visitAuthenticatedPage('/premium')
+        visitAuthenticatedPage('/premium?upgrade=true')
         cy.contains('#buyPremium h3', 'Choose Your Premium Tier').should('be.visible')
         cy.contains('Step 1 of 5').should('be.visible')
         cy.get('#buyPremium').contains('button', 'Back').should('not.exist')
@@ -267,7 +265,7 @@ describe('Slot packages in the Premium wizard', () => {
     })
 
     it('keeps Starter on its four-step personal flow and skips unsupported slot packages', () => {
-        visitAuthenticatedPage('/premium')
+        visitAuthenticatedPage('/premium?upgrade=true')
         wizardOption(/^Starter$/).click()
         cy.contains('Step 2 of 4').should('be.visible')
         cy.contains('#buyPremium h3', 'Choose Your Plan Type').should('be.visible')
@@ -278,7 +276,7 @@ describe('Slot packages in the Premium wizard', () => {
     })
 
     it('opens payment for a preselected tier, then shows packages before duration', () => {
-        visitAuthenticatedPage('/premium?tier=premium_plus')
+        visitAuthenticatedPage('/premium?upgrade=true&tier=premium_plus')
         cy.contains('#buyPremium h3', 'Choose Your Plan Type').should('be.visible')
         // the tier was chosen before the wizard opened, so its step is skipped and not counted
         cy.contains('Step 1 of 4').should('be.visible')
@@ -584,9 +582,9 @@ describe('Slot packages in the Premium wizard', () => {
         cy.contains('button', 'Continue with subscription').should('not.exist')
     })
 
-    // regression: ?tier=premium preselected the tier but still opened the tier step
-    it('skips the tier step for a ?tier=premium link and lets Back change the tier', () => {
-        visitAuthenticatedPage('/premium?tier=premium')
+    // regression: a preselected tier still opened the tier step
+    it('skips the tier step for a preselected upgrade link and lets Back change the tier', () => {
+        visitAuthenticatedPage('/premium?upgrade=true&tier=premium')
         cy.contains('#buyPremium h3', 'Choose Your Plan Type').should('be.visible')
         cy.contains('Step 1 of 4').should('be.visible')
         cy.get('#buyPremium').contains('button', 'Back').click()

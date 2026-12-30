@@ -117,7 +117,8 @@ export default function useDiscountCode(initialCode?: string | null, { weeks, va
     // refs alongside the state: a handler or effect right after a change reads the new value, not the render's
     const [code, codeRef, setCode] = useStateRef(initialCode || '')
     const [validated, validatedRef, setValidated] = useStateRef<ValidatedDiscount | null>(null)
-    const [pendingYearly, setPendingYearly] = useState<ValidatedDiscount | null>(null)
+    const [otherPeriod, setOtherPeriod] = useState<ValidatedDiscount | null>(null)
+    const pendingYearly = otherPeriod && worksYearly(otherPeriod) ? otherPeriod : null
     const [validating, validatingRef, setValidating] = useStateRef(false)
     const [error, errorRef, setError] = useStateRef<string | null>(null)
     // the code the latest check is for, and the provider it was checked for
@@ -139,8 +140,8 @@ export default function useDiscountCode(initialCode?: string | null, { weeks, va
     // only the latest background re-check of the link code may decide (provider changes can overlap)
     const latestRecheck = useRef(0)
     // read after a request returns: the options and closures of the latest render
-    const latest = useRef({ autoCode, provider, check, chooseLinkOrPromotion, fetchForCurrentProvider, takeOver })
-    latest.current = { autoCode, provider, check, chooseLinkOrPromotion, fetchForCurrentProvider, takeOver }
+    const latest = useRef({ autoCode, provider, check, accept, chooseLinkOrPromotion, fetchForCurrentProvider, takeOver })
+    latest.current = { autoCode, provider, check, accept, chooseLinkOrPromotion, fetchForCurrentProvider, takeOver }
 
     function reject(message: string) {
         setError(message)
@@ -150,12 +151,11 @@ export default function useDiscountCode(initialCode?: string | null, { weeks, va
     function accept(discount: ValidatedDiscount) {
         const periodError = getPeriodError(discount, weeks)
         if (periodError) {
-            // kept so the visitor can opt in to yearly billing
-            setPendingYearly(worksYearly(discount) ? discount : null)
+            setOtherPeriod(discount)
             reject(periodError)
             return
         }
-        setPendingYearly(null)
+        setOtherPeriod(null)
         setValidated(discount)
         setError(null)
     }
@@ -167,13 +167,14 @@ export default function useDiscountCode(initialCode?: string | null, { weeks, va
         setValidating(true)
         setError(null)
         setValidated(null)
+        setOtherPeriod(null)
         try {
             const response = await fetchCode(value)
             if (request !== latestRequest.current) return
             if (response.status !== 200 || !response.data) return reject('Could not validate discount code')
             if (!response.data.isValid) return rejectInvalid(value)
             if (isHeldLinkCode(value)) return keepLinkDiscount(response.data)
-            accept(response.data)
+            latest.current.accept(response.data)
         } catch (e) {
             if (request !== latestRequest.current) return
             console.error('Error validating discount code:', e)
@@ -232,7 +233,7 @@ export default function useDiscountCode(initialCode?: string | null, { weeks, va
 
     function applyPromotionForLink(link: ValidatedDiscount, promotionCode: string, reason: Exclude<LinkCodeChoice, 'link'>) {
         setReplacedLinkCode({ code: link.code || (initialCode || '').trim(), reason, link })
-        setPendingYearly(null)
+        setOtherPeriod(null)
         // one check of the promotion: none again while it is applied or being checked
         if (validatedRef.current?.code && isSameCode(validatedRef.current.code, promotionCode)) return
         if (validatingRef.current && isSameCode(checking.current, promotionCode)) return
@@ -312,7 +313,7 @@ export default function useDiscountCode(initialCode?: string | null, { weeks, va
         setMovedCode(null)
         setCode(value)
         setValidated(null)
-        setPendingYearly(null)
+        setOtherPeriod(null)
         setValidating(false)
         setError(null)
     }
@@ -327,6 +328,12 @@ export default function useDiscountCode(initialCode?: string | null, { weeks, va
     const previousAutoCode = useRef<string | null>(null)
     const weighingKey = `${weeks}|${getWeighingKey(weighing)}`
     useValueChange(`${autoCode ?? ''}|${weighingKey}`, onPromotionChange, `|${weighingKey}`)
+
+    // Recheck the selected term against a manually applied code without another network request.
+    useValueChange(weeks, () => {
+        const discount = validatedRef.current ?? otherPeriod
+        if (discount && !validatingRef.current && isSameCode(discount.code ?? '', codeRef.current)) accept(discount)
+    })
 
     function onPromotionChange() {
         const previous = previousAutoCode.current
@@ -374,7 +381,7 @@ export default function useDiscountCode(initialCode?: string | null, { weeks, va
 
     function applyPendingYearly() {
         setValidated(pendingYearly)
-        setPendingYearly(null)
+        setOtherPeriod(null)
         setError(null)
     }
 

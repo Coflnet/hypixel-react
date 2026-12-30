@@ -1,12 +1,14 @@
 'use client'
 import { useRef, useState } from 'react'
 import { getSignInStep, PurchaseReadiness, SignInAction } from './purchaseTarget'
+import { trackPremiumPageEvent, trackPremiumFunnelEvent } from '../../utils/PremiumTracking'
 import type { PremiumAccount } from './usePremiumAccount'
 
 /** the props PremiumSignIn hands to its GoogleSignIn, so an action can open the dialog and continue after the login */
 export interface SignInDialogControl {
     showDialog: boolean
     onDialogClose(): void
+    onGoogleError?(): void
     onLoginStart(): void
     onAfterLogin(): void
     onLoginFail(): void
@@ -15,17 +17,12 @@ export interface SignInDialogControl {
 /** signed in, but the account failed to load: the action goes to the step that blocks the purchase */
 const ACCOUNT_NOT_LOADED: PurchaseReadiness = { isLoggedIn: true, isLoading: false, canPurchase: false }
 
-interface SignInPromptHandlers {
-    /** the dialog was opened for `action` */
-    onPrompt(action: SignInAction): void
-    /** carries out `action` for a signed in visitor; `account` is what the loaded account allows */
-    onContinue(action: SignInAction, account: PurchaseReadiness): void
-}
+type ContinueAction = (action: SignInAction, account: PurchaseReadiness) => void
 
 interface PendingAction {
     action: SignInAction
     /** onContinue of the render that saw the click */
-    onContinue: SignInPromptHandlers['onContinue']
+    onContinue: ContinueAction
 }
 
 /**
@@ -36,7 +33,7 @@ interface PendingAction {
  * GoogleSignIn calls its callbacks from closures of earlier renders, so the pending action lives in a ref and
  * the continuation works with what the login promise resolved with, not with the state of a render.
  */
-export function useSignInPrompt(account: PremiumAccount, { onPrompt, onContinue }: SignInPromptHandlers) {
+export function useSignInPrompt(account: PremiumAccount, onContinue: ContinueAction) {
     const [isDialogShown, setIsDialogShown] = useState(false)
     const [isSigningIn, setIsSigningIn] = useState(false)
     const pending = useRef<PendingAction | null>(null)
@@ -57,11 +54,12 @@ export function useSignInPrompt(account: PremiumAccount, { onPrompt, onContinue 
         pending.current = { action, onContinue }
         if (step === 'wait') return
         setIsDialogShown(true)
-        onPrompt(action)
+        trackPremiumPageEvent('sign in prompt', { source: action })
     }
 
     function onDialogClose() {
-        pending.current = null
+        const dismissed = takePending()
+        if (dismissed) trackPremiumPageEvent('sign in dismissed', { source: dismissed.action })
         setIsDialogShown(false)
     }
 
@@ -70,13 +68,18 @@ export function useSignInPrompt(account: PremiumAccount, { onPrompt, onContinue 
         setIsSigningIn(true)
     }
 
+    function reportSignInFailure() {
+        trackPremiumFunnelEvent('checkout problem', { reason: 'sign_in_failed', source: pending.current?.action ?? 'account' })
+    }
+
     function onLoginFail() {
         setIsSigningIn(false)
         account.onLoginFail()
+        reportSignInFailure()
         // the action still needs a sign-in: offer the dialog again instead of dropping the click
         if (!pending.current) return
         setIsDialogShown(true)
-        onPrompt(pending.current.action)
+        trackPremiumPageEvent('sign in prompt', { source: pending.current.action })
     }
 
     function onAfterLogin() {
@@ -94,6 +97,6 @@ export function useSignInPrompt(account: PremiumAccount, { onPrompt, onContinue 
             .finally(() => setIsSigningIn(false))
     }
 
-    const dialog: SignInDialogControl = { showDialog: isDialogShown, onDialogClose, onLoginStart, onAfterLogin, onLoginFail }
-    return { runSignedIn, needsSignIn: step !== 'run', dialog }
+    const dialog: SignInDialogControl = { showDialog: isDialogShown, onDialogClose, onGoogleError: reportSignInFailure, onLoginStart, onAfterLogin, onLoginFail }
+    return { runSignedIn, isSigningIn, dialog }
 }

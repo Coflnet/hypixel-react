@@ -75,7 +75,7 @@ function installAuthenticatedWebSocket(window: Cypress.AUTWindow, storeToken = t
 }
 
 /** a Google Identity Services stand-in: its button hands the page the test credential, like a completed Google login */
-function stubGoogleIdentity() {
+function stubGoogleIdentity(fail = false) {
     cy.intercept('GET', 'https://accounts.google.com/gsi/client*', {
         headers: { 'content-type': 'application/javascript' },
         body: `window.google = { accounts: { id: {
@@ -83,7 +83,7 @@ function stubGoogleIdentity() {
             renderButton(container) {
                 const button = document.createElement('button');
                 button.textContent = 'Confirm Google identity';
-                button.onclick = () => this.options.callback({ credential: '${googleToken}' });
+                button.onclick = () => this.options.callback(${fail ? '{}' : `{ credential: '${googleToken}' }`});
                 container.appendChild(button);
             }, prompt() {}, cancel() {}
         } } };`
@@ -105,12 +105,12 @@ function scrolledTo() {
     return cy.window().its('scrolledTo') as Cypress.Chainable<string[]>
 }
 
-/** at least part of the element is on screen */
 /** ticks the early start declaration of the open checkout; its payment buttons stay disabled until then */
 function confirmDeclaration() {
     cy.get('[data-testid="purchase-declaration"] input[type="checkbox"]').check()
 }
 
+/** at least part of the element is on screen */
 function expectInViewport(selector: string) {
     cy.get(selector).should(element => {
         const rect = element[0].getBoundingClientRect()
@@ -237,7 +237,7 @@ describe('Premium page', () => {
             .should((queue: MatomoQueue) => {
                 const names = queue.map(entry => entry[0])
                 expect(names.indexOf('requireConsent')).to.be.within(0, names.indexOf('trackEvent'))
-                expect(queue).to.deep.include(['setExcludedQueryParams', ['subscription_id', 'ba_token', 'token', 'PayerID', 'code']])
+                expect(queue).to.deep.include(['setExcludedQueryParams', ['subscription_id', 'ba_token', 'token', 'PayerID', 'code', 'discount']])
                 expect(names).not.to.include('rememberConsentGiven')
                 expect(names).not.to.include('setConsentGiven')
             })
@@ -371,29 +371,41 @@ describe('Premium page sections and purchase', () => {
         cy.get('[data-testid="compare-preview"]').should('not.exist')
     })
 
-    it('opens the sign-in dialog from a plan button without scrolling the page', () => {
-        // without media stubs the CDN poster fails, its frame is removed and the layout shifts
+    it('prompts a guest on the upgrade link and reports Google errors without dropping the dialog', () => {
+        stubGoogleIdentity(true)
+        visitNewPage('/premium?upgrade=true')
+        cy.contains('#premium-sign-in button', 'Sign in').should('be.visible')
+        cy.contains('button', /^Get Premium$/).click()
+        signInDialog().contains('button', 'Confirm Google identity').click()
+        expectTracked(['trackEvent', 'premium funnel', 'checkout problem', 'reason=sign_in_failed;source=plan'])
+        signInDialog().should('be.visible')
+    })
+
+    it('reviews a plan before opening the sign-in dialog', () => {
         stubMedia()
         visitSignedOut()
-        // the plan prices are before VAT until the country is detected (nothing is stored on the device); then the price line reflows
-        // the note under the price changes once the payment providers answer (until then it has the card/PayPal wording): wait for it too
-        cy.get('[data-testid="plan-premium"]').should('contain', '€11.53').and('not.contain', 'plus VAT where applicable').and('contain', 'every 13 weeks')
-        cy.contains('button', /^Get Premium$/).scrollIntoView()
-        // the page scrolls smoothly: wait until the button arrived and the position no longer changes
-        expectInViewport('[data-testid="plan-premium"] button')
-        waitForScrollToSettle()
-            .then(scrollY => {
-                cy.contains('button', /^Get Premium$/).click({ scrollBehavior: false })
-                signInDialog().should('be.visible')
-                cy.window().its('scrollY').should('equal', scrollY)
-            })
-        expectInViewport('[data-testid="plan-premium"]')
-        scrolledTo().should('be.empty')
+        cy.get('[data-testid="plan-premium"]').should('contain', '€11.53').and('not.contain', 'plus VAT where applicable')
+        cy.contains('button', /^Get Premium$/).click()
+        cy.get('#buyPremium').should('contain', 'Personal subscription').and('contain', 'Billing period')
+        signInDialog().should('not.exist')
+        cy.get('#buyPremium').contains('label', '13 weeks').find('input').check()
+        cy.get('#buyPremium').contains('button', 'Sign in to continue').scrollIntoView()
+        waitForScrollToSettle().then(scrollY => {
+            cy.get('#buyPremium').contains('button', 'Sign in to continue').click({ scrollBehavior: false })
+            signInDialog().should('be.visible')
+            cy.window().its('scrollY').should('equal', scrollY)
+        })
+        scrolledTo().should('deep.equal', ['buyPremium'])
         cy.location('search').should('contain', 'tier=premium')
         expectTracked(
             ['trackEvent', 'premium page', 'plan button', 'tier=premium'],
+            ['trackEvent', 'premium funnel', 'review opened', 'tier=premium;type=subscription'],
+            ['trackEvent', 'premium funnel', 'billing period selected', 'tier=premium;weeks=13'],
             ['trackEvent', 'premium page', 'sign in prompt', 'source=plan']
         )
+        cy.window().its('_paq').should((queue: MatomoQueue) => {
+            expect(queue.filter(event => event[0] === 'trackEvent' && event[2] === 'wizard step')).to.be.empty
+        })
     })
 
     // regression: US plan cards said "+ VAT" although the direct US checkout adds none
@@ -403,7 +415,9 @@ describe('Premium page sections and purchase', () => {
         visitSignedOut()
         cy.get('[data-testid="plan-premium"]').should('contain', '€9.69').and('contain', 'every 4 weeks').and('not.contain', 'VAT')
         // card and PayPal continue a 13 or 52 week plan every 4 weeks at the 4-week price
-        cy.get('[data-testid="plan-premium"]').should('contain', 'then €9.69 every 4 weeks until cancelled').and('contain', 'Cancel anytime').and('not.contain', 'every 52 weeks')
+        cy.contains('button', /^Get Premium$/).click()
+        cy.get('#buyPremium').contains('label', '52 weeks').find('input').check()
+        cy.get('#buyPremium').should('contain', 'Then €9.69 every 4 weeks until cancelled').and('contain', 'Cancel anytime').and('not.contain', 'every 52 weeks')
         cy.get('[data-testid="plan-tax-note"]').should('contain.text', 'No tax added.').and('not.contain.text', 'VAT is added')
     })
 
@@ -419,22 +433,25 @@ describe('Premium page sections and purchase', () => {
         cy.get('@thirdParty').should('not.have.been.called')
     })
 
-    it('continues to the wizard on the chosen plan once the sign-in from that dialog completed', () => {
+    it('keeps the selected billing period when signing in to review a plan', () => {
         stubAccount()
         stubGoogleIdentity()
         visitSignedOut()
         cy.contains('button', 'Get Premium+').click()
+        cy.get('#buyPremium').contains('label', '52 weeks').find('input').check()
+        cy.contains('button', 'Sign in to continue').click()
         signInDialog().contains('button', 'Confirm Google identity').click()
         signInDialog().should('not.exist')
-        cy.get('#buyPremium').should('contain', 'Choose Your Plan Type')
+        cy.get('#buyPremium').should('contain', 'Personal subscription')
+        cy.get('#buyPremium [data-testid="purchase-declaration"]').should('exist')
+        cy.get('#buyPremium').contains('label', '52 weeks').find('input').should('be.checked')
         expectInViewport('#buyPremium')
-        scrolledTo().should('deep.equal', ['buyPremium'])
+        scrolledTo().should('deep.equal', ['buyPremium', 'buyPremium'])
         cy.location('search').should('contain', 'tier=premium_plus')
         expectTracked(
             ['trackEvent', 'premium page', 'sign in prompt', 'source=plan'],
-            ['trackEvent', 'premium funnel', 'wizard step', 'step=2;tier=premium_plus']
+            ['trackEvent', 'premium funnel', 'wizard step', 'step=5;tier=premium_plus;type=subscription']
         )
-        // the completed login shows as the change of the account state
         expectAccountStates('signed_out', 'free')
     })
 
@@ -448,31 +465,37 @@ describe('Premium page sections and purchase', () => {
         stubGoogleIdentity()
         visitSignedOut()
         cy.contains('button', /^Get Premium$/).click()
+        cy.contains('button', 'Sign in to continue').click()
         signInDialog().contains('button', 'Confirm Google identity').click()
         cy.contains('.modal-dialog', 'Review the SkyCofl agreement').contains('button', 'Continue under previous terms').click()
         cy.get('#terms-acceptance').should('be.visible')
         expectInViewport('#terms-acceptance')
-        scrolledTo().should('deep.equal', ['terms-acceptance'])
-        cy.get('#buyPremium').should('not.exist')
+        scrolledTo().should('deep.equal', ['buyPremium', 'terms-acceptance'])
+        cy.get('#buyPremium').contains('Review the agreement to continue').should('be.visible')
+        cy.get('#buyPremium [data-testid="purchase-declaration"]').should('not.exist')
         expectAccountStates('signed_out', 'terms_needed')
     })
 
-    it('drops the pending action when the dialog is closed without signing in', () => {
+    it('keeps the chosen plan and billing period when the sign-in dialog is closed', () => {
         stubAccount()
         stubGoogleIdentity()
         visitSignedOut()
         cy.contains('button', 'Get Premium+').click()
+        cy.get('#buyPremium').contains('label', '13 weeks').find('input').check()
+        cy.contains('button', 'Sign in to continue').click()
         signInDialog().find('.btn-close').click()
         signInDialog().should('not.exist')
-        // a later sign-in through the regular button does not resume the closed action
-        cy.contains('#premium-sign-in button', 'Sign in').click()
+        cy.get('#buyPremium').contains('label', '13 weeks').find('input').should('be.checked')
+        expectTracked(
+            ['trackEvent', 'premium page', 'sign in dismissed', 'source=plan'],
+            ['trackEvent', 'premium funnel', 'billing period selected', 'tier=premium_plus;weeks=13']
+        )
+        cy.get('#buyPremium [data-testid="purchase-declaration"]').should('not.exist')
+        cy.contains('button', 'Sign in to continue').click()
         signInDialog().contains('button', 'Confirm Google identity').click()
         cy.wait(['@products', '@subscriptions'])
-        cy.get('#buyPremium').should('exist')
-        cy.contains('#premium-sign-in button', 'Sign in').should('not.exist')
-        // rendered with the same update that would have carried a resumed action's scroll
-        cy.contains('You do not have a Premium account.').should('be.visible')
-        scrolledTo().should('be.empty')
+        cy.get('#buyPremium [data-testid="purchase-declaration"]').should('exist')
+        cy.get('#buyPremium').contains('label', '13 weeks').find('input').should('be.checked')
         expectTracked(['trackEvent', 'premium page', 'sign in prompt', 'source=plan'])
     })
 
@@ -521,24 +544,27 @@ describe('Premium page sections and purchase', () => {
         cy.wrap(terms).should(state => expect(state.requested, 'the automatic login started').to.equal(true))
         cy.contains('button', 'Get Premium+').click()
         cy.get('.modal-dialog').should('not.exist')
+        cy.get('#buyPremium').should('contain.text', 'Loading your account')
         cy.then(() => terms.release())
-        cy.get('#buyPremium').should('contain', 'Choose Your Plan Type')
+        cy.get('#buyPremium [data-testid="purchase-declaration"]').should('exist')
         expectInViewport('#buyPremium')
         scrolledTo().should('deep.equal', ['buyPremium'])
         cy.get('.modal-dialog').should('not.exist')
     })
 
-    it('reports a failed automatic login to the page (onLoginFail), which then offers the sign-in for the waiting action', () => {
+    it('reports a failed automatic login to the page (onLoginFail), which then offers sign-in on the chosen plan', () => {
         stubAccount()
         const terms = holdFirstTermsRequest({ statusCode: 500, body: '' })
         visitNewPage('/premium', true, recordScrollTargets)
         cy.wrap(terms).should(state => expect(state.requested, 'the automatic login started').to.equal(true))
         cy.contains('button', /^Get Premium$/).click()
         cy.get('.modal-dialog').should('not.exist')
+        cy.get('#buyPremium').should('contain.text', 'Loading your account')
         cy.then(() => terms.release())
+        cy.contains('button', 'Sign in to continue').click()
         signInDialog().should('be.visible')
         cy.window().should(window => expect(window.localStorage.getItem('googleId')).to.equal(null))
-        scrolledTo().should('be.empty')
+        scrolledTo().should('deep.equal', ['buyPremium'])
         expectTracked(['trackEvent', 'premium page', 'sign in prompt', 'source=plan'])
     })
 
@@ -549,31 +575,32 @@ describe('Premium page sections and purchase', () => {
         stubGoogleIdentity()
         visitSignedOut()
         cy.contains('button', /^Get Premium$/).click()
+        cy.contains('button', 'Sign in to continue').click()
         signInDialog().contains('button', 'Confirm Google identity').click()
         cy.wait('@failedProducts')
-        // the account state is unknown: the page shows the account area instead of doing nothing
-        scrolledTo().should('deep.equal', ['premium-sign-in'])
-        expectInViewport('#premium-sign-in')
+        cy.get('#buyPremium').contains('We couldn’t verify your current Premium access.').should('be.visible')
+        cy.get('#buyPremium').contains('button', 'Try again').should('be.enabled')
+        expectTracked(['trackEvent', 'premium funnel', 'checkout problem', 'reason=account_unavailable'])
     })
 
-    it('opens the purchase wizard on the picked plan and tracks the funnel', () => {
+    it('opens the review on the picked plan and tracks the funnel', () => {
         stubAccount()
         visitNewPage('/premium', true)
         cy.wait(['@products', '@subscriptions', '@terms'])
-        cy.get('[data-testid="plan-price-premium_plus"]')
-            .should('contain.text', '€42.47').and('contain.text', 'every 4 weeks')
-            .and('contain.text', '€118.63 every 13 weeks, €421.50 every 52 weeks')
+        cy.get('[data-testid="plan-price-premium_plus"]').should('contain.text', '€42.47').and('contain.text', 'every 4 weeks')
+        cy.contains('a', 'Explore Slots and Bundles').should('have.attr', 'href', '/premium?slots=true#buyPremium')
         cy.contains('button', 'Get Premium+').click()
-        cy.get('#buyPremium').should('be.visible').and('contain', 'Choose Your Plan Type')
+        cy.get('#buyPremium').should('be.visible').and('contain', 'Personal subscription')
+        cy.get('#buyPremium').contains('label', '13 weeks').should('contain', '€118.63')
+        cy.get('#buyPremium').contains('label', '52 weeks').should('contain', '€421.50')
         cy.location('search').should('contain', 'tier=premium_plus')
         expectTracked(
             ['trackEvent', 'premium page', 'plan button', 'tier=premium_plus'],
-            ['trackEvent', 'premium funnel', 'wizard step', 'step=2;tier=premium_plus']
+            ['trackEvent', 'premium funnel', 'wizard step', 'step=5;tier=premium_plus;type=subscription']
         )
         cy.get('#coflcoins-purchase').should('exist')
         cy.contains('Send CoflCoins').should('not.exist')
-        // the slots link also works as a plain link
-        cy.contains('a', 'Explore Slots and Bundles').should('have.attr', 'href', '/premium?slots=true#buyPremium')
+        cy.get('#buyPremium').contains('button', 'Buy for a friend').should('be.visible')
     })
 
     it('offers card and PayPal and tracks the chosen provider', () => {
@@ -583,9 +610,7 @@ describe('Premium page sections and purchase', () => {
         cy.intercept('POST', '**/api/premium/subscription/l_premium-year?*', { body: { directLink: 'https://www.paypal.com/checkoutnow?token=test' } }).as('checkout')
         visitNewPage('/premium?tier=premium', true)
         cy.wait(['@products', '@subscriptions'])
-        cy.get('#buyPremium').contains('[data-testid="wizard-option-title"]', /^Subscription$/).click()
-        cy.get('#buyPremium').contains('[data-testid="wizard-option-title"]', 'Just for me').click()
-        cy.get('#buyPremium').contains('[data-testid="wizard-option-title"]', /^Yearly$/).click()
+        cy.get('#buyPremium').contains('label', '52 weeks').find('input').check()
         cy.contains('button', 'Pay with card').should('be.visible')
         cy.window().then(window => cy.stub(window, 'open'))
         // the payment buttons wait for the unticked early start declaration
@@ -612,9 +637,6 @@ describe('Premium page sections and purchase', () => {
         cy.intercept('POST', '**/api/topup/rates', { statusCode: 503, body: {} })
         cy.intercept('POST', '**/api/premium/subscription/l_premium?*', { statusCode: 400, body: { slug: 'active_play_subscription', message: 'cypress@example.com' } }).as('checkout')
         visitNewPage('/premium?tier=premium&code=NOPE', true)
-        cy.get('#buyPremium').contains('[data-testid="wizard-option-title"]', /^Subscription$/).click()
-        cy.get('#buyPremium').contains('[data-testid="wizard-option-title"]', 'Just for me').click()
-        cy.get('#buyPremium').contains('[data-testid="wizard-option-title"]', /^4 weeks$/).click()
         cy.contains('This discount code is not valid').should('be.visible')
         confirmDeclaration()
         cy.contains('button', 'Pay with card').click()
@@ -636,26 +658,48 @@ describe('Premium page sections and purchase', () => {
 
     it('tracks a checkout the CoflCoins balance does not cover', () => {
         stubAccount()
-        cy.intercept('POST', '**/api/topup/rates', { body: { products: [] } })
         visitNewPage('/premium?tier=premium', false, window => installAuthenticatedWebSocket(window, true, '100'))
-        cy.get('#buyPremium').contains('[data-testid="wizard-option-title"]', /^CoflCoins$/).click()
-        cy.get('#buyPremium').contains('[data-testid="wizard-option-title"]', 'Just for me').click()
-        cy.get('#buyPremium').contains('[data-testid="wizard-option-title"]', '1 Month').click()
+        cy.get('#subscription-early-start-declaration').should('exist')
+        cy.get('#buyPremium').contains('button', 'Pay with CoflCoins').click()
+        cy.get('#buyPremium select').should('have.value', 'monthly')
         cy.contains("You don't have enough CoflCoins").should('be.visible')
         expectTracked(
+            ['trackEvent', 'premium funnel', 'review opened', 'tier=premium;type=coflcoins'],
             ['trackEvent', 'premium funnel', 'wizard step', 'step=5;tier=premium;type=coflcoins'],
             ['trackEvent', 'premium funnel', 'checkout problem', 'reason=not_enough_coflcoins;product=premium']
         )
     })
 
-    it('tracks a country without payment options, which never reaches the checkout', () => {
+    it('only requests a personal quote after sign-in and reports a refused quote without including credentials', () => {
+        stubAccount()
+        stubGoogleIdentity()
+        cy.intercept('POST', '**/api/topup/rates', { statusCode: 401, body: {} }).as('quotes')
+        visitNewPage('/premium?tier=premium', false, window => installAuthenticatedWebSocket(window, false))
+        expectTracked(['trackEvent', 'premium funnel', 'review opened', 'tier=premium;type=subscription'])
+        cy.contains('button', 'Sign in to continue').should('be.visible')
+        cy.get('@quotes.all').should('be.empty')
+        cy.contains('button', 'Sign in to continue').click()
+        signInDialog().contains('button', 'Confirm Google identity').click()
+        cy.wait('@quotes').its('request.headers.googletoken').should('equal', googleToken)
+        expectTracked(['trackEvent', 'premium funnel', 'checkout problem', 'reason=pricing_unauthorized;product=l_premium'])
+        cy.get('#buyPremium').should('contain.text', 'Failed to load pricing information')
+        cy.window().its('_paq').should(queue => expect(JSON.stringify(queue)).not.to.contain(googleToken))
+    })
+
+    it('tracks a country without payment options before asking a guest to sign in', () => {
+        cy.intercept('GET', '**/api/premium/subscription/providers*', { body: [] })
+        visitNewPage('/premium?tier=premium')
+        cy.contains('subscriptions are not available for buyers in').should('be.visible')
+        cy.contains('button', 'Sign in to continue').should('not.exist')
+        expectTracked(['trackEvent', 'premium funnel', 'checkout problem', 'reason=no_payment_option'])
+    })
+
+    it('tracks a country without payment options for a signed-in buyer', () => {
         stubAccount()
         cy.intercept('GET', '**/api/premium/subscription/providers*', { body: [] })
         visitNewPage('/premium?tier=premium', true)
-        cy.get('#buyPremium').contains('[data-testid="wizard-option-title"]', /^Subscription$/).click()
-        cy.get('#buyPremium').contains('[data-testid="wizard-option-title"]', 'Just for me').click()
         cy.contains('subscriptions are not available for buyers in').should('be.visible')
-        expectTracked(['trackEvent', 'premium funnel', 'checkout problem', 'reason=no_payment_option'])
+        expectTracked(['trackEvent', 'premium funnel', 'checkout problem', 'reason=no_payment_option;product=l_premium'])
     })
 
     it('tracks a CoflCoins top-up that does not open the payment page', () => {
@@ -697,9 +741,7 @@ describe('Premium page sections and purchase', () => {
         cy.intercept('POST', '**/api/premium/subscription/l_premium-year?*', { body: { directLink: 'https://checkout.stripe.com/test' } }).as('checkout')
         visitNewPage('/premium?tier=premium', true)
         cy.wait(['@products', '@subscriptions'])
-        cy.get('#buyPremium').contains('[data-testid="wizard-option-title"]', /^Subscription$/).click()
-        cy.get('#buyPremium').contains('[data-testid="wizard-option-title"]', 'Just for me').click()
-        cy.get('#buyPremium').contains('[data-testid="wizard-option-title"]', /^Yearly$/).click()
+        cy.get('#buyPremium').contains('label', '52 weeks').find('input').check()
         const postcode = () => cy.get('#buyPremium input[autocomplete="billing postal-code"]')
         confirmDeclaration()
         postcode().focus().blur().should('have.attr', 'aria-invalid', 'false')
@@ -740,11 +782,27 @@ describe('Premium page sections and purchase', () => {
         })
     })
 
+    it('keeps the existing wizard for the upgrade entry point', () => {
+        stubAccount()
+        visitNewPage('/premium?upgrade=true', true)
+        cy.get('[data-testid="premium-wizard"]').should('be.visible')
+    })
+
     it('keeps the ?tier= deep link working', () => {
         stubAccount()
         visitNewPage('/premium?tier=premium_plus', true)
         cy.wait(['@products', '@subscriptions'])
-        cy.get('#buyPremium').should('contain', 'Choose Your Plan Type')
+        cy.get('#buyPremium').should('contain', 'Personal subscription')
+        cy.get('#buyPremium [data-testid="purchase-declaration"]').should('exist')
+    })
+
+    it('opens the selected plan from a guest deep link', () => {
+        visitNewPage('/premium?tier=premium_plus')
+        cy.get('#buyPremium').should('contain', 'Personal subscription')
+        cy.get('#buyPremium').contains('label', '4 weeks').find('input').should('be.checked')
+        cy.contains('button', 'Sign in to continue').should('be.visible')
+        signInDialog().should('not.exist')
+        expectTracked(['trackEvent', 'premium funnel', 'review opened', 'tier=premium_plus;type=subscription'])
     })
 })
 
@@ -791,29 +849,30 @@ describe('Automatic promotion on /premium', () => {
         cy.get('[data-testid="plan-sale-line"]').should('contain.text', 'Blackweek sale · up to 50% off your first payment · ends November 30').and('contain.text', '· applied automatically')
         cy.get('[data-testid="plan-price-premium"]').should('contain.text', '€8.65').and('contain.text', '-25%').and('contain.text', 'for the first 4 weeks')
         cy.get('[data-testid="plan-price-premium"] s').first().should('have.text', '€11.53')
-        cy.get('[data-testid="plan-price-premium"]')
-            .should('contain.text', 'then €11.53 every 4 weeks until cancelled')
-            .and('contain.text', '€19.77')
-            .and('contain.text', '(-40%)')
-            .and('contain.text', '€57.52')
-            .and('contain.text', '(-50%)')
+        cy.get('[data-testid="plan-price-premium"]').should('contain.text', 'Then €11.53 every 4 weeks until cancelled')
         cy.get('[data-testid="plan-price-starter"]').should('contain.text', '€9.92').and('contain.text', '-50%').find('s').should('have.text', '€19.86')
         cy.get('[data-testid="plan-price-premium_plus"]')
             .should('contain.text', '€31.86')
             .and('contain.text', '-25%')
             .and('contain.text', 'for the first 4 weeks')
-            .and('contain.text', 'then €42.47 every 4 weeks until cancelled')
-            .and('contain.text', '€210.75')
+            .and('contain.text', 'Then €42.47 every 4 weeks until cancelled')
             .find('s').first().should('have.text', '€42.47')
         // the banner scrolls to the plans on this page
         cy.get('[data-testid="promotion-banner"]').click()
         cy.location('hash').should('equal', '#plans')
         cy.location('pathname').should('equal', '/premium')
+        cy.contains('button', /^Get Premium$/).click()
+        cy.get('#buyPremium').contains('label', '13 weeks').should('contain', '€19.77').and('contain', '-40%')
+        cy.get('#buyPremium').contains('label', '52 weeks').should('contain', '€57.52').and('contain', '-50%')
+        cy.get('#buyPremium').contains('label', '52 weeks').find('input').check()
+        cy.get('#buyPremium').should('contain', 'Then €11.53 every 4 weeks until cancelled')
+        cy.contains('button', 'Get Premium+').click()
+        cy.get('#buyPremium').contains('label', '52 weeks').should('contain', '€210.75')
     })
 
     it('shows no banner and regular prices while no promotion runs', () => {
         visitSignedOut()
-        cy.get('[data-testid="plan-price-premium"]').should('contain.text', '€11.53').and('contain.text', 'every 4 weeks').and('contain.text', 'then €11.53 every 4 weeks')
+        cy.get('[data-testid="plan-price-premium"]').should('contain.text', '€11.53').and('contain.text', 'every 4 weeks').and('contain.text', 'Cancel anytime')
         cy.get('[data-testid="plan-price-premium"] s').should('not.exist')
         cy.get('[data-testid="promotion-banner"]').should('not.exist')
         cy.get('[data-testid="plan-sale-line"]').should('not.exist')
@@ -887,7 +946,7 @@ describe('Google Play subscription checkout', () => {
 
     it('server-renders the web checkout for Android visitors and the mobile Googlebot', () => {
         for (const userAgent of [ANDROID_USER_AGENT, `${ANDROID_USER_AGENT} ${GOOGLEBOT}`]) {
-            requestAs(userAgent, '/premium?playUpdate=1').its('body').should('match', /<h1[^>]*>Get Flips Before Everyone Else/)
+            requestAs(userAgent, '/premium?playUpdate=1').its('body').should('match', /<h1[^>]*>Choose your Premium plan/)
         }
     })
 
@@ -914,7 +973,7 @@ describe('Google Play subscription checkout', () => {
                 .find(rule => rule.type === CSSRule.MEDIA_RULE && checkoutClass.test(rule.cssText)) as CSSMediaRule | undefined
             expect(mediaRule?.media.mediaText, 'checkout hiding media query').to.equal('(display-mode: standalone)')
             const className = mediaRule!.cssText.match(checkoutClass)![1]
-            cy.contains('h1', NEW_PAGE_TITLE).invoke('addClass', className).should('be.visible')
+            cy.contains('h1', 'Choose your Premium plan').invoke('addClass', className).should('be.visible')
         })
         cy.contains('#premium-sign-in button', 'Sign in').should('not.exist')
     })
@@ -924,7 +983,8 @@ describe('Google Play subscription checkout', () => {
             stubAccount()
             visitNewPage('/premium?playUpdate=1', true, window => playContext(window, true, context))
             cy.get('[data-testid="premium-web-checkout"]').should('be.visible')
-            cy.get('[data-testid="premium-wizard"]').should('be.visible')
+            cy.contains('h1', 'Choose your Premium plan').should('be.visible')
+            cy.get('[data-testid="premium-wizard"]').should('not.exist')
             cy.contains('a', 'Update or install the app from Google Play').should('not.exist')
             cy.contains('button', 'Buy with Google Play').should('not.exist')
         })
@@ -939,7 +999,8 @@ describe('Google Play subscription checkout', () => {
             cy.intercept('POST', '**/api/topup/rates', { body: { products: [] } })
             visitNewPage('/premium?playUpdate=1', true, window => playContext(window, true, 'standalone', device.userAgent))
             cy.get('[data-testid="premium-web-checkout"]').should('be.visible')
-            cy.get('[data-testid="premium-wizard"]').should('be.visible')
+            cy.contains('h1', 'Choose your Premium plan').should('be.visible')
+            cy.get('[data-testid="premium-wizard"]').should('not.exist')
             cy.contains('a', 'Update or install the app from Google Play').should('not.exist')
             cy.contains('button', 'Buy with Google Play').should('not.exist')
             cy.get('#coflcoins-purchase').within(() => {
@@ -1177,7 +1238,10 @@ describe('Google Play subscription checkout', () => {
         stubAccount()
         visitNewPage('/premium', true, window => playContext(window, true, 'android'))
         cy.get('[data-testid="premium-web-checkout"]').should('be.visible')
-        cy.get('[data-testid="premium-wizard"]').should('be.visible')
+        cy.contains('h1', 'Choose your Premium plan').should('be.visible')
+        cy.contains('button', /^Get Premium$/).click()
+        cy.get('#subscription-early-start-declaration').should('exist')
+        cy.get('[data-testid="premium-wizard"]').should('not.exist')
         buyWithPlay().should('not.exist')
     })
 
@@ -1278,9 +1342,6 @@ describe('Google Play subscription checkout', () => {
             body: { slug: 'active_play_subscription' }
         }).as('websiteCheckout')
         visitNewPage('/premium?tier=premium', true, window => playContext(window, false, 'browser'))
-        cy.get('#buyPremium').contains('[data-testid="wizard-option-title"]', /^Subscription$/).click()
-        cy.get('#buyPremium').contains('[data-testid="wizard-option-title"]', 'Just for me').click()
-        cy.get('#buyPremium').contains('[data-testid="wizard-option-title"]', /^4 weeks$/).click()
         confirmDeclaration()
         cy.contains('button', 'Pay with card').click()
         cy.wait('@websiteCheckout')

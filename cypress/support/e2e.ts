@@ -1,3 +1,8 @@
+// Test logins must never send pricing requests to production. Individual checkout specs override the quote as needed.
+beforeEach(() => {
+    cy.intercept('POST', '**/api/topup/rates', { body: { products: [] } })
+})
+
 Cypress.on('uncaught:exception', err => {
     // Ignore only the known server/client hydration mismatch, never arbitrary errors.
     if (

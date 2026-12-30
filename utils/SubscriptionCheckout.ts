@@ -181,6 +181,11 @@ export function getPerFourWeeks(total: number, weeks: number): number {
     return (total * 4) / weeks
 }
 
+/** Keep the comparison in the same currency and based on the same discounted total as the charge. */
+export function getTermPrices(total: number, weeks: number, money: (price: number) => string) {
+    return { amount: money(total), perFourWeeks: hasRenewalTerm(weeks) ? money(getPerFourWeeks(total, weeks)) : null }
+}
+
 /** whole percent a longer billing period saves against paying every 4 weeks for as long, rounded down so it never overstates */
 export function getSavingsPercent(fourWeekPrice: number, periodPrice: number, weeks: number): number {
     if (fourWeekPrice <= 0 || weeks <= 4) return 0
