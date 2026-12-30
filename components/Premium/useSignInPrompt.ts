@@ -8,7 +8,7 @@ import type { PremiumAccount } from './usePremiumAccount'
 export interface SignInDialogControl {
     showDialog: boolean
     onDialogClose(): void
-    onGoogleError(): void
+    onGoogleError?(): void
     onLoginStart(): void
     onAfterLogin(): void
     onLoginFail(): void
