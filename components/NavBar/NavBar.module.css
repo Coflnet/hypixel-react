@@ -60,6 +60,23 @@
     display: block !important
 }
 
+.premiumMenuItem :global(.ps-menu-button) {
+    background-color: var(--bs-warning);
+    color: #1d1d1d;
+    font-weight: 700;
+}
+
+.navBar .premiumMenuItem :global(.ps-menu-button):hover,
+.premiumMenuItem :global(.ps-menu-button):focus-visible {
+    background-color: #ffb84d !important;
+    color: #1d1d1d;
+}
+
+.premiumMenuItem :global(.ps-menu-button):focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -4px;
+}
+
 .contractLinks {
     display: flex;
     flex-direction: column;

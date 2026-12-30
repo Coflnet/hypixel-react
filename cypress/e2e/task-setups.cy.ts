@@ -261,7 +261,7 @@ describe('Task gear setups', () => {
         cy.wait('@details')
         cy.get('[data-cy="premium-gate"] summary').click()
         cy.get('[data-cy="task-setups-premium"]').contains(/sign in/i).should('be.visible')
-        cy.contains('Go to Premium').should('not.exist')
+        cy.contains('[data-cy="premium-gate"] a', /^Get Premium$/).should('be.visible').and('have.attr', 'href', '/premium?tier=premium')
         ROW('Budget upgrade').contains(BUDGET.buy).should('be.visible')
         ROW('Mid upgrade').find(LOCKED_CELL).should('have.length', 9)
     })
@@ -272,7 +272,7 @@ describe('Task gear setups', () => {
 
         cy.wait('@details')
         cy.contains('The premium numbers could not be loaded').should('be.visible')
-        cy.contains('Go to Premium').should('not.exist')
+        cy.get('[data-cy="premium-gate"]').should('not.exist')
         cy.get('[data-cy="task-setups-premium"]').contains(/sign in/i).should('not.exist')
         ROW('Budget upgrade').contains(BUDGET.buy).should('be.visible')
     })
@@ -283,7 +283,7 @@ describe('Task gear setups', () => {
 
         cy.get('[data-cy="task-setups-premium"]').find('[role="status"]').should('exist')
         cy.get('[data-cy="task-setups-premium"]').contains(/sign in/i).should('not.exist')
-        cy.contains('Go to Premium').should('not.exist')
+        cy.get('[data-cy="premium-gate"]').should('not.exist')
         cy.wait('@details')
         ROW('Mid upgrade').contains(MID_PREMIUM.buy).should('be.visible')
     })
@@ -373,7 +373,7 @@ describe('Task gear setups', () => {
         cy.get('[data-cy="premium-gate"] summary').click()
         cy.get('#gear-setups .card').should('not.exist')
         cy.get('[data-cy="premium-gate"]').should('contain.text', 'Premium+')
-        cy.contains('Go to Premium').should('have.attr', 'href', '/premium?tier=premium_plus')
+        cy.contains('[data-cy="premium-gate"] a', 'Get Premium+').should('have.attr', 'href', '/premium?tier=premium_plus')
     })
 
     it('shows real baseline gear as Recommended when there are no alternative setups', () => {
@@ -401,21 +401,21 @@ describe('Task gear setups', () => {
         cy.get('[data-cy="stat-medians"]').should('contain.text', 'Mining Speed 1,234')
         cy.get('[data-cy="premium-gate"] summary').click()
         cy.get('[data-cy="premium-gate"]').should('contain.text', 'Endgame gear require').and('contain.text', 'Premium+')
-        cy.contains('Go to Premium').should('have.attr', 'href', '/premium?tier=premium_plus')
+        cy.contains('[data-cy="premium-gate"] a', 'Get Premium+').should('have.attr', 'href', '/premium?tier=premium_plus')
         cy.get('@details.all').should('have.length', 1)
     })
 
-    it('shows the Go to Premium gate for a 403 and keeps the free numbers', () => {
+    it('shows the Get Premium gate for a 403 and keeps the free numbers', () => {
         cy.intercept('GET', DETAILS, { statusCode: 403, body: { slug: 'premium_required', message: 'x', trace: null } }).as('details')
         visitSignedIn()
 
         cy.wait('@details').its('request.headers').should('have.property', 'googletoken', token)
-        cy.contains('Go to Premium').should('not.be.visible')
+        cy.contains('[data-cy="premium-gate"] a', /^Get Premium$/).should('not.be.visible')
         cy.get('[data-cy="premium-gate"] summary').click()
-        cy.contains('Go to Premium').should('be.visible')
-        cy.contains('Go to Premium').should('have.attr', 'href', '/premium?tier=premium')
+        cy.contains('[data-cy="premium-gate"] a', /^Get Premium$/).should('be.visible')
+        cy.contains('[data-cy="premium-gate"] a', /^Get Premium$/).should('have.attr', 'href', '/premium?tier=premium')
         cy.get('[data-cy="premium-gate"] summary').click()
-        cy.contains('Go to Premium').should('not.be.visible')
+        cy.contains('[data-cy="premium-gate"] a', /^Get Premium$/).should('not.be.visible')
         cy.get('@details.all').should('have.length', 1)
         ROW('Budget upgrade').contains(BUDGET.buy).should('be.visible')
         ROW('Mid upgrade').find(LOCKED_CELL).should('have.length', 9)
@@ -434,7 +434,7 @@ describe('Task gear setups', () => {
         ROW('Endgame upgrade').contains(ENDGAME_PREMIUM.delta).should('be.visible')
         ROW('Endgame upgrade').contains('No extra profit on this task').should('exist')
         cy.get(LOCKED_CELL).should('not.exist')
-        cy.contains('Go to Premium').should('not.exist')
+        cy.get('[data-cy="premium-gate"]').should('not.exist')
         cy.contains('numbers require').should('not.exist')
         cy.get('.Toastify__toast').should('not.exist')
         cy.get('@terms').should('not.have.been.called')

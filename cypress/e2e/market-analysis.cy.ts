@@ -214,7 +214,7 @@ describe('Market analysis premium gating (backend-driven)', () => {
         cy.get('[data-cy="premium-gate"]').should('not.exist')
     })
 
-    it('a signed-in user with a valid token whose backend refuses for premium sees "Go to Premium"', () => {
+    it('a signed-in user with a valid token whose backend refuses for premium sees "Get Starter Premium"', () => {
         mockAuctionHouseItemPage(itemTag)
         mockGoogleAuthValidation()
         cy.intercept('GET', `**/api/item/price/${itemTag}/analysis*`, soldAnalysisFixture)
@@ -233,11 +233,11 @@ describe('Market analysis premium gating (backend-driven)', () => {
         cy.get('[data-cy="premium-gate"]').contains(/requires/i).should('not.be.visible')
         cy.get('[data-cy="premium-gate"] summary').click()
         cy.get('[data-cy="premium-gate"]').contains(/requires/i).should('be.visible')
-        cy.contains('a.btn', 'Go to Premium').should('be.visible')
-        cy.contains('button', /^Sign in$/).should('not.exist')
+        cy.contains('[data-cy="premium-gate"] a', 'Get Starter Premium').should('be.visible').and('have.attr', 'href', '/premium?tier=starter')
+        cy.contains('[data-cy="premium-gate"] button', /^Sign in$/).should('not.exist')
     })
 
-    it('shows the sign-in variant (not "Go to Premium") when the backend says the token is invalid', () => {
+    it('shows the purchase and sign-in options when the backend says the token is invalid', () => {
         mockAuctionHouseItemPage(itemTag)
         cy.intercept('GET', `**/api/item/price/${itemTag}/analysis*`, soldAnalysisFixture)
         cy.intercept('GET', `**/api/item/price/${itemTag}/analysis?days=30*`, {
@@ -266,8 +266,8 @@ describe('Market analysis premium gating (backend-driven)', () => {
         cy.get('[data-cy="premium-gate"]').contains(/requires/i).should('not.be.visible')
         cy.get('[data-cy="premium-gate"] summary').click()
         cy.get('[data-cy="premium-gate"]').contains(/requires/i).should('be.visible')
-        cy.contains('a.btn', 'Go to Premium').should('not.exist')
-        cy.contains('button', /^Sign in$/).should('be.visible')
+        cy.contains('[data-cy="premium-gate"] a', 'Get Starter Premium').should('be.visible').and('have.attr', 'href', '/premium?tier=starter')
+        cy.contains('[data-cy="premium-gate"] button', /^Sign in$/).should('be.visible')
     })
 
     it('sends no request for a premium-gated range and shows the sign-in variant when there is no token', () => {
@@ -285,7 +285,8 @@ describe('Market analysis premium gating (backend-driven)', () => {
         cy.get('[data-cy="premium-gate"]').contains(/requires/i).should('not.be.visible')
         cy.get('[data-cy="premium-gate"] summary').click()
         cy.get('[data-cy="premium-gate"]').contains(/requires/i).should('be.visible')
-        cy.contains('button', /^Sign in$/).should('be.visible')
+        cy.contains('[data-cy="premium-gate"] a', 'Get Starter Premium').should('be.visible').and('have.attr', 'href', '/premium?tier=starter')
+        cy.contains('[data-cy="premium-gate"] button', /^Sign in$/).should('be.visible')
     })
 
     it('shows the error state with Retry - never "not enough sales" - for an unrelated non-200 response', () => {

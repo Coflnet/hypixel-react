@@ -39,6 +39,7 @@ interface Props {
     showDialog?: boolean
     /** the visitor closed the sign-in dialog without signing in */
     onDialogClose?(): void
+    onGoogleError?(): void
     /** a login has started: with a stored token on mount, or after Google returned a credential */
     onLoginStart?(): void
 }
@@ -229,6 +230,7 @@ function GoogleSignIn(props: Props) {
 
     /** the Google button reported an error; the dialog stays open for another try */
     function onGoogleError() {
+        props.onGoogleError?.()
         toast.error('Something went wrong, please try again.', { autoClose: 20000 })
     }
 

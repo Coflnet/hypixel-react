@@ -1,0 +1,141 @@
+.review {
+    padding: clamp(16px, 3vw, 28px);
+    border: 1px solid #525252;
+    background: var(--card-bg);
+    border-radius: 12px;
+    scroll-margin-top: 16px;
+}
+
+.head, .alternatives {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+}
+
+.head {
+    justify-content: space-between;
+    margin-bottom: 16px;
+}
+
+.head h2 {
+    margin: 4px 0 0;
+    font-weight: 700;
+    font-size: clamp(24px, 3vw, 32px);
+    outline: none;
+}
+
+.review:has(h2:focus-visible) {
+    border-color: #31c9a3;
+}
+
+.head h2 span {
+    display: inline-block;
+    font-size: 16px;
+    font-weight: 400;
+    color: #ccc;
+}
+
+@media (min-width: 577px) {
+    .head h2 span::before {
+        content: '· ';
+    }
+}
+
+.eyebrow {
+    font-size: 13px;
+    font-weight: 700;
+    color: #4cd8b5;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.periods {
+    display: grid;
+    gap: 8px;
+    container-type: inline-size;
+    font-variant-numeric: tabular-nums;
+}
+
+.periods legend {
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.period {
+    display: grid;
+    grid-template-columns: 18px 8ch auto 1fr 10ch;
+    align-items: center;
+    gap: 0 10px;
+    cursor: pointer;
+    padding: 12px;
+    min-height: 52px;
+    border-radius: 8px;
+    border: 1px solid #555;
+}
+
+.period:has(:checked) {
+    border-color: #31c9a3;
+    background: #193832;
+}
+
+.period input {
+    width: 18px;
+    height: 18px;
+    accent-color: #00bc8c;
+}
+
+.period strong {
+    grid-column: 5;
+    text-align: right;
+}
+
+.period small {
+    grid-column: 4;
+    text-align: right;
+    color: #c9d2d1;
+}
+
+.discount {
+    grid-column: 3;
+    font-size: 14px;
+    color: #4cd8b5;
+}
+
+.review a, .alternatives button {
+    color: #63e3c3;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.head a, .alternatives button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+}
+
+@media (max-width: 576px) {
+    .head h2 span {
+        display: block;
+        margin-top: 4px;
+    }
+}
+
+@container (max-width: 425px) {
+    .period {
+        grid-template-columns: 18px 8ch auto 1fr;
+        column-gap: 6px;
+        padding: 8px;
+    }
+
+    .period strong {
+        grid-area: 1 / 4;
+    }
+
+    .period small {
+        grid-area: 2 / 2 / auto / -1;
+    }
+}

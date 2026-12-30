@@ -13,16 +13,20 @@ export type PremiumPageAction =
     | 'feature selected'
     | 'clip play'
     | 'preview opened'
+    | 'premium link'
     | 'plan button'
     | 'closing cta'
     /** an action that needs a signed in account opened the sign-in dialog; `source=plan|coflcoins|slots` */
     | 'sign in prompt'
+    | 'sign in dismissed'
 
 export type PremiumFunnelAction =
     /** what the visitor's account allows, reported again when it changes; `state=signed_out|terms_needed|terms_unavailable|free|premium` */
     | 'account state'
+    | 'review opened'
+    | 'billing period selected'
     | 'wizard step'
-    /** the wizard shows something that keeps the visitor from paying, see CheckoutProblem */
+    /** a visible blocker in review or the wizard, see CheckoutProblem */
     | 'checkout problem'
     | 'checkout started'
     /** a started checkout did not open the payment page (or, paid with CoflCoins, was refused) */
@@ -33,7 +37,16 @@ export type PremiumFunnelAction =
     | 'slots click'
 
 /** `reason=` of 'checkout problem' */
-export type CheckoutProblem = 'no_payment_option' | 'discount_code' | 'not_enough_coflcoins'
+export type CheckoutProblem =
+    | 'no_payment_option'
+    | 'discount_code'
+    | 'not_enough_coflcoins'
+    | 'account_unavailable'
+    | 'pricing_unauthorized'
+    | 'sign_in_required'
+    | 'sign_in_failed'
+    | 'declaration_unavailable'
+    | 'country_required'
 
 export type EventDetails = Record<string, string | number | null | undefined>
 

@@ -29,6 +29,7 @@ function replaceUrl(url: URL) {
 
 function setTierInUrl(tier: PremiumTier) {
     const url = new URL(window.location.href)
+    url.searchParams.delete('slots')
     url.searchParams.set('tier', tier)
     replaceUrl(url)
 }

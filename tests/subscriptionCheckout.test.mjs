@@ -408,6 +408,42 @@ test('prices the plan cards like the direct checkout charges where it is exact',
     assert.equal(planPricing.getPlanPrice(PremiumTier.PREMIUM, 'US', lemonBilling).unit, '+ VAT every 4 weeks')
 })
 
+test('personal review shows only the chosen first term and its actual renewal', () => {
+    const starter = planPricing.getPlanTerm(PremiumTier.STARTER, undefined, 'DE', exactBilling, () => null)
+    assert.equal(starter.unit, 'for the first 52 weeks')
+    assert.equal(starter.perFourWeeks, '€1.53')
+    assert.match(starter.note.join(''), /Then €3\.20 every 4 weeks/)
+    const plus = planPricing.getPlanTerm(PremiumTier.PREMIUM_PLUS, 13, 'DE', exactBilling, () => blackFriday)
+    assert.equal(plus.amount, '€59.31')
+    assert.equal(plus.perFourWeeks, '€18.25')
+    assert.equal(plus.unit, 'for the first 13 weeks')
+    assert.equal(plus.note.join(''), 'Then €42.47 every 4 weeks until cancelled. Cancel anytime.')
+    const repeating = planPricing.getPlanTerm(PremiumTier.PREMIUM, 13, 'DE', lemonBilling, () => null)
+    assert.equal(repeating.unit, 'every 13 weeks')
+    assert.doesNotMatch(repeating.note.join(''), /4 weeks/)
+})
+
+test('review compares 13 and 52 weeks with the four-week charge, including a quoted discount', () => {
+    const premium = weeks => planPricing.getPlanTerm(PremiumTier.PREMIUM, weeks, 'US', exactBilling, () => null)
+    assert.equal(premium(4).perFourWeeks, null)
+    assert.equal(premium(13).perFourWeeks, '€8.52')
+    assert.equal(premium(52).perFourWeeks, '€7.44')
+    const quote = checkout.getTermPrices(48.34, 52, value => `$${value.toFixed(2)}`)
+    assert.equal(quote.amount, '$48.34')
+    assert.equal(quote.perFourWeeks, '$3.72')
+})
+
+test('Premium+ compares the German discounted first terms separately from the renewal', () => {
+    const sale = { ...blackFriday, periodAmounts: { 4: 20, 13: 30, 52: 50 } }
+    const plus = weeks => planPricing.getPlanTerm(PremiumTier.PREMIUM_PLUS, weeks, 'DE', exactBilling, () => sale)
+    assert.equal(plus(4).amount, '€33.97')
+    assert.equal(plus(13).amount, '€83.04')
+    assert.equal(plus(13).perFourWeeks, '€25.55')
+    assert.equal(plus(52).amount, '€210.75')
+    assert.equal(plus(52).perFourWeeks, '€16.21')
+    assert.match(plus(52).note.join(''), /Then €42\.47 every 4 weeks/)
+})
+
 test('Premium+ headlines the charged 4-week sale and preserves longer first-term alternatives', () => {
     const plus = planPricing.getPlanPrice(PremiumTier.PREMIUM_PLUS, 'DE', exactBilling, blackFriday)
     assert.equal(plus.amount, '€31.86')

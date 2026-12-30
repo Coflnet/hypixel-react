@@ -16,6 +16,7 @@ import {
     getPeriodPercent,
     getRenewalPercent,
     getTaxLabel,
+    getTermPrices,
     isExactCharge,
     isFirstPaymentOnly,
     isFourWeekContinuation,
@@ -39,6 +40,7 @@ export interface PriceTag {
 
 /** a price with its term, e.g. "€19.77 (€32.95 struck) for the first 13 weeks (-40%)" */
 export interface PeriodOffer extends PriceTag {
+    perFourWeeks: string | null
     /** e.g. "for the first 13 weeks" or "every 4 weeks" */
     period: string
     /** the price covers a first term only, after which the plan continues every 4 weeks at the regular 4-week price */
@@ -139,7 +141,7 @@ class PlanPricer {
         const amount = this.charge(this.planPrice(product, weeks), percent)
         const discounted = percent > 0 && amount < original
         return {
-            amount: euro(amount),
+            ...getTermPrices(amount, weeks, euro),
             original: discounted ? euro(original) : null,
             badge: discounted ? `-${percent}%` : null,
             ...this.term(weeks, discounted)
@@ -203,6 +205,16 @@ export function getPlanPrice(
     const offer = pricer.offer(PRODUCT_OF[tier], HEADLINE_WEEKS[tier])
     const note = billing.continues ? getContinuationNote(tier, pricer, offer) : getRenewsSameTermNote(tier, pricer)
     return { amount: offer.amount, original: offer.original, badge: offer.badge, unit: pricer.unit(offer.period), note }
+}
+
+/** Price and renewal for one choice in the personal checkout, using the same rounding and tax as the plan card. */
+export function getPlanTerm(tier: PremiumTier, weeks: number | undefined, country: string | undefined, billing: PlanBilling, promotionFor: PromotionForPeriod) {
+    const pricer = new PlanPricer(country, billing, promotionFor)
+    const product = PRODUCT_OF[tier]
+    const period = weeks ?? HEADLINE_WEEKS[tier]
+    const offer = pricer.offer(product, period)
+    const renewal = thenRenewal(offer, pricer.renewal(product, period)).join('')
+    return { ...offer, unit: pricer.unit(offer.period), note: [renewal.charAt(0).toUpperCase() + renewal.slice(1), CANCEL_ANYTIME + '.'] }
 }
 
 /** a plan note as plain text, a struck price in brackets, e.g. "Or €19.77 (instead of €32.95) for the first 13 weeks (-40%)" */

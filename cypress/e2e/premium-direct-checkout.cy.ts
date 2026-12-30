@@ -51,37 +51,35 @@ describe('Stripe and PayPal checkout with the automatic promotion', () => {
     })
 
     function openDurations() {
-        visitAuthenticatedPage('/premium?tier=premium')
+        visitAuthenticatedPage('/premium?upgrade=true')
+        wizardOption(/^Premium$/).click()
         wizardOption(/^Subscription$/).click()
         wizardOption('Just for me').click()
         cy.contains('#buyPremium h3', 'Select Duration').should('be.visible')
     }
 
-    function openCheckout(duration: '4 weeks' | 'Yearly') {
-        openDurations()
-        wizardOption(new RegExp(`^${duration}$`)).click()
-        cy.contains('#buyPremium h3', 'Complete Purchase').should('be.visible')
+    function chooseBilling(duration: '4 weeks' | '13 weeks' | '52 weeks') {
+        cy.get('#buyPremium fieldset').contains('label', new RegExp(`^${duration}`)).find('input[type="radio"]').check()
     }
 
-    /** like openCheckout while the page's timers are faked: every step advances the clock until its option is rendered */
+    function openCheckout(duration: '4 weeks' | 'Quarterly' | 'Yearly', path = '/premium?tier=premium') {
+        visitAuthenticatedPage(path)
+        cy.get('#review-title').should('be.visible')
+        cy.get('#subscription-early-start-declaration').should('exist')
+        if (duration !== '4 weeks') chooseBilling(duration === 'Yearly' ? '52 weeks' : '13 weeks')
+        else cy.get('#buyPremium fieldset input:checked').closest('label').should('contain.text', '4 weeks')
+    }
+
+    /** like openCheckout while the page's timers are faked */
     function openCheckoutOnClock(duration: '4 weeks' | 'Yearly') {
         const holder: { page?: Cypress.AUTWindow } = {}
         visitAuthenticatedPage('/premium?tier=premium', window => {
             holder.page = window
         })
-        for (const title of [/^Subscription$/, /^Just for me$/, new RegExp(`^${duration}$`)]) {
-            tickUntil(() => optionRendered(holder.page!, title), `the option ${title} is rendered`)
-            wizardOption(title).click()
-        }
-        tickUntil(() => pageText(holder.page!).includes('Complete Purchase'), 'the checkout is open')
-        // React Query delivers results through setTimeout, which cy.clock fakes.
-        // The page receives the provider list only after the clock ticks.
+        tickUntil(() => !!holder.page!.document.querySelector('#subscription-early-start-declaration'), 'the checkout is open')
+        if (duration === 'Yearly') chooseBilling('52 weeks')
         tickUntil(() => !pageText(holder.page!).includes('Loading payment options'), 'the payment options are loaded')
         return holder as { page: Cypress.AUTWindow }
-    }
-
-    function optionRendered(page: Cypress.AUTWindow, title: RegExp) {
-        return Array.from(page.document.querySelectorAll(`#buyPremium ${OPTION_TITLE}`)).some(option => title.test(option.textContent ?? ''))
     }
 
     function durationRow(title: string) {
@@ -124,20 +122,34 @@ describe('Stripe and PayPal checkout with the automatic promotion', () => {
         isValid: true, isLimitedToProducts: false, isSubscriptionOnly: true, durationInMonths: 0
     }
 
+    it('shows the discounted Premium Plus comparison and renewal when the buyer switches terms', () => {
+        cy.intercept('GET', '**/api/premium/country', { body: { country: 'DE' } })
+        cy.intercept('GET', '**/api/discount/winter*', { body: winterCode })
+        stubProviders(directProviders)
+        stubUpgradeRates({ l_prem_plus: 35.69, 'l_prem_plus-quarter': 99.69 })
+        openCheckout('Quarterly', '/premium?tier=premium_plus&discount=winter')
+        cy.get('#buyPremium fieldset input:checked').closest('label').should('contain.text', '€83.04').and('contain.text', '€25.55 per 4 weeks').and('contain.text', '-30%')
+        chooseBilling('52 weeks')
+        cy.get('#buyPremium fieldset input:checked').closest('label').should('contain.text', '€210.75').and('contain.text', '€16.21 per 4 weeks').and('contain.text', '-50%')
+        cy.get('#buyPremium').should('contain.text', 'Then €42.47 every 4 weeks until cancelled')
+    })
+
     // regression: ?discount= was ignored and a code from the link only lowered the price at the checkout
     for (const param of ['discount', 'code']) {
         it(`shows the prices with the code from ?${param}= before the checkout`, () => {
             stubProviders(directProviders)
             cy.intercept('GET', '**/api/premium/discount/auto*', { statusCode: 204 })
             cy.intercept('GET', '**/api/discount/winter*', { body: winterCode }).as('winter')
-            visitAuthenticatedPage(`/premium?${param}=winter`)
+            visitAuthenticatedPage(`/premium?upgrade=true&${param}=winter`)
             cy.wait('@winter').its('request.query').should('deep.equal', { isSubscription: 'true', provider: 'stripe' })
-            cy.get('[data-testid="plan-price-premium"]').should('contain.text', '€7.75').and('contain.text', '-20%').and('contain.text', '€48.34')
+            cy.get('[data-testid="plan-price-premium"]').should('contain.text', '€7.75').and('contain.text', '-20%')
+                .and('contain.text', 'Then €9.69 every 4 weeks')
             cy.get('[data-testid="plan-sale-line"]').should('contain.text', 'Winter holiday').and('contain.text', 'up to 50% off your first payment')
             wizardOption(/^Premium$/).closest('label').should('contain.text', '€7.75').and('contain.text', '-20%')
             wizardOption(/^Premium$/).click()
             wizardOption(/^Subscription$/).click()
             wizardOption('Just for me').click()
+            durationRow('Quarterly').should('contain.text', '€19.38').and('contain.text', '-30%')
             durationRow('Yearly').should('contain.text', '€48.34').and('contain.text', '-50%')
             wizardOption(/^Yearly$/).click()
             discountInput().should('have.value', 'winter')
@@ -159,9 +171,9 @@ describe('Stripe and PayPal checkout with the automatic promotion', () => {
         stubProviders(directProviders)
         stubPromotion()
         stubLinkCode('LOYAL', { 4: 10, 13: 10, 52: 60 }, { duration: 'forever' })
-        visitAuthenticatedPage('/premium?discount=LOYAL')
-        cy.get('[data-testid="plan-price-premium"]').should('contain.text', '€7.27').and('contain.text', '€13.84')
-            .and('contain.text', '€38.68').and('contain.text', 'then €8.72 every 4 weeks')
+        visitAuthenticatedPage('/premium?upgrade=true&discount=LOYAL')
+        cy.get('[data-testid="plan-price-premium"]').should('contain.text', '€7.27').and('contain.text', '-25%')
+            .and('contain.text', 'Then €9.69 every 4 weeks')
         cy.get('[data-testid="plan-sale-line"]').should('not.exist')
         wizardOption(/^Premium$/).closest('label').should('contain.text', '€38.68').and('contain.text', '-60%')
         wizardOption(/^Premium$/).click()
@@ -188,7 +200,7 @@ describe('Stripe and PayPal checkout with the automatic promotion', () => {
     it('shows the sale prices of the promotion on the tier step', () => {
         stubProviders(directProviders)
         stubPromotion()
-        visitAuthenticatedPage('/premium')
+        visitAuthenticatedPage('/premium?upgrade=true')
         const tierRow = (title: string) => wizardOption(new RegExp(`^${title}$`)).closest('label')
         tierRow('Premium').should('contain.text', '-25%').and('contain.text', '€7.27').and('contain.text', 'for the first 4 weeks').and('contain.text', 'Sale price, applied automatically')
         // the price's struck original follows the struck prices of the note in the row
@@ -201,7 +213,7 @@ describe('Stripe and PayPal checkout with the automatic promotion', () => {
 
     it('offers no subscription durations when the country has no providers', () => {
         stubProviders([])
-        visitAuthenticatedPage('/premium')
+        visitAuthenticatedPage('/premium?upgrade=true')
         cy.get('#buyPremium').contains('You can still pay once with CoflCoins: go back and choose CoflCoins.').should('be.visible')
         wizardOption(/^Premium$/).click()
         wizardOption(/^Subscription$/).click()
@@ -217,10 +229,12 @@ describe('Stripe and PayPal checkout with the automatic promotion', () => {
     it('offers no checkout when the product has no subscription providers', () => {
         stubProviders(directProviders)
         cy.intercept({ method: 'GET', url: '**/api/premium/subscription/providers*', query: { country: 'US', productSlug: 'l_premium' } }, { body: [] }).as('unavailableProviders')
-        openCheckout('4 weeks')
+        visitAuthenticatedPage('/premium?tier=premium')
+        cy.get('#review-title').should('be.visible')
         cy.wait('@unavailableProviders').its('request.query').should('deep.equal', { country: 'US', productSlug: 'l_premium' })
         cy.get('#buyPremium').contains('Premium subscriptions are not available for buyers in United States yet. We can only sell where our payment providers handle the local tax.').should('be.visible')
         cy.get('#buyPremium').should('not.contain.text', 'You can still pay once with CoflCoins: go back and choose CoflCoins.')
+        cy.get('#buyPremium').contains('button', 'Pay with CoflCoins').should('be.visible')
         cy.get('#buyPremium').find('[data-testid="checkout-payment"] button').should('not.exist')
         cy.contains('button', 'Continue to our secure payment processor').should('not.exist')
     })
@@ -294,23 +308,21 @@ describe('Stripe and PayPal checkout with the automatic promotion', () => {
     it('continues a 13 week plan with a forever code every 4 weeks at the discounted 4-week price', () => {
         cy.intercept('GET', '**/api/discount/FOREVER13*', { body: forever13 }).as('forever')
         stubProviders(directProviders)
-        openDurations()
-        wizardOption(/^Quarterly$/).click()
-        cy.contains('#buyPremium h3', 'Complete Purchase').should('be.visible')
+        openCheckout('Quarterly')
         cy.get('#buyPremium').contains('button', 'Have a discount or creator code?').click()
         discountInput().type('FOREVER13')
         discountInput().closest('div').parent().contains('button', 'Apply').click()
         cy.wait('@forever')
         cy.get('#buyPremium').should('contain.text', 'Discount code valid!').and('contain.text', formatMoney(20.77, 'EUR'))
-        cy.get('#buyPremium').should('contain.text', '13 weeks, then every 4 weeks until cancelled')
-        cy.get('#buyPremium').should('contain.text', `Then ${formatMoney(8.72, 'EUR')} every 4 weeks after the first 13 weeks, until cancelled. Cancel anytime.`)
+        cy.get('#buyPremium').should('contain.text', 'for the first 13 weeks')
+        cy.get('#buyPremium').should('contain.text', `Then ${formatMoney(8.72, 'EUR')} every 4 weeks until cancelled. Cancel anytime.`)
         cy.get('#buyPremium').should('not.contain.text', 'Renews every 13 weeks').and('not.contain.text', 'every 13 weeks')
     })
 
     it('continues a 52 week plan without a code every 4 weeks at the 4-week price', () => {
         stubProviders(directProviders)
         openCheckout('Yearly')
-        cy.get('#buyPremium').should('contain.text', `Then ${formatMoney(9.69, 'EUR')} every 4 weeks after the first 52 weeks, until cancelled. Cancel anytime.`)
+        cy.get('#buyPremium').should('contain.text', `Then ${formatMoney(9.69, 'EUR')} every 4 weeks until cancelled. Cancel anytime.`)
         cy.get('#buyPremium').should('not.contain.text', 'every 52 weeks')
     })
 
@@ -331,11 +343,7 @@ describe('Stripe and PayPal checkout with the automatic promotion', () => {
             body: { code: 'TEST90', amount: 90, amountType: 'percent', duration: 'once', isValid: true, isLimitedToProducts: false, isSubscriptionOnly: true, durationInMonths: 0 }
         })
         stubProviders(directProviders)
-        visitAuthenticatedPage('/premium?tier=premium&code=TEST90')
-        wizardOption(/^Subscription$/).click()
-        wizardOption('Just for me').click()
-        wizardOption(/^Yearly$/).click()
-        cy.contains('#buyPremium h3', 'Complete Purchase').should('be.visible')
+        openCheckout('Yearly', '/premium?tier=premium&code=TEST90')
         cy.get('[data-testid="upsell-code-savings"]').should(
             'have.text',
             `With TEST90: ${formatMoney(35.42, 'EUR')} for the first 52 weeks instead of ${formatMoney(354.2, 'EUR')} (you save ${formatMoney(318.78, 'EUR')})`
@@ -365,11 +373,7 @@ describe('Stripe and PayPal checkout with the automatic promotion', () => {
     }
 
     function openYearlyPremium(path = '/premium?tier=premium') {
-        visitAuthenticatedPage(path)
-        wizardOption(/^Subscription$/).click()
-        wizardOption('Just for me').click()
-        wizardOption(/^Yearly$/).click()
-        cy.contains('#buyPremium h3', 'Complete Purchase').should('be.visible')
+        openCheckout('Yearly', path)
     }
 
     // regression: the upgrade remounted the checkout, a code typed in (not from the link) and the creator code were lost
@@ -462,18 +466,17 @@ describe('Stripe and PayPal checkout with the automatic promotion', () => {
         stubProviders(directProviders)
         openYearlyPremium('/premium?tier=premium')
         cy.get('[data-testid="checkout-payment"]').should('exist')
-        cy.contains('a', 'Explore Slots and Bundles').click()
+        cy.contains('button', 'Buy for a friend').click()
         cy.contains('Choose the tier your friends will receive.').should('be.visible')
         cy.get('[data-testid="checkout-payment"]').should('not.exist')
-        cy.contains('#buyPremium h3', 'Complete Purchase').should('not.exist')
+        cy.get('#review-title').should('not.exist')
     })
 
     // regression: the upsell said "per 52 weeks" although card and PayPal plans continue every 4 weeks; Lemon Squeezy renews every 52 weeks
     function openYearlyStarter(path: string) {
         visitAuthenticatedPage(path)
-        wizardOption(/^Subscription$/).click()
-        wizardOption(/^Yearly$/).click()
-        cy.contains('#buyPremium h3', 'Complete Purchase').should('be.visible')
+        cy.get('#subscription-early-start-declaration').should('exist')
+        cy.get('#buyPremium fieldset input:checked').closest('label').should('contain.text', '52 weeks')
     }
 
     const starterPrices = { 'l_starter_premium-year': 16.69, l_starter_premium: 2.69 }
@@ -501,6 +504,7 @@ describe('Stripe and PayPal checkout with the automatic promotion', () => {
         stubProviders(directProviders)
         openYearlyPremium()
         cy.wait('@promotionCode')
+        cy.get('#buyPremium').contains('button', 'Have a discount or creator code?').click()
         cy.get('#buyPremium').should('contain.text', 'Discount code valid!')
         discountInput().closest('div').parent().contains('button', 'Clear').click()
         cy.get('#buyPremium').contains('button', 'Upgrade to Premium Plus').click()
@@ -562,13 +566,11 @@ describe('Stripe and PayPal checkout with the automatic promotion', () => {
     it('offers the 11 week Premium+ option next to 3 months of Premium paid with CoflCoins, and preselects it', () => {
         stubUpgradeRates()
         visitAuthenticatedPage('/premium?tier=premium')
-        wizardOption(/^CoflCoins$/).click()
-        wizardOption('Just for me').click()
-        wizardOption(/^3 Months$/).click()
-        cy.contains('#buyPremium h3', 'Complete Purchase').should('be.visible')
+        cy.get('#buyPremium').contains('button', 'Pay with CoflCoins').click()
+        cy.get('#buyPremium').contains('label', 'Access period').find('select').select('3 Months')
         cy.get('[data-testid="upsell-price"]').should('have.text', '21,600 CoflCoins for 11 weeks, paid once')
         cy.get('#buyPremium').contains('button', 'Upgrade to Premium Plus').click()
-        cy.get('#buyPremium').should('contain.text', '11 weeks').and('not.contain.text', '3 weeks')
+        cy.get('#buyPremium').contains('label', 'Access period').find('select').find('option:selected').should('have.text', '11 Weeks')
         cy.get('[data-testid="upsell-price"]').should('not.exist')
     })
 
@@ -601,15 +603,11 @@ describe('Stripe and PayPal checkout with the automatic promotion', () => {
             })
         }).as('starterRates')
         stubProviders(directProviders)
-        visitAuthenticatedPage('/premium?tier=starter')
-        wizardOption(/^Subscription$/).click()
-        durationRow('Yearly').should('contain.text', 'First 52 weeks, then every 4 weeks until cancelled').and('contain.text', '€16.69').and('contain.text', 'for the first 52 weeks, then €2.69 every 4 weeks')
-        durationRow('Yearly').should('contain.text', 'then €2.69 every 4 weeks').and('not.contain.text', 'renews every 52')
-        wizardOption(/^Yearly$/).click()
-        cy.contains('#buyPremium h3', 'Complete Purchase').should('be.visible')
+        openYearlyStarter('/premium?tier=starter')
+        cy.get('#buyPremium fieldset label').should('have.length', 1).and('contain.text', '52 weeks').and('contain.text', '€16.69')
         cy.get('#buyPremium').should('contain.text', formatMoney(16.69, 'EUR'))
-        cy.get('#buyPremium').should('contain.text', `Then ${formatMoney(2.69, 'EUR')} every 4 weeks after the first 52 weeks, until cancelled. Cancel anytime.`)
-        cy.get('#buyPremium').should('contain.text', '52 weeks, then every 4 weeks until cancelled').and('not.contain.text', 'every 52 weeks')
+        cy.get('#buyPremium').should('contain.text', `Then ${formatMoney(2.69, 'EUR')} every 4 weeks until cancelled. Cancel anytime.`)
+        cy.get('#buyPremium').should('contain.text', 'for the first 52 weeks').and('not.contain.text', 'every 52 weeks')
         cy.get('@starterRates.all').should(calls => {
             const slugs = calls.flatMap(call => (call as unknown as { request: { body: { productSlugs: string[] } } }).request.body.productSlugs)
             expect(slugs).to.include('l_starter_premium')
@@ -639,7 +637,7 @@ describe('Stripe and PayPal checkout with the automatic promotion', () => {
         discountInput().type('FIVE')
         discountInput().closest('div').parent().contains('button', 'Apply').click()
         cy.wait('@fixed')
-        cy.get('#buyPremium').should('contain.text', `Then ${formatMoney(8.69, 'EUR')} every 4 weeks after the first 52 weeks, until cancelled.`)
+        cy.get('#buyPremium').should('contain.text', `Then ${formatMoney(8.69, 'EUR')} every 4 weeks until cancelled.`)
     })
 
     // the page charges what the backend does: discount rounded half to even on the net, then German VAT rounded to the cent
@@ -649,7 +647,7 @@ describe('Stripe and PayPal checkout with the automatic promotion', () => {
         stubPromotion()
         openCheckout('Yearly')
         cy.wait('@promotionCode')
-        cy.get('#buyPremium').should('contain.text', `${formatMoney(57.52, 'EUR')}${formatMoney(115.06, 'EUR')}per 52 weeks`).and('contain.text', `You save ${formatMoney(57.54, 'EUR')}`)
+        cy.get('#buyPremium').should('contain.text', `${formatMoney(57.52, 'EUR')}${formatMoney(115.06, 'EUR')}for the first 52 weeks`).and('contain.text', `You save ${formatMoney(57.54, 'EUR')}`)
         cy.get('#buyPremium s').should('contain.text', formatMoney(115.06, 'EUR'))
         cy.get('#buyPremium').should('not.contain.text', '(+VAT)').and('contain.text', 'Includes VAT.')
     })
@@ -690,7 +688,7 @@ describe('Stripe and PayPal checkout with the automatic promotion', () => {
         stubProviders(directProviders)
         openCheckoutOnClock('4 weeks')
         cy.tick(DETECTION_TIMEOUT_MS)
-        cy.get('[data-testid="checkout-country-required"] input[placeholder="Select your country"]').should('not.be.disabled').click().type('Germany')
+        cy.get('#buyPremium input[placeholder="Select your country"]').should('not.be.disabled').click().type('Germany')
         cy.get('.rbt-menu').contains('Germany').click()
         expectProvidersRequested({ country: 'DE', productSlug: 'l_premium' })
         cy.contains('button', 'Pay with card').should('be.visible')
@@ -710,6 +708,7 @@ describe('Stripe and PayPal checkout with the automatic promotion', () => {
         stubPromotion()
         openCheckout('4 weeks')
         cy.wait('@promotionCode')
+        cy.get('#buyPremium').contains('button', 'Have a discount or creator code?').click()
         cy.get('#buyPremium').should('contain.text', formatMoney(7.27, 'EUR')).and('contain.text', 'The discount covers the first 4 weeks')
         cy.get('#buyPremium input[placeholder="Enter discount code"]').closest('div').parent().contains('button', 'Clear').click()
         cy.get('#buyPremium input[placeholder="Enter discount code"]').should('have.value', '')
@@ -757,9 +756,8 @@ describe('Stripe and PayPal checkout with the automatic promotion', () => {
         discountInput().closest('div').parent().contains('button', 'Apply').click()
         cy.wait('@typedCode').its('request.query').should('deep.equal', { isSubscription: 'true', provider: 'lemonsqueezy' })
         cy.get('#buyPremium').should('contain.text', 'This discount code is not valid').and('not.contain.text', formatMoney(7.27, 'EUR'))
-        cy.get('#buyPremium button[aria-label^="Change duration"]').click()
-        wizardOption(/^Yearly$/).click()
-        cy.get('#buyPremium').should('contain.text', 'Renews every 52 weeks').and('not.contain.text', 'until cancelled')
+        chooseBilling('52 weeks')
+        cy.get('#buyPremium').should('contain.text', 'every 52 weeks').and('not.contain.text', 'until cancelled')
     })
 
     // regression: an invalid code from the link (e.g. a Lemon Squeezy code at the Stripe checkout) kept the promotion out, and a
@@ -772,10 +770,7 @@ describe('Stripe and PayPal checkout with the automatic promotion', () => {
             if (request.query.provider === 'stripe') return request.reply({ body: { code: 'SUMMER', isValid: false, amount: 0 } })
             request.reply({ delay: 2000, body: { code: 'SUMMER', name: 'Summer', amount: 20, amountType: 'percent', isValid: true, durationInMonths: 0 } })
         }).as('linkCode')
-        visitAuthenticatedPage('/premium?tier=premium&code=SUMMER')
-        wizardOption(/^Subscription$/).click()
-        wizardOption('Just for me').click()
-        wizardOption(/^4 weeks$/).click()
+        openCheckout('4 weeks', '/premium?tier=premium&code=SUMMER')
         cy.wait('@promotionCode')
         discountInput().should('have.value', 'BF2026')
         cy.get('#buyPremium').should('contain.text', 'Discount code valid!').and('contain.text', formatMoney(7.27, 'EUR'))
@@ -805,11 +800,7 @@ describe('Stripe and PayPal checkout with the automatic promotion', () => {
     }
 
     function openLinkCheckout(code: string, duration: '4 weeks' | 'Yearly') {
-        visitAuthenticatedPage(`/premium?tier=premium&code=${code}`)
-        wizardOption(/^Subscription$/).click()
-        wizardOption('Just for me').click()
-        wizardOption(new RegExp(`^${duration}$`)).click()
-        cy.contains('#buyPremium h3', 'Complete Purchase').should('be.visible')
+        openCheckout(duration, `/premium?tier=premium&code=${code}`)
     }
 
     // regression: a partner link's code held the promotion back even when the promotion gave more
@@ -832,8 +823,7 @@ describe('Stripe and PayPal checkout with the automatic promotion', () => {
         cy.wait('@checkout').its('request.query').should('deep.equal', { discountcode: 'BF2026', provider: 'stripe', country: 'US' })
         // yearly the code gives more: it is weighed again for the new period and kept (60% of €96.69)
         cy.window().then(window => window.dispatchEvent(new window.PageTransitionEvent('pageshow', { persisted: true })))
-        cy.get('#buyPremium [aria-label="Change duration: 4 weeks"]').click()
-        wizardOption(/^Yearly$/).click()
+        chooseBilling('52 weeks')
         discountInput().should('have.value', 'PARTNER')
         cy.get('#buyPremium').should('contain.text', 'Discount code valid!').and('contain.text', formatMoney(38.68, 'EUR'))
         cy.get('[data-testid="link-code-replaced"]').should('not.exist')
@@ -1086,8 +1076,7 @@ describe('Stripe and PayPal checkout with the automatic promotion', () => {
     function expectDeclarationUntickedForAnotherPeriod() {
         confirmDeclaration()
         cy.contains('button', 'Pay with card').should('be.enabled')
-        cy.get('#buyPremium button[aria-label^="Change duration"]').click()
-        wizardOption(/^Yearly$/).click()
+        chooseBilling('52 weeks')
         cy.get('#subscription-early-start-declaration').should('not.be.checked')
         cy.contains('button', 'Pay with card').should('be.disabled')
     }

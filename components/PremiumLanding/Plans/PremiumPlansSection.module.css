@@ -26,6 +26,32 @@
     margin: 0;
 }
 
+.compare {
+    display: inline-block;
+    color: #63e3c3;
+    text-underline-offset: 3px;
+}
+
+@media (min-width: 656px) {
+    .plans .plan {
+        display: grid;
+        grid-template-rows: subgrid;
+        grid-row: span 5;
+    }
+}
+
+@media (max-width: 655px) {
+    .plans .plan {
+        gap: 8px;
+    }
+
+    .plans .stats,
+    .plans .bullets,
+    .profitNote {
+        display: none;
+    }
+}
+
 .planTitleRow {
     display: flex;
     align-items: center;
