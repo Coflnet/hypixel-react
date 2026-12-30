@@ -67,6 +67,15 @@ describe('Tracked flip recovery', () => {
         cy.contains('button', 'Retry flips').should('not.exist')
     })
 
+    // Emotion moves inline styles only once; one that arrives after its script loaded would break the hydration.
+    it('sends no inline styles next to the icons', () => {
+        cy.request(`/player/${trackedPlayer}/flips`).then(({ body }) => {
+            const page = new DOMParser().parseFromString(body, 'text/html')
+            expect(page.querySelectorAll('.MuiSvgIcon-root')).to.have.length.greaterThan(0)
+            expect(page.querySelectorAll('style[data-emotion] + .MuiSvgIcon-root')).to.have.length(0)
+        })
+    })
+
     it('hydrates recent flips with a different browser clock and saved profit preferences', () => {
         const hydrationErrors = recordHydrationErrors()
         cy.clock(Date.now() + 6 * 60 * 60 * 1000, ['Date'])
