@@ -95,8 +95,10 @@ describe('Archive export helpers', () => {
     })
 
     it('names the export options', () => {
-        expect(getArchiveExportOptionLabels(exportJob({ fullAuctions: true, onlyLastSale: true }) as any)).to.deep.equal(['Full auctions', 'Only last sale'])
-        expect(getArchiveExportOptionLabels(exportJob({}) as any)).to.deep.equal([])
+        expect(getArchiveExportOptionLabels(exportJob({ fullAuctions: true, onlyLastSale: true }) as any)).to.deep.equal(['Sold only', 'Full auctions', 'Only last sale'])
+        expect(getArchiveExportOptionLabels(exportJob({}) as any)).to.deep.equal(['Sold only'])
+        expect(getArchiveExportOptionLabels(exportJob({ filters: { Sold: 'false' } }) as any)).to.deep.equal(['Unsold only'])
+        expect(getArchiveExportOptionLabels(exportJob({ filters: { Sold: 'all' } }) as any)).to.deep.equal(['All ended auctions'])
     })
 
     it('accepts only Discord webhooks the export service calls', () => {
@@ -122,7 +124,7 @@ describe('Exports page', () => {
                         downloadUrl: 'https://bucket.example/exports/a.csv?X-Amz-Signature=abc',
                         expiresAt,
                         fullAuctions: true,
-                        filters: { Rarity: 'LEGENDARY' }
+                        filters: { Rarity: 'LEGENDARY', Sold: 'all' }
                     }),
                     exportJob({ jobId: '00000000-0000-0000-0000-00000000000b', status: 'Failed', error: 'End time may not be in the future' }),
                     exportJob({ jobId: '00000000-0000-0000-0000-00000000000c', status: aborted ? 'Aborted' : 'InProgress' })
@@ -141,6 +143,8 @@ describe('Exports page', () => {
         cy.get('[data-testid="archive-export"]').eq(0).within(() => {
             cy.contains('Ready')
             cy.contains('Full auctions')
+            cy.contains('All ended auctions')
+            cy.contains('Sold:').should('not.exist')
             cy.contains('rows')
             cy.contains('a', 'Download CSV').should('have.attr', 'href', 'https://bucket.example/exports/a.csv?X-Amz-Signature=abc')
             cy.contains('Available for 6 days')
@@ -176,6 +180,7 @@ describe('Export dialog', () => {
 
         cy.contains('a', 'Your exports').should('have.attr', 'href', '/exports')
         cy.contains('button', 'Export Data').click()
+        cy.get('#auctionOutcome').should('have.value', 'true')
         cy.get('#fullAuctions').check()
         cy.get('input[placeholder^="Discord Webhook Url"]').type('https://discord.com/api/v10/channels/1')
         cy.contains('The Discord Webhook URL has to look like').should('be.visible')
@@ -188,7 +193,29 @@ describe('Export dialog', () => {
             expect(body.fullAuctions).to.equal(true)
             expect(body.discordWebhookUrl).to.equal(undefined)
             expect(body.flags).to.equal('UniqueItems')
+            expect(body.filters).not.to.have.property('Sold')
         })
         cy.contains('a', 'your exports').should('have.attr', 'href', '/exports')
     })
+
+    for (const [outcome, label] of [['false', 'Unsold only'], ['all', 'All ended auctions']]) {
+        it(`starts an export for ${label.toLowerCase()} without limiting it to last sales`, () => {
+            cy.intercept('POST', '**/api/premium/user/owns', { body: { premium_plus: { expiresAt: '2099-12-31T00:00:00Z' } } })
+            cy.intercept('GET', '**/api/filter/options*', { body: [{ name: 'Sold', options: ['true', 'false'], type: 256, description: null }] })
+            cy.intercept('POST', '**/api/auctions/tag/GYROKINETIC_WAND/archive/export', { body: exportJob({}) }).as('export')
+            cy.visit('/item/GYROKINETIC_WAND/archive?Sold=false', { onBeforeLoad: installAuthenticatedWebSocket })
+
+            cy.contains('button', 'Export Data').click()
+            cy.get('#auctionOutcome').should('have.value', 'false')
+            cy.get('#auctionOutcome').select(label).should('have.value', outcome)
+            cy.get('#uniqueItems').should('not.be.visible')
+            cy.contains('button', 'Start Export').click()
+            cy.contains('button', 'Confirm').click()
+            cy.wait('@export').then(({ request }) => {
+                const body = typeof request.body === 'string' ? JSON.parse(request.body) : request.body
+                expect(body.filters.Sold).to.equal(outcome)
+                expect(body.flags).to.equal(undefined)
+            })
+        })
+    }
 })

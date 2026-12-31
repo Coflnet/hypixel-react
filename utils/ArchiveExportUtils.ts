@@ -71,7 +71,8 @@ export function formatArchiveExportTimeLeft(expiresAt: string | null | undefined
 
 /** The options of an export the list shows next to its filters */
 export function getArchiveExportOptionLabels(exportJob: ArchiveExportSummary): string[] {
-    const labels: string[] = []
+    const outcome = exportJob.filters?.Sold?.toLowerCase()
+    const labels = [outcome === 'false' ? 'Unsold only' : outcome === 'all' ? 'All ended auctions' : 'Sold only']
     if (exportJob.fullAuctions) {
         labels.push('Full auctions')
     }
