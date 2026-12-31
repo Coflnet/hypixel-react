@@ -99,7 +99,8 @@ export default function ArchiveExports() {
     function renderExport(exportJob: ArchiveExportSummary) {
         const downloadUrl = getArchiveExportDownloadUrl(exportJob, now)
         const options = getArchiveExportOptionLabels(exportJob)
-        const filters = exportJob.filters ?? {}
+        const filters = { ...exportJob.filters }
+        delete filters.Sold
         const tag = exportJob.itemTag ?? ''
         return (
             <Card key={exportJob.jobId} className={styles.export} data-testid="archive-export">

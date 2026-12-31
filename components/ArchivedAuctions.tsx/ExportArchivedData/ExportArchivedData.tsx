@@ -22,25 +22,37 @@ interface Props {
 function ExportArchivedData(props: Props) {
     const [showModal, setShowModal] = useState(props.show)
     const [discordWebhookUrl, setDiscordWebhookUrl] = useState<string>('')
+    const [outcome, setOutcome] = useState('true')
     const [uniqueItems, setUniqueItems] = useState<boolean>(true)
     const [fullAuctions, setFullAuctions] = useState<boolean>(false)
     const [showConfirmDialog, setShowConfirmDialog] = useState(false)
     const [isExportRunning, setIsExportRunning] = useState(false)
+
+    const displayedFilters = { ...props.filter }
+    delete displayedFilters.Sold
 
     // the webhook is optional: finished exports are also listed on /exports
     const isDiscordWebhookUrlValid = !discordWebhookUrl || isArchiveExportWebhookUrl(discordWebhookUrl)
 
     useEffect(() => {
         setShowModal(props.show)
-    }, [props.show])
+        if (props.show) {
+            const searchOutcome = props.filter.Sold?.toLowerCase()
+            setOutcome(searchOutcome === 'false' || searchOutcome === 'all' ? searchOutcome : 'true')
+        }
+    }, [props.show, props.filter.Sold])
 
     function startExport() {
         const flags: string[] = []
-        if (uniqueItems) {
+        if (uniqueItems && outcome === 'true') {
             flags.push('UniqueItems')
         }
 
         const filter = props.getRequestFilter()
+        delete filter.Sold
+        if (outcome !== 'true') {
+            filter.Sold = outcome
+        }
         if (!hasArchiveRange(filter)) {
             toast.error(ARCHIVE_ERROR_MESSAGES.invalid_params)
             return
@@ -80,7 +92,7 @@ function ExportArchivedData(props: Props) {
                     <h4>Export Archived Data</h4>
                 </Modal.Header>
                 <Modal.Body>
-                    <p>Export a CSV of matching sold auctions from the whole archive (back to 2019) that you can import into Excel or other programs.</p>
+                    <p>Export a CSV of matching ended auctions from the whole archive (back to 2019) that you can import into Excel or other programs.</p>
                     <div style={{ marginBottom: '15px' }}>
                         <p>
                             Clicking start export schedules one export that goes through our archive and extracts the auctions matching the specified filter.
@@ -100,7 +112,15 @@ function ExportArchivedData(props: Props) {
                             </div>
                         ) : null}
                     </div>
-                    <Form.Group>
+                    <Form.Group className="mb-3" controlId="auctionOutcome">
+                        <Form.Label>Auction outcome</Form.Label>
+                        <Form.Select value={outcome} onChange={event => setOutcome(event.target.value)}>
+                            <option value="true">Sold only</option>
+                            <option value="false">Unsold only</option>
+                            <option value="all">All ended auctions</option>
+                        </Form.Select>
+                    </Form.Group>
+                    <Form.Group hidden={outcome !== 'true'}>
                         <Form.Label className={styles.label} htmlFor="uniqueItems">
                             Only include last sale
                             <Tooltip
@@ -147,7 +167,7 @@ function ExportArchivedData(props: Props) {
                     <p>Please confirm these are the filters you want to get data for:</p>
                     <Card bg="secondary" style={{ marginBottom: '15px' }}>
                         <Card.Body>
-                            <ItemFilterPropertiesDisplay filter={props.filter} isEditable={false} />
+                            <ItemFilterPropertiesDisplay filter={displayedFilters} isEditable={false} />
                         </Card.Body>
                     </Card>
                     <Button
