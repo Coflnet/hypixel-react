@@ -16,6 +16,7 @@ const warpTask = {
     ...task('warp-task', 'Warp Task'),
     island: 'Crimson Isle',
     warp: '/warp kuudra',
+    communityTrackedHours: 41.5,
     requirements: [
         { label: 'Combat 24', kind: 'skill_level', key: 'combat', target: 24, hard: true },
         { label: 'Catacombs 36', kind: 'catacombs_level', key: null, target: 36, hard: false }

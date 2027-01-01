@@ -21,6 +21,22 @@ describe('Task details', () => {
         cy.get('[data-cy="task-requirements"]').should('not.exist')
     })
 
+    it('marks a rate that rests on hardly any tracked hours as a rough estimate', () => {
+        cy.get('[data-cy="task-rough-estimate"]').should('not.exist')
+        cy.visit('/tasks/plain-task')
+        cy.get('[data-cy="task-rough-estimate"]').should('contain', 'less than 2 hours')
+    })
+
+    it('redirects the pages of merged tasks', () => {
+        const merged = { 'ghost-hunting': 'ghost-the-mist', 'bayou-fishing-hunting': 'bayou-fishing' }
+        Object.entries(merged).forEach(([from, to]) => {
+            cy.request({ url: `/tasks/${from}`, followRedirect: false }).then(response => {
+                expect(response.status).to.equal(308)
+                expect(response.headers.location).to.equal(`/tasks/${to}`)
+            })
+        })
+    })
+
     it('shows no availability note for an always available task', () => {
         cy.get('[data-testid="task-unavailable"]').should('not.exist')
         cy.get('[data-testid="task-availability-note"]').should('not.exist')

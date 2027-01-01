@@ -40,6 +40,14 @@ export function getSourceLabel(source: PublicTask['source']): string {
     return source === 'formula' ? 'estimated from drop rates' : 'community data'
 }
 
+/** Below this many tracked hours the API still mixes calculated drop rates into the coins/hour (SkyPlayerState TaskEstimator.PriorHours). */
+const ROUGH_ESTIMATE_BELOW_HOURS = 2
+
+/** Too few tracked hours: the coins/hour can be far off and differ from the drops listed for the task. */
+export function isRoughEstimate(task: Pick<PublicTask, 'communityTrackedHours'>): boolean {
+    return task.communityTrackedHours < ROUGH_ESTIMATE_BELOW_HOURS
+}
+
 /** Only non-default task types get a badge, active tasks are the norm. */
 export function getTypeBadge(type: PublicTask['type']): { label: string; bg: string } | null {
     if (type === 'passive') {
