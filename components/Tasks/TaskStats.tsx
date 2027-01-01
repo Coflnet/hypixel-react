@@ -25,7 +25,9 @@ export function TaskStats({ task }: { task: PublicTask }) {
             <Stat label="Playing now">
                 <TaskDoers currentDoers={task.currentDoers} doersChange20m={task.doersChange20m} />
             </Stat>
-            <Stat label="Community tracked hours">{formatCount(task.communityTrackedHours)}</Stat>
+            <Stat label="Community tracked hours">
+                {isRoughEstimate(task) ? Math.floor(task.communityTrackedHours * 10) / 10 : formatCount(task.communityTrackedHours)}
+            </Stat>
             <Stat label="Contributors">{formatCount(task.contributors)}</Stat>
             <Col xs={12}>
                 <p className="text-muted small">Source: {getSourceLabel(task.source)}</p>
