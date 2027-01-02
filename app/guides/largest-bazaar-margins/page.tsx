@@ -3,8 +3,8 @@ import Link from "next/link";
 import { Card, CardBody, CardTitle, CardText, Col, Container, Row } from "react-bootstrap";
 import { getHeadMetadata, getCanonicalUrl } from "../../../utils/SSRUtils";
 
-const LAST_UPDATED_ISO = "2026-12-20";
-const LAST_UPDATED_LABEL = "December 20, 2026";
+const LAST_UPDATED_ISO = "2027-01-02";
+const LAST_UPDATED_LABEL = "January 2, 2027";
 
 export const metadata: Metadata = getHeadMetadata(
     "Largest Bazaar Margins | How to Find Tradable Spreads in SkyBlock (2027)",
@@ -46,7 +46,7 @@ export default function LargestBazaarMarginsPage() {
 
                             <CardTitle as="h3">Balanced (4–8% margin, 5k–15k volume)</CardTitle>
                             <CardText>
-                                <strong>Items:</strong> Revenant Flesh, Tarantula Web, Enchanted Books
+                                <strong>Items:</strong> Enchanted Books
                                 <br />
                                 <strong>Why:</strong> Look for a useful margin and enough trading activity to support both legs.
                                 <br />
@@ -57,7 +57,7 @@ export default function LargestBazaarMarginsPage() {
 
                             <CardTitle as="h3">High-margin (8–20% margin, 1k–5k volume)</CardTitle>
                             <CardText>
-                                <strong>Items:</strong> <Link href="/item/REFINED_DIAMOND">Refined Diamond</Link>, specific Enchanted Books, niche crafts
+                                <strong>Items:</strong> Specific Enchanted Books, niche crafts
                                 <br />
                                 <strong>Why:</strong> Lower competition, unique demand drivers
                                 <br />

@@ -3,8 +3,8 @@ import Link from "next/link";
 import { Card, CardBody, CardTitle, CardText, Col, Container, Row } from "react-bootstrap";
 import { getHeadMetadata, getCanonicalUrl } from "../../../utils/SSRUtils";
 
-const LAST_UPDATED_ISO = "2026-12-20";
-const LAST_UPDATED_LABEL = "December 20, 2026";
+const LAST_UPDATED_ISO = "2027-01-02";
+const LAST_UPDATED_LABEL = "January 2, 2027";
 
 export const metadata: Metadata = getHeadMetadata(
     "How to Find the Best Items to Flip | Hypixel SkyBlock Bazaar",
@@ -52,7 +52,7 @@ export default function HowToFindBestItemsToFlipPage() {
                             <CardText>
                                 <strong>Profile:</strong> 5k–15k units/day, 5–12% margin
                                 <br />
-                                <strong>Examples:</strong> Revenant Flesh, Tarantula Web, Enchanted Book combos
+                                <strong>Examples:</strong> Enchanted Book combos
                             </CardText>
                             <ul>
                                 <li><strong>Why:</strong> A wider margin gives some room for price changes if there are enough actual trades to fill your order. Check the queue before assuming competition is lower.</li>
@@ -204,7 +204,8 @@ export default function HowToFindBestItemsToFlipPage() {
                             <CardTitle as="h3">More candidates for active trading</CardTitle>
                             <ul>
                                 <li>Enchanted Potato / Carrot</li>
-                                <li>Revenant Flesh (Slayer)</li>
+                                <li><a href="https://hypixelskyblock.minecraft.wiki/w/Enchanted_Gold_Block">Enchanted Gold Block</a></li>
+                                <li>Wolf Tooth (Slayer).{" "}<a href="https://hypixelskyblock.minecraft.wiki/w/Sven_Packmaster#Drops">Sven Packmaster drops</a></li>
                                 <li>Tarantula Web (Slayer)</li>
                                 <li>Ender Pearls</li>
                             </ul>
@@ -213,8 +214,7 @@ export default function HowToFindBestItemsToFlipPage() {
                             <ul>
                                 <li>Enchanted Books (specific tiers)</li>
                                 <li>Crafted Enchanted Blocks</li>
-                                <li>Refined Diamond and Enchanted Gold Block.{" "}<a href="https://hypixelskyblock.minecraft.wiki/w/Enchanted_Gold_Block">Enchanted Gold Block</a></li>
-                                <li>Wolf Tooth (Slayer).{" "}<a href="https://hypixelskyblock.minecraft.wiki/w/Sven_Packmaster#Drops">Sven Packmaster drops</a></li>
+                                <li>Refined Diamond</li>
                             </ul>
 
                             <CardTitle as="h2" className="mt-4">Tools and pages to use</CardTitle>

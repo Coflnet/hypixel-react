@@ -77,6 +77,11 @@ const nextConfig = {
                 source: '/tasks/bayou-fishing-hunting',
                 destination: '/tasks/bayou-fishing',
                 permanent: true
+            },
+            {
+                source: '/tasks/water-fishing-hunting',
+                destination: '/tasks/water-fishing',
+                permanent: true
             }
         ]
     },

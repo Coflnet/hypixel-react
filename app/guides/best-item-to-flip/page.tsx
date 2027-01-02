@@ -3,8 +3,8 @@ import Link from "next/link";
 import { Card, CardBody, CardTitle, CardText, Col, Container, Row } from "react-bootstrap";
 import { getHeadMetadata, getCanonicalUrl } from "../../../utils/SSRUtils";
 
-const LAST_UPDATED_ISO = "2026-12-20";
-const LAST_UPDATED_LABEL = "December 20, 2026";
+const LAST_UPDATED_ISO = "2027-01-02";
+const LAST_UPDATED_LABEL = "January 2, 2027";
 
 export const metadata: Metadata = getHeadMetadata(
     "Best Items to Flip in Hypixel SkyBlock | Bazaar and Auction House",
@@ -110,10 +110,8 @@ export default function BestItemToFlipPage() {
 
                             <CardTitle as="h3">Intermediate (5M–20M capital)</CardTitle>
                             <ul>
-                                <li><strong>Revenant Flesh:</strong> A Slayer drop to compare with the 5k–8k units/day and 5–8% margin example. Check its price history for stability.</li>
-                                <li><strong>Tarantula Web:</strong> Similar to Revenant. Good diversification pair.</li>
                                 <li><strong>Enchanted Books (specific tiers):</strong> 2k–5k/day volume, 5–15% margin. More knowledge required (which enchants are in demand?)</li>
-                                <li><strong>Refined Diamond and Enchanted Gold Block:</strong> Compare these materials if you want to test a smaller market around 1k–3k units/day and 8–12% margin.{" "}<a href="https://hypixelskyblock.minecraft.wiki/w/Enchanted_Gold_Block">Enchanted Gold Block</a></li>
+                                <li><strong>Refined Diamond and Enchanted Gold Block:</strong> Compare these materials and check the margin after tax before you buy.{" "}<a href="https://hypixelskyblock.minecraft.wiki/w/Enchanted_Gold_Block">Enchanted Gold Block</a></li>
                             </ul>
 
                             <CardTitle as="h3">Advanced (20M+ capital)</CardTitle>

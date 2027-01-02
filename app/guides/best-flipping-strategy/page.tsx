@@ -3,8 +3,8 @@ import Link from "next/link";
 import { Card, CardBody, CardTitle, CardText, Col, Container, Row } from "react-bootstrap";
 import { getHeadMetadata, getCanonicalUrl } from "../../../utils/SSRUtils";
 
-const LAST_UPDATED_ISO = "2026-12-20";
-const LAST_UPDATED_LABEL = "December 20, 2026";
+const LAST_UPDATED_ISO = "2027-01-02";
+const LAST_UPDATED_LABEL = "January 2, 2027";
 
 export const metadata: Metadata = getHeadMetadata(
     "Best Flipping Strategy by Budget | Hypixel SkyBlock Guide",
@@ -41,7 +41,7 @@ export default function BestFlippingStrategyPage() {
                             <ul>
                                 <li><strong>Sugar Cane Minion setup:</strong> Check the current input prices and expected output of a Tier VI setup. If a setup cost 200k and yielded 100k/day after running costs, it would recover its cost in two days and earn 1M in about ten days before the setup cost.{" "}<a href="https://hypixelskyblock.minecraft.wiki/w/Sugar_Cane_Minion">Sugar Cane Minion</a></li>
                                 <li><strong>Farming (Farming XP):</strong> Try Wheat or Sugar Cane in the Garden. Harvest when crops have grown and measure whether your actual session supports a 50k–100k/day goal.{" "}<a href="https://hypixelskyblock.minecraft.wiki/w/The_Garden#Crops">Garden crop requirements</a></li>
-                                <li><strong>NPC flipping:</strong> Compare an NPC shop price with the Bazaar sale proceeds. If a test batch cost 5k and sold for 20k net, it would earn 15k toward a 10–50k/day goal. Check the shop&apos;s stock. Many stackable Bazaar items have a per-item daily purchase limit at the NPC.{" "}<Link href="/npc">NPC Flips</Link> · <a href="https://hypixelskyblock.minecraft.wiki/w/Coins#Markets_and_Trading">NPC purchase limits</a></li>
+                                <li><strong>NPC flipping:</strong> Compare an NPC shop price with the Bazaar sale proceeds. If a test batch cost 5k and sold for 20k net, it would earn 15k toward a 10–50k/day goal. Check the shop&apos;s stock. Many stackable Bazaar items have a per-item daily purchase limit at the NPC.{" "}<Link href="/npc">NPC Flips</Link> · <a href="https://hypixelskyblock.minecraft.wiki/w/Shops">NPC purchase limits</a></li>
                                 <li><strong>Foraging:</strong> Gather wood to build an initial purse without spending coins on resale stock. Compare the sale proceeds with a goal such as 20k/day.</li>
                             </ul>
                             <CardText>
@@ -143,7 +143,7 @@ export default function BestFlippingStrategyPage() {
                                 <strong>Example allocation:</strong> The returns below are hypothetical. Count outstanding orders, craft materials, and finished stock against each allocation. If 7M of the purse is reserved for an upgrade, use a 3M trading budget instead.
                             </CardText>
                             <ul>
-                                <li>Bazaar flips (5M) → 25 positions at 200k or about 30 at 150k. An 8–12% net gain on the full allocation would earn 400–600k.</li>
+                                <li>Bazaar flips (5M) → 10 positions at 500k. You have 14 slots for buy orders and sell offers together, or 28 with Bazaar Flipper II. An 8–12% net gain on the full allocation would earn 400–600k.</li>
                                 <li>Craft flips (2M) → four crafts at 500k or five at 400k. A 12–15% net gain on the full allocation would earn 240–300k once those crafts sell.</li>
                                 <li>AH flips (2M) → two listings at 1M or four at 500k. If 1M in purchase cost resells at a 25–40% net margin, the gain would be 250–400k.</li>
                                 <li>NPC/Reserve (1M) → Capitalizes on spikes, covers losses</li>

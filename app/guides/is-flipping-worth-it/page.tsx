@@ -3,8 +3,8 @@ import Link from "next/link";
 import { Container, Card, CardBody, CardTitle, CardText, Col, Row, Table } from "react-bootstrap";
 import { getHeadMetadata, getCanonicalUrl } from "../../../utils/SSRUtils";
 
-const LAST_UPDATED_ISO = "2026-12-20";
-const LAST_UPDATED_LABEL = "December 20, 2026";
+const LAST_UPDATED_ISO = "2027-01-02";
+const LAST_UPDATED_LABEL = "January 2, 2027";
 
 export const metadata: Metadata = getHeadMetadata(
     "Is flipping worth your time? | Hypixel SkyBlock",
@@ -31,10 +31,10 @@ export default function IsFlippingWorthItPage() {
               </CardText>
 
               <ul>
-                <li><Link href="/tasks/sugar-cane-farming">Sugar Cane farming</Link> averaged an estimated 14.87M coins/hour across 52 weighted hours on December 20, 2026.</li>
-                <li><Link href="/tasks/zealot-hunting">Zealot hunting</Link> came to 10.56M/hour across 58 hours.</li>
-                <li><Link href="/tasks/water-fishing">Water fishing</Link> came to 5.31M/hour across 53 hours.</li>
-                <li><Link href="/tasks/mithril-mining">Mithril mining</Link> came to 3.11M/hour across 723 hours.</li>
+                <li><Link href="/tasks/sugar-cane-farming">Sugar Cane farming</Link> averaged an estimated 17.93M coins/hour across 71 weighted hours on January 2, 2027.</li>
+                <li><Link href="/tasks/zealot-hunting">Zealot hunting</Link> came to 8.81M/hour across 45 hours.</li>
+                <li>For <Link href="/tasks/water-fishing">water fishing</Link>, check the task page for the current rate.</li>
+                <li><Link href="/tasks/mithril-mining">Mithril mining</Link> came to 2.31M/hour across 717 hours.</li>
               </ul>
 
               <CardTitle as="h2" className="mt-4">Time one batch two ways</CardTitle>
@@ -70,7 +70,7 @@ export default function IsFlippingWorthItPage() {
 
               <CardTitle as="h2" className="mt-4">Compare the original planning estimates</CardTitle>
               <CardText>
-                The April 2026 guide drew on forum posts, outcrocalculator.com and player reports. Its figures below are unverified scenarios. Capital amounts are example setups, and the ratings are subjective. Compare these with the December community samples above before buying gear.
+                The April 2026 guide drew on forum posts, outcrocalculator.com and player reports. Its figures below are unverified scenarios, except the hourly rates for Farming, Zealots and Mithril, which use January 2, 2027 community samples. Capital amounts are example setups, and the ratings are subjective. Compare these with the January community samples above before buying gear.
               </CardText>
 
               <Card className="table-responsive">
@@ -95,8 +95,8 @@ export default function IsFlippingWorthItPage() {
                       <td>Excellent</td>
                     </tr>
                     <tr>
-                      <td><strong>Farming (Late Game)</strong></td>
-                      <td>500k–5M/hr</td>
+                      <td><strong>Farming (Wheat and Sugar Cane)</strong></td>
+                      <td>5–18M/hr</td>
                       <td>5M (gear)</td>
                       <td>30+ min</td>
                       <td>Medium</td>
@@ -104,7 +104,7 @@ export default function IsFlippingWorthItPage() {
                     </tr>
                     <tr>
                       <td><strong>Slaying (Zealots)</strong></td>
-                      <td>20M/hr</td>
+                      <td>4–9M/hr</td>
                       <td>50M+ (gear)</td>
                       <td>60 min</td>
                       <td>High</td>
@@ -128,7 +128,7 @@ export default function IsFlippingWorthItPage() {
                     </tr>
                     <tr>
                       <td><strong>Mining (Mithril)</strong></td>
-                      <td>500k–2M/hr</td>
+                      <td>~2.3M/hr</td>
                       <td>1M</td>
                       <td>30+ min</td>
                       <td>Low</td>
@@ -251,7 +251,7 @@ export default function IsFlippingWorthItPage() {
               </CardText>
 
               <CardTitle as="h2" className="mt-4">How Much Is 1M Coins Worth (In Hours of Work)?</CardTitle>
-              <CardText>Divide 1M by the hourly rate. The table uses round numbers for practice. Substitute the current rate for your own gear and route.</CardText>
+              <CardText>Divide 1M by the hourly rate. The Farming, Zealots and Mithril rows use January 2, 2027 community rates. The other rows are round numbers for practice. Substitute the current rate for your own gear and route.</CardText>
               <Table striped bordered>
                 <thead>
                   <tr>
@@ -269,15 +269,15 @@ export default function IsFlippingWorthItPage() {
                     <td>Very Low</td>
                   </tr>
                   <tr>
-                    <td>Farming (Late Game)</td>
-                    <td>0.5–2 hours</td>
-                    <td>500k–2M/hr</td>
+                    <td>Farming (Wheat and Sugar Cane)</td>
+                    <td>0.06–0.2 hours</td>
+                    <td>5–18M/hr</td>
                     <td>High</td>
                   </tr>
                   <tr>
                     <td>Slaying (Zealots)</td>
-                    <td>0.05–0.1 hours</td>
-                    <td>10–20M/hr</td>
+                    <td>0.11–0.25 hours</td>
+                    <td>4–9M/hr</td>
                     <td>High (Skill Required)</td>
                   </tr>
                   <tr>
@@ -288,15 +288,15 @@ export default function IsFlippingWorthItPage() {
                   </tr>
                   <tr>
                     <td>Mining (Mithril)</td>
-                    <td>0.5–2 hours</td>
-                    <td>500k–2M/hr</td>
+                    <td>~0.4 hours</td>
+                    <td>~2.3M/hr</td>
                     <td>High (Grinding)</td>
                   </tr>
                 </tbody>
               </Table>
 
               <CardText className="mt-3">
-                At the example rates, 1M takes 3–6 minutes of active flipping or 30–120 minutes of farming. Include the wait for orders if you need spendable coins now.
+                At the January 2 community rates, 1M takes about 3 minutes of Sugar Cane farming or 12 minutes of Wheat farming with the gear those players use. Include the wait for orders if you compare that with flipping.
               </CardText>
 
               <CardTitle as="h2" className="mt-4">How Long Is 10 SkyBlock Minutes?</CardTitle>

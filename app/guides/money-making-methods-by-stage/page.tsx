@@ -3,8 +3,8 @@ import Link from 'next/link'
 import { getCanonicalUrl, getHeadMetadata } from '../../../utils/SSRUtils'
 import { JsonLd } from '../../../components/JsonLd/JsonLd'
 
-const LAST_UPDATED_ISO = '2026-12-20'
-const LAST_UPDATED_LABEL = 'December 20, 2026'
+const LAST_UPDATED_ISO = '2027-01-02'
+const LAST_UPDATED_LABEL = 'January 2, 2027'
 
 const TITLE = 'Hypixel Skyblock Money Making by Stage 2027: Early, AFK, Endgame'
 const DESCRIPTION =
@@ -32,40 +32,41 @@ type Method = {
 }
 
 const EARLY_GAME: Method[] = [
-    { slug: 'arachne', name: 'Arachne', rate: '~6.3M', hours: '24', contributors: 89, note: 'The estimate assumes a group hosting the stronger boss and a top-five damage finish. Soul String can be sold to NPCs.' },
-    { slug: 'garden-visitors', name: 'Garden Visitors', rate: '~2.0M', hours: '236', contributors: 315, note: 'SkyBlock Level 5. Visitors consume crops in exchange for rewards such as Copper and Garden XP.' },
-    { slug: 'wheat-farming', name: 'Wheat Farming', rate: '~5.3M', hours: '43', contributors: 98, note: 'SkyBlock Level 5 to unlock the Garden' },
-    { slug: 'mithril-mining', name: 'Mithril Mining', rate: '~3.1M', hours: '723', contributors: 570, note: 'Mining XII and Rhys’s quest for the Dwarven Mines' },
-    { slug: 'mushroom-farming', name: 'Mushroom Farming', rate: '~12.3M', hours: '109', contributors: 122, note: 'Garden IX, with rates dependent on gear' },
-    { slug: 'sugar-cane-farming', name: 'Sugar Cane Farming', rate: '~14.9M', hours: '52', contributors: 116, note: 'Garden V, with rates dependent on gear' },
-    { slug: 'ender-nodes', name: 'Ender Nodes', rate: '~2.5M', hours: '13', contributors: 64, note: 'Combat XII for The End' },
-    { slug: 'f4', name: 'Dungeon F4', rate: '~1.8M', hours: '41', contributors: 173, note: 'Combat XV, Catacombs IX and a Floor III clear' }
+    { slug: 'arachne', name: 'Arachne', rate: '~6.1M', hours: '21', contributors: 81, note: 'The estimate assumes a group hosting the stronger boss and a top-five damage finish. Soul String can be sold to NPCs.' },
+    { slug: 'garden-visitors', name: 'Garden Visitors', rate: '~1.9M', hours: '269', contributors: 363, note: 'SkyBlock Level 5. Visitors consume crops in exchange for rewards such as Copper and Garden XP.' },
+    { slug: 'wheat-farming', name: 'Wheat Farming', rate: '~5.1M', hours: '59', contributors: 153, note: 'SkyBlock Level 5 to unlock the Garden' },
+    { slug: 'mithril-mining', name: 'Mithril Mining', rate: '~2.3M', hours: '717', contributors: 577, note: 'Mining XII and Rhys’s quest for the Dwarven Mines' },
+    { slug: 'mushroom-farming', name: 'Mushroom Farming', rate: '~9.4M', hours: '110', contributors: 125, note: 'Garden IX, with rates dependent on gear' },
+    { slug: 'sugar-cane-farming', name: 'Sugar Cane Farming', rate: '~17.9M', hours: '71', contributors: 150, note: 'Garden V, with rates dependent on gear' },
+    { slug: 'ender-nodes', name: 'Ender Nodes', rate: '~1.5M', hours: '19', contributors: 92, note: 'Combat XII for The End' },
+    { slug: 'f4', name: 'Dungeon F4', rate: '~1.4M', hours: '65', contributors: 157, note: 'Combat XV, Catacombs IX and a Floor III clear' }
 ]
 
 const MID_GAME: Method[] = [
-    { slug: 'glacite-mineshafts', name: 'Glacite Mineshafts', rate: '~61.5M', hours: '623', contributors: 446, note: 'Heart of the Mountain VII and access to the Glacite Tunnels' },
-    { slug: 'fig-foraging', name: 'Fig Foraging', rate: '~12.8M', hours: '223', contributors: 288, note: 'Foraging XII for Galatea' },
-    { slug: 'coal-mining', name: 'Coal Mining', rate: '~33.7M', hours: '91', contributors: 145, note: 'Mining XII and Heart of the Mountain IV for the Crystal Hollows' },
-    { slug: 'flint-mining', name: 'Flint Mining', rate: '~35.7M', hours: '26', contributors: 48, note: 'Check the smaller sample and current Enchanted Flint price' },
-    { slug: 'cactus-farming', name: 'Cactus Farming', rate: '~13.7M', hours: '7', contributors: 51, note: 'Garden VII. The sample is small and the rate depends on gear.' },
-    { slug: 'automaton', name: 'Automaton', rate: '~16.9M', hours: '19', contributors: 91, note: 'Mining XII and Heart of the Mountain IV for the Crystal Hollows' },
-    { slug: 'revenant-slayer', name: 'Revenant Slayer', rate: '~6.8M', hours: '100', contributors: 191, note: 'Start with a boss tier you can clear consistently and account for quest fees' },
-    { slug: 'tarantula-slayer', name: 'Tarantula Slayer', rate: '~14.7M', hours: '113', contributors: 122, note: 'Revenant Horror Tier II clear' },
-    { slug: 'sven-slayer', name: 'Sven Slayer', rate: '~27.1M', hours: '403', contributors: 254, note: 'Tarantula Broodfather Tier II clear' }
+    { slug: 'glacite-mineshafts', name: 'Glacite Mineshafts', rate: 'Depends on the run', hours: '341', contributors: 320, note: 'Heart of the Mountain VII and access to the Glacite Tunnels' },
+    { slug: 'fig-foraging', name: 'Fig Foraging', rate: '~12.5M', hours: '266', contributors: 310, note: 'Foraging XII for Galatea' },
+    { slug: 'coal-mining', name: 'Coal Mining', rate: '~12.4M', hours: '46', contributors: 141, note: 'Mining XII and Heart of the Mountain IV for the Crystal Hollows' },
+    { slug: 'topaz-mining', name: 'Topaz Mining', rate: '~35.4M', hours: '45', contributors: 86, note: 'Mining XII, Heart of the Mountain IV for the Crystal Hollows and Breaking Power 8' },
+    { slug: 'flint-mining', name: 'Flint Mining', rate: '~23.3M', hours: '34', contributors: 75, note: 'Check the smaller sample and current Enchanted Flint price' },
+    { slug: 'cactus-farming', name: 'Cactus Farming', rate: '~20.4M', hours: '47', contributors: 119, note: 'Garden VII. The rate depends on gear.' },
+    { slug: 'automaton', name: 'Automaton', rate: '~22.7M', hours: '36', contributors: 87, note: 'Mining XII and Heart of the Mountain IV for the Crystal Hollows' },
+    { slug: 'revenant-slayer', name: 'Revenant Slayer', rate: '~11.1M', hours: '245', contributors: 286, note: 'Start with a boss tier you can clear consistently and account for quest fees' },
+    { slug: 'tarantula-slayer', name: 'Tarantula Slayer', rate: '~10.9M', hours: '129', contributors: 154, note: 'Revenant Horror Tier II clear' },
+    { slug: 'sven-slayer', name: 'Sven Slayer', rate: '~22.1M', hours: '318', contributors: 252, note: 'Tarantula Broodfather Tier II clear' }
 ]
 
 const ENDGAME: Method[] = [
-    { slug: 'kuudra-t5', name: 'Kuudra T5 (Infernal)', rate: '~97.3M', hours: '16', contributors: 29, note: 'Combat XXII, Fiery clear and 12,000 faction reputation' },
-    { slug: 'x-y-and-z-mystic-marsh', name: 'X, Y and Z (Mystic Marsh)', rate: '~15.3M', hours: '3', contributors: 8, note: 'Combat XXII. The very small sample gives a noisy estimate.' },
-    { slug: 'moonglade-sea-creatures-hunting', name: 'Moonglade Sea Creatures (Hunting)', rate: '~15.4M', hours: '38', contributors: 75, note: 'Foraging XII and Fishing XX' },
-    { slug: 'm7', name: 'Dungeon M7', rate: '~20.2M', hours: '214', contributors: 118, note: 'Combat XV, Catacombs XXXVI and a Master Mode Floor VI clear' },
-    { slug: 'blaze-slayer', name: 'Blaze Slayer', rate: '~42.1M', hours: '150', contributors: 133, note: 'Combat XXII and a Voidgloom Seraph Tier III clear' }
+    { slug: 'kuudra-t5', name: 'Kuudra T5 (Infernal)', rate: 'Depends on the run', hours: '34', contributors: 35, note: 'Combat XXII, Fiery clear and 12,000 faction reputation' },
+    { slug: 'x-y-and-z-mystic-marsh', name: 'X, Y and Z (Mystic Marsh)', rate: '~39.4M', hours: '8', contributors: 11, note: 'Combat XXII. The very small sample gives a noisy estimate.' },
+    { slug: 'moonglade-sea-creatures-hunting', name: 'Moonglade Sea Creatures (Hunting)', rate: '~17.8M', hours: '62', contributors: 71, note: 'Foraging XII and Fishing XX' },
+    { slug: 'm7', name: 'Dungeon M7', rate: '~21.3M', hours: '268', contributors: 128, note: 'Combat XV, Catacombs XXXVI and a Master Mode Floor VI clear' },
+    { slug: 'blaze-slayer', name: 'Blaze Slayer', rate: '~28.1M', hours: '208', contributors: 153, note: 'Combat XXII and a Voidgloom Seraph Tier III clear' }
 ]
 
 const FAQ: { question: string; answer: string }[] = [
     {
         question: 'Which money making method is best for my stage?',
-        answer: 'Early on, start with Garden wheat or Ender Nodes. Arachne can also work if you can contribute enough damage for loot. Try coal mining or cactus farming in the mid game. For late game, compare Glacite Mineshafts, Kuudra T5, M7 and Blaze Slayer using both the rate and sample size. Check the live ranking at sky.coflnet.com/tasks for current values.'
+        answer: 'Early on, start with Garden wheat or Ender Nodes. Arachne can also work if you can contribute enough damage for loot. Try topaz mining or cactus farming in the mid game. For late game, compare M7 and Blaze Slayer using both the rate and sample size. Glacite Mineshafts and Kuudra T5 depend on the run, so check their live task pages. Check the live ranking at sky.coflnet.com/tasks for current values.'
     },
     {
         question: 'What is the best way to make money with no coins?',
@@ -144,7 +145,7 @@ export default function MoneyMakingMethodsByStagePage() {
                 </p>
 
                 <div className="alert alert-info my-4" role="note">
-                    <strong>Numbers in this guide are a snapshot.</strong> Values are rounded from the December 20, 2026 SkyCofl community estimates and include some tracked or modeled costs. The linked <Link href="/tasks">live tasks page</Link> is the source of truth.
+                    <strong>Numbers in this guide are a snapshot.</strong> Values are rounded from the January 2, 2027 SkyCofl community estimates and include some tracked or modeled costs. The linked <Link href="/tasks">live tasks page</Link> is the source of truth.
                 </div>
 
                 <h2>Short answer: which method fits your stage?</h2>
@@ -167,7 +168,7 @@ export default function MoneyMakingMethodsByStagePage() {
                             <tr>
                                 <td>Mid game, want steady coins</td>
                                 <td>
-                                    <Link href="/tasks/glacite-mineshafts">Glacite Mineshafts</Link>, <Link href="/tasks/coal-mining">coal</Link>,{' '}
+                                    <Link href="/tasks/topaz-mining">Topaz</Link>,{' '}
                                     <Link href="/tasks/cactus-farming">cactus</Link>
                                 </td>
                             </tr>
@@ -207,7 +208,7 @@ export default function MoneyMakingMethodsByStagePage() {
 
                 <h3>Ender Nodes and Empty Chum Buckets</h3>
                 <p>
-                    Both methods have task pages. Ender Nodes has community data in the December snapshot. The Chum Bucket estimate is formula-based, so check the current prices before crafting.
+                    Both methods have task pages. Ender Nodes has community data in the January snapshot. The Chum Bucket estimate rests on under three tracked hours, so check the current prices before crafting.
                 </p>
                 <ul>
                     <li>
@@ -233,7 +234,7 @@ export default function MoneyMakingMethodsByStagePage() {
                 </p>
                 <MethodTable methods={MID_GAME} />
                 <p>
-                    Flint mining in the Spider&apos;s Den has no hard requirement, but its value rests on few contributors and most of it comes from Enchanted Flint, so check that price first. The Crystal Hollows requires Heart of the Mountain IV. <a href="https://hypixelskyblock.minecraft.wiki/w/Crystal_Hollows">Crystal Hollows access</a>. For coal and gemstone mining the payout depends heavily on Mining Speed and Fortune. After the 0.27.3 patch many
+                    Flint mining in the Spider&apos;s Den only needs Combat I, but most of its value comes from Enchanted Flint, so check that price first. The Crystal Hollows requires Heart of the Mountain IV. <a href="https://hypixelskyblock.minecraft.wiki/w/Crystal_Hollows">Crystal Hollows access</a>. For coal and gemstone mining the payout depends heavily on Mining Speed and Fortune. After the 0.27.3 patch many
                     gemstone NPC sell prices were raised, so compare the NPC payout with the Bazaar before selling. <a href="https://hypixel.net/threads/hypixel-skyblock-0-27-3-magic-find-rework-accessory-bag-revamp-and-more.6169127/">Hypixel 0.27.3 patch notes</a>
                 </p>
 
@@ -250,11 +251,11 @@ export default function MoneyMakingMethodsByStagePage() {
 
                 <h3>How much data sits behind each value</h3>
                 <p>
-                    The December 20 estimate for Kuudra T5 used about 16 tracked hours from 29 contributors, and Mystic Marsh X, Y and Z used roughly three hours. M7 and Blaze Slayer draw on larger samples. A rare drop can dominate a short sample. Open each task page to check the latest sample before buying gear.
+                    The January 2 estimate for Mystic Marsh X, Y and Z used roughly eight hours from 11 contributors. M7 and Blaze Slayer draw on larger samples. A rare drop can dominate a short sample. Open each task page to check the latest sample before buying gear.
                 </p>
 
                 <p>
-                    <Link href="/tasks/lunar-moth-trapping">Lunar Moth Trapping</Link> uses a baited trap in the Garden. The December 20 sample was around −1.3M coins per hour across eight contributors after bait costs. Check the value of the bait and the drops before investing in traps.
+                    <Link href="/tasks/lunar-moth-trapping">Lunar Moth Trapping</Link> uses a baited trap in the Garden. The January 2 sample was around −4.0M coins per hour across 13 contributors after bait costs. Check the value of the bait and the drops before investing in traps.
                 </p>
 
                 <h2>AFK, low effort and passive money making (coins per day)</h2>
@@ -274,7 +275,7 @@ export default function MoneyMakingMethodsByStagePage() {
                     </li>
                     <li>
                         <strong>Experimentation Table:</strong> a daily, low effort activity on your private island (needs Enchanting X) that the{' '}
-                        <Link href="/tasks/experimentation-table">live task</Link> valued at roughly 16M per tracked hour in the December snapshot. Charges regenerate 24 hours after the
+                        <Link href="/tasks/experimentation-table">live task</Link> valued at roughly 23M per tracked hour in the January 2 snapshot. Charges regenerate 24 hours after the
                         last one is used, so compare proceeds per charge. <a href="https://hypixelskyblock.minecraft.wiki/w/Experimentation_Table">Experimentation Table</a>
                     </li>
                     <li>

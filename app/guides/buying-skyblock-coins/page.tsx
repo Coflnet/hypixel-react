@@ -3,8 +3,8 @@ import Link from "next/link";
 import { Card, CardBody, CardTitle, CardText, Col, Container, Row } from "react-bootstrap";
 import { getHeadMetadata, getCanonicalUrl } from "../../../utils/SSRUtils";
 
-const LAST_UPDATED_ISO = "2026-12-20";
-const LAST_UPDATED_LABEL = "December 20, 2026";
+const LAST_UPDATED_ISO = "2027-01-02";
+const LAST_UPDATED_LABEL = "January 2, 2027";
 
 export const metadata: Metadata = getHeadMetadata(
     "Buying Hypixel Skyblock Coins: Read This Before You Risk a Ban",
@@ -79,7 +79,7 @@ export default function BuyingCoinsGuidePage() {
                             </CardText>
                             <ul>
                                 <li><strong>Bazaar Flipping (Beginner → Advanced):</strong> Start with <Link href="/bazaar">Bazaar Flips</Link>, then upgrade to <Link href="/premiumBazaar">Premium Bazaar</Link> for demand-spread flips. In-game, use <Link href="/wiki/mod-commands#bazaarcommand-alias-bz">/cofl bazaar</Link>.</li>
-                                <li><strong>AH Flipping (Intermediate):</strong> Use <Link href="/flipper">AH Flipper</Link> and <Link href="/wiki/mod-commands#ahflipscommand">/cofl ahflips</Link> to find undervalued listings and relist for profit.</li>
+                                <li><strong>AH Flipping (Intermediate):</strong> Use <Link href="/flipper">AH Flipper</Link>, or <Link href="/wiki/mod-commands#ahflipscommand">/cofl ahflips</Link> with Premium, to find undervalued listings and relist for profit.</li>
                                 <li><strong>Craft & Forge Flips:</strong> Check <Link href="/crafts">Craft Flips</Link> and the <Link href="/wiki/mod-commands#forgecommand">/cofl forge</Link> command to turn ingredients into profit.</li>
                                 <li><strong>Data-Driven Decisions:</strong> Track earnings with <Link href="/wiki/mod-commands#profitcommand">/cofl profit</Link> and review history with <Link href="/wiki/mod-commands#flipscommand">/cofl flips</Link>.</li>
                             </ul>

@@ -3,8 +3,8 @@ import Link from 'next/link'
 import { getCanonicalUrl, getHeadMetadata } from '../../../utils/SSRUtils'
 import { JsonLd } from '../../../components/JsonLd/JsonLd'
 
-const LAST_UPDATED_ISO = '2026-12-20'
-const LAST_UPDATED_LABEL = 'December 20, 2026'
+const LAST_UPDATED_ISO = '2027-01-02'
+const LAST_UPDATED_LABEL = 'January 2, 2027'
 
 const TITLE = 'Is Kat Upgrading Profitable? Kat Flips Guide (Hypixel Skyblock)'
 const DESCRIPTION =
@@ -54,7 +54,7 @@ const FAQ: { question: string; answer: string }[] = [
     },
     {
         question: 'What are the best Kat flips right now?',
-        answer: 'The ranking changes with the market, so check the live Kat flips page at sky.coflnet.com/kat and sort by profit or profit per time. In the November 2026 snapshot, Epic to Legendary upgrades such as Crow, Turtle, Giraffe and Parrot topped the list, while Endermite and Sheep were fast options.'
+        answer: 'The ranking changes with the market, so check the live Kat flips page at sky.coflnet.com/kat and sort by profit or profit per time. In the November 2026 snapshot, Epic to Legendary upgrades such as Crow, Turtle, Giraffe and Parrot topped the list, while Endermite and Sheep were fast options. By January 2, 2027, Crow, Turtle and Parrot had lost most of their margin.'
     },
     {
         question: 'How do I calculate a Kat flip?',
@@ -140,7 +140,7 @@ export default function KatFlipsGuidePage() {
                 </p>
 
                 <div className="alert alert-info my-4" role="note">
-                    <strong>Market numbers are from November 2026.</strong> The rounded prices, profits and volumes illustrate what the tool showed then. Upgrade
+                    <strong>Market numbers are from November 2026.</strong> The rounded prices, profits and volumes illustrate what the tool showed then. Several of these margins were much smaller by January 2, 2027. Upgrade
                     durations use the listed base timers. Use the <Link href="/kat">live Kat flips</Link> and recent sales on the linked item pages before buying.
                 </div>
 
@@ -248,8 +248,9 @@ export default function KatFlipsGuidePage() {
                 <p>Compare the skip cost with what a day of your slot is worth:</p>
                 <ul>
                     <li>
-                        A pet that earns about 90k per hour is worth about 2.2M per day of slot time, so skipping days at around 600k to 700k per day makes sense
-                        if you can immediately start another flip.
+                        A pet that earns about 90k per hour is worth about 2.2M per day of slot time, so a skip at around 600k to 700k per day makes sense
+                        if you can immediately start another flip. Recalculate with today&apos;s profit first: at 30k per hour a day is worth only
+                        about 0.7M, which barely covers a Kat Flower at that price.
                     </li>
                     <li>
                         A pet that earns about 35k per hour is worth about 0.84M per day, so the margin of a skip is thin once you count the skip cost and price

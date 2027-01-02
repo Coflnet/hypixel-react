@@ -3,8 +3,8 @@ import Link from "next/link";
 import { Card, CardBody, CardTitle, CardText, Col, Container, Row } from "react-bootstrap";
 import { getHeadMetadata, getCanonicalUrl } from "../../../utils/SSRUtils";
 
-const LAST_UPDATED_ISO = "2026-12-20";
-const LAST_UPDATED_LABEL = "December 20, 2026";
+const LAST_UPDATED_ISO = "2027-01-02";
+const LAST_UPDATED_LABEL = "January 2, 2027";
 
 export const metadata: Metadata = getHeadMetadata(
     "Best Starter Items Under 10M | Hypixel SkyBlock 2027",
@@ -250,7 +250,7 @@ export default function StarterItemsUnder10MPage() {
                                 </thead>
                                 <tbody>
                                     <tr>
-                                        <td>Rotten Flesh (488 → 661)</td>
+                                        <td>Enchanted Rotten Flesh (488 → 661)</td>
                                         <td>173</td>
                                         <td>819</td>
                                         <td>141,687</td>
@@ -260,14 +260,14 @@ export default function StarterItemsUnder10MPage() {
                                         <td>539,680</td>
                                     </tr>
                                     <tr>
-                                        <td>Sugar Cane (108,000 → 113,000)</td>
-                                        <td>5,000</td>
-                                        <td>3</td>
-                                        <td>15,000</td>
-                                        <td>10,763</td>
+                                        <td>Enchanted Sugar Cane (50,674.2 → 52,449.6)</td>
+                                        <td>1,775.4</td>
+                                        <td>7</td>
+                                        <td>12,428</td>
+                                        <td>7,838</td>
                                         <td>30 min</td>
                                         <td>2</td>
-                                        <td>21,525</td>
+                                        <td>15,677</td>
                                     </tr>
                                     <tr>
                                         <td>Slimeball (949 → 1,072)</td>
@@ -280,7 +280,7 @@ export default function StarterItemsUnder10MPage() {
                                         <td>138,425</td>
                                     </tr>
                                     <tr>
-                                        <td>Rotten Flesh (partial fill at 488 → 661)</td>
+                                        <td>Enchanted Rotten Flesh (partial fill at 488 → 661)</td>
                                         <td>173</td>
                                         <td>400 filled</td>
                                         <td>69,200</td>
