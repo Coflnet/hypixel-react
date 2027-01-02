@@ -2,7 +2,7 @@
 import { Badge, OverlayTrigger, Tooltip } from 'react-bootstrap'
 import { capitalize, getConfidenceBg, getMeasuredLabel, isMeasured, type BasisInfo } from './taskSetupUtils'
 
-const ESTIMATE_HINT = 'Not enough player data yet, modelled from stats'
+const ESTIMATE_HINT = 'Suggested gear, what this setup earns has not been measured directly'
 
 function EstimateBadge() {
     return (
