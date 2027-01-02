@@ -66,6 +66,17 @@ const nextConfig = {
                 source: '/tasks/crimson-fishing-hunting',
                 destination: '/tasks/crimson-fishing',
                 permanent: true
+            },
+            {
+                // merged like Crimson Fishing: whether a shard dropped no longer picks the task
+                source: '/tasks/ghost-hunting',
+                destination: '/tasks/ghost-the-mist',
+                permanent: true
+            },
+            {
+                source: '/tasks/bayou-fishing-hunting',
+                destination: '/tasks/bayou-fishing',
+                permanent: true
             }
         ]
     },
