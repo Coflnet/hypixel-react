@@ -58,6 +58,9 @@ function SetupNote({ setup }: { setup: PublicTaskGearSetup }) {
     if (setup.status === 'baseline' && !setup.locked) {
         return <div className="small text-muted">{formatMaybeCoins(setup.coinsPerHour)} coins/h</div>
     }
+    if (setup.status === 'upgrade' && !setup.locked && setup.deltaCoinsPerHour == null) {
+        return <div className="small text-muted">Extra profit not known</div>
+    }
     if (setup.noProfitGain) {
         return <div className="small text-muted">No extra profit on this task</div>
     }

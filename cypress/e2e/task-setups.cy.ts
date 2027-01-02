@@ -110,13 +110,14 @@ describe('Task gear setups', () => {
         const budget = publicTaskSetups.setups[0]
         cy.intercept('GET', '**/api/tasks/gear-task/setups', {
             statusCode: 200,
-            body: { ...publicTaskSetups, setups: [{ ...budget, basis: 'estimate', items: budget.items.map(item => ({ ...item, modifiersMeasured: false })) }] }
+            body: { ...publicTaskSetups, setups: [{ ...budget, basis: 'estimate', coinsPerHour: null, deltaCoinsPerHour: null, paybackHoursBorrow: null, paybackHoursFull: null, netGain10h: null, netGain50h: null, items: budget.items.map(item => ({ ...item, modifiersMeasured: false })) }] }
         })
         visitSignedIn()
 
         cy.get('[data-basis="estimate"]').should('have.text', 'Estimate').trigger('mouseover')
-        cy.contains('Not enough player data yet, modelled from stats').should('be.visible')
+        cy.contains('Suggested gear, what this setup earns has not been measured directly').should('be.visible')
         cy.get('[data-cy="item-acquisition"]').should('contain.text', 'modifiers not measured')
+        ROW('Budget upgrade').should('contain.text', 'Extra profit not known')
     })
 
     it('copies the view auction command of the buy now button', () => {
