@@ -28,7 +28,11 @@ describe('Task details', () => {
     })
 
     it('redirects the pages of merged tasks', () => {
-        const merged = { 'ghost-hunting': 'ghost-the-mist', 'bayou-fishing-hunting': 'bayou-fishing' }
+        const merged = {
+            'ghost-hunting': 'ghost-the-mist',
+            'bayou-fishing-hunting': 'bayou-fishing',
+            'water-fishing-hunting': 'water-fishing'
+        }
         Object.entries(merged).forEach(([from, to]) => {
             cy.request({ url: `/tasks/${from}`, followRedirect: false }).then(response => {
                 expect(response.status).to.equal(308)

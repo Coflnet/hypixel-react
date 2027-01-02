@@ -3,8 +3,8 @@ import Link from "next/link";
 import { Card, CardBody, CardTitle, CardText, Col, Container, Row } from "react-bootstrap";
 import { getHeadMetadata, getCanonicalUrl } from "../../../utils/SSRUtils";
 
-const LAST_UPDATED_ISO = "2026-12-20";
-const LAST_UPDATED_LABEL = "December 20, 2026";
+const LAST_UPDATED_ISO = "2027-01-02";
+const LAST_UPDATED_LABEL = "January 2, 2027";
 
 export const metadata: Metadata = getHeadMetadata(
     "Best Items to Flip Right Now | Hypixel SkyBlock Bazaar",
@@ -46,7 +46,7 @@ export default function BestItemToFlipRightNowPage() {
                                 <li><strong>Verify liquidity:</strong> Use 1M+ and &lt;100k units/day as example volume screens. Check both instant buys and instant sells, and compare the activity with your proposed quantity.{" "}<a href="https://hypixelskyblock.minecraft.wiki/w/Bazaar#Mechanics">Bazaar Advanced mode</a></li>
                             </ul>
                             <CardText>
-                                <strong>Pro tip:</strong> Use <code>/cofl bazaar &lt;item&gt;</code> in game to search the SkyCofl mod&apos;s flip list. Hover the result for price, fee, profit per hour, and sales-volume estimates.{" "}<Link href="/wiki/bazaar-flips#searching-and-paging-the-spread-list">Bazaar command reference</Link>
+                                <strong>Pro tip:</strong> Use <code>/cofl bazaar &lt;item&gt;</code> in game to search the SkyCofl mod&apos;s flip list. Without Starter Premium the list shows a sample and a search hides the two top entries. Hover the result for price, fee, profit per hour, and sales-volume estimates.{" "}<Link href="/wiki/bazaar-flips#searching-and-paging-the-spread-list">Bazaar command reference</Link>
                             </CardText>
 
                             <CardTitle as="h3">2. Top Movers (Spotting Market Trends)</CardTitle>

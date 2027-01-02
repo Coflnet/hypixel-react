@@ -3,8 +3,8 @@ import Link from "next/link";
 import { Card, CardBody, CardTitle, CardText, Col, Container, Row } from "react-bootstrap";
 import { getHeadMetadata, getCanonicalUrl } from "../../../utils/SSRUtils";
 
-const LAST_UPDATED_ISO = "2026-12-20";
-const LAST_UPDATED_LABEL = "December 20, 2026";
+const LAST_UPDATED_ISO = "2027-01-02";
+const LAST_UPDATED_LABEL = "January 2, 2027";
 
 export const metadata: Metadata = getHeadMetadata(
     "Optimal Minion Setups for Maximum Passive Income | Complete ROI Guide",
@@ -182,7 +182,7 @@ export default function OptimalMinionSetupsPage() {
                                 <strong>Why:</strong> Automatically compacts compatible items into enchanted forms. A Snow Minion can store Enchanted Snow Blocks instead of loose Snowballs, freeing space for production between collections.
                             </CardText>
                             <CardText>
-                                <strong>Cost:</strong> The December 20 Bazaar snapshot showed about 108k to buy instantly.
+                                <strong>Cost:</strong> The January 2 Bazaar snapshot showed about 180k to buy instantly.
                                 Check <Link href="/item/SUPER_COMPACTOR_3000">current pricing</Link>.
                             </CardText>
                             <CardText>
@@ -208,7 +208,7 @@ export default function OptimalMinionSetupsPage() {
                                 <strong>Why:</strong> Extends working range by one block and adds 5% minion speed. Attach Minion Storage to increase storage capacity.
                             </CardText>
                             <CardText>
-                                <strong>Cost:</strong> Check the <Link href="/item/MINION_EXPANDER">current price</Link> and account for the additional working space it requires.
+                                <strong>Cost:</strong> Check the <Link href="/item/MINION_EXPANDER">current price</Link>. The speed boost works even if you do not clear the additional space.
                             </CardText>
                             <CardText>
                                 <strong>When to buy:</strong> When the extra speed or range is worth using one of your upgrade slots.

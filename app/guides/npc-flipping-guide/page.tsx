@@ -2,8 +2,8 @@ import { Metadata } from "next";
 import Link from "next/link";
 import { Card, CardBody, CardText, CardTitle, Col, Container, Row } from "react-bootstrap";
 import { getCanonicalUrl, getHeadMetadata } from "../../../utils/SSRUtils";
-const LAST_UPDATED_ISO = "2026-12-20";
-const LAST_UPDATED_LABEL = "December 20, 2026";
+const LAST_UPDATED_ISO = "2027-01-02";
+const LAST_UPDATED_LABEL = "January 2, 2027";
 export const metadata: Metadata = getHeadMetadata(
     "Hypixel SkyBlock NPC Flipping Guide | NPC to Bazaar, AH & Reverse",
     "Buy from NPCs and resell on the Bazaar or Auction House, or buy from players and sell to NPCs. Includes stock limits, trading fees, and worked examples.",
@@ -38,7 +38,7 @@ export default function NpcFlippingGuidePage() {
 
                             <CardTitle as="h2" className="mt-4">The Three NPC Routes</CardTitle>
                             <ul>
-                                <li><strong>NPC to Bazaar:</strong> Fast route for bulk materials. Buy from NPCs and sell to Bazaar buy orders.</li>
+                                <li><strong>NPC to Bazaar:</strong> Fast route for bulk materials. Buy from NPCs and sell through a Bazaar sell offer, or instantly if the buy orders pay enough.</li>
                                 <li><strong>NPC to Auction House:</strong> Slower route for niche items. Potentially larger margins, with sale frequency varying by item.</li>
                                 <li><strong>Reverse NPC (Bazaar/AH to NPC):</strong> Buy below the merchant payout and sell to a merchant with sufficient remaining sell allowance.</li>
                             </ul>
@@ -57,8 +57,10 @@ export default function NpcFlippingGuidePage() {
                             </ol>
                             <CardTitle as="h4">Walkthrough example with Packed Ice</CardTitle>
                             <CardText>
-                                The Builder stocks Packed Ice at a base price of 9 coins. If the Bazaar&apos;s instant-sell quote were 12 coins each, a stack would cost
-                                576 coins and sell for 768 before the standard 1.25% Bazaar tax, leaving about 182 coins of profit. See the{' '}
+                                The Builder stocks Packed Ice at a base price of 9 coins, so a stack costs 576 coins. If your Bazaar sell offer fills
+                                at 20 coins each, the stack returns 1,264 coins after the standard 1.25% Bazaar tax, or about 688 profit. If you sell instantly
+                                to a buy order at 1 coin each, you get about 63 coins and lose about 513. Check the{' '}
+                                <Link href="/item/PACKED_ICE">current Packed Ice prices</Link> before buying. See the{' '}
                                 <a href="https://hypixelskyblock.minecraft.wiki/w/Packed_Ice#Shop_Purchases">Packed Ice shop entry</a> and{' '}
                                 <a href="https://hypixelskyblock.minecraft.wiki/w/Bazaar#Trading">Bazaar trading rules</a>.
                             </CardText>
@@ -114,7 +116,7 @@ export default function NpcFlippingGuidePage() {
                             <ul>
                                 <li><strong>Volume over Margin:</strong> A 3% margin that fills often can earn more than a 20% margin with few sales.</li>
                                 <li><strong>Net Profit:</strong> Always factor AH and Bazaar taxes into your target margin.</li>
-                                <li><strong>NPC purchase stock:</strong> Stackable Bazaar goods generally have a 640-item daily stock per merchant. Some shops share stock. Diaz&apos;s Shopping Spree raises eligible limits tenfold. See the <a href="https://hypixelskyblock.minecraft.wiki/w/Coins#Markets_and_Trading">merchant stock rules</a>.</li>
+                                <li><strong>NPC purchase stock:</strong> Many shop materials have a daily buy limit of 640. Some shops share stock. Diaz&apos;s Shopping Spree raises eligible limits tenfold. See the <a href="https://hypixelskyblock.minecraft.wiki/w/Shops">merchant stock rules</a>.</li>
                                 <li><strong>NPC sale cap:</strong> The 500M coin daily cap resets at midnight UTC. See the <a href="https://hypixel.net/threads/hypixel-skyblock-0-23-5-dungeonbreaker-pity-system-ironman-ws-and-more.5998589/">official sell-cap change</a> and <a href="https://hypixelskyblock.minecraft.wiki/w/Coins#Selling">reset details</a>.</li>
                             </ul>
 

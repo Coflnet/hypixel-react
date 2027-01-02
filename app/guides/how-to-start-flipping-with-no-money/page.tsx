@@ -3,8 +3,8 @@ import Link from "next/link";
 import { Card, CardBody, CardTitle, CardText, Col, Container, Row } from "react-bootstrap";
 import { getHeadMetadata, getCanonicalUrl } from "../../../utils/SSRUtils";
 
-const LAST_UPDATED_ISO = "2026-12-20";
-const LAST_UPDATED_LABEL = "December 20, 2026";
+const LAST_UPDATED_ISO = "2027-01-02";
+const LAST_UPDATED_LABEL = "January 2, 2027";
 
 export const metadata: Metadata = getHeadMetadata(
     "How to Start Flipping with No Money | Hypixel SkyBlock",
@@ -102,15 +102,15 @@ export default function HowToStartFlippingWithNoMoneyPage() {
                             </CardText>
                             <ul>
                                 <li><strong>How it works:</strong> Buy from a merchant and sell on the Bazaar when the expected after-tax sale covers the purchase cost.</li>
-                                <li><strong>Items to price-check:</strong> The Bazaar quotes below are hypothetical.
+                                <li><strong>Items to price-check:</strong> The Bazaar quotes below are hypothetical unless dated.
                                     <ul>
                                         <li>Oak Log: <a href="https://hypixelskyblock.minecraft.wiki/w/Lumber_Merchant">Lumber Merchant</a> 5 coins each. Check the spread if the Bazaar quote is 20–25.</li>
                                         <li>Acacia Log: Lumber Merchant 5 coins each. Check the spread if the Bazaar quote is 30–40.</li>
                                         <li><a href="https://hypixelskyblock.minecraft.wiki/w/Sand#Shop_Purchase">Sand</a>: Builder base price 2 coins each. Check the spread if the Bazaar quote is 10–15.</li>
-                                        <li><a href="https://hypixelskyblock.minecraft.wiki/w/Gravel#Shop_Purchase">Gravel</a>: Pat sells 15 for 65 coins. Check the spread if the Bazaar quote is 8–12 per block.</li>
+                                        <li><a href="https://hypixelskyblock.minecraft.wiki/w/Gravel#Shop_Purchase">Gravel</a>: Pat sells 15 for 65 coins, about 4.33 each. On January 2, 2027 the lowest Bazaar sell offer was 0.2 coins and there were no buy orders, so this one loses money.</li>
                                     </ul>
                                 </li>
-                                <li><strong>Sample daily goal:</strong> 100k–300k would require finding enough eligible items with profitable spreads. Check each <a href="https://hypixelskyblock.minecraft.wiki/w/Coins#Markets_and_Trading">merchant’s stock limits</a>.</li>
+                                <li><strong>Sample daily goal:</strong> 100k–300k would require finding enough eligible items with profitable spreads. Check each <a href="https://hypixelskyblock.minecraft.wiki/w/Shops">merchant’s stock limits</a>.</li>
                                 <li><strong>Planning window:</strong> A 14–20 day calendar budget can include unlocking the Bazaar, building working capital and days with few profitable trades.</li>
                                 <li><strong>Workflow:</strong>
                                     <ol>

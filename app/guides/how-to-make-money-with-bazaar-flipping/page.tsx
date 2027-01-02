@@ -3,8 +3,8 @@ import Link from "next/link";
 import { Card, CardBody, CardTitle, CardText, Col, Container, Row } from "react-bootstrap";
 import { getHeadMetadata, getCanonicalUrl } from "../../../utils/SSRUtils";
 
-const LAST_UPDATED_ISO = "2026-12-20";
-const LAST_UPDATED_LABEL = "December 20, 2026";
+const LAST_UPDATED_ISO = "2027-01-02";
+const LAST_UPDATED_LABEL = "January 2, 2027";
 
 export const metadata: Metadata = getHeadMetadata(
     "How to Make Money with Bazaar Flipping in Hypixel SkyBlock (2027)",
@@ -41,7 +41,7 @@ export default function HowToMakeMoneyWithBazaarFlippingPage() {
                                 <li><strong>Profit Per Hour:</strong> Net profit from completed flips ÷ elapsed hours</li>
                             </ul>
                             <CardText className="mt-3">
-                                Example: Buy 1,000 Nether Wart at 50 coins each and sell at 52. Gross profit is 2,000 coins. The default 1.25% sale tax costs 650, leaving 1,350. Ten identical completed flips would net 13,500 coins. At this rate your break-even exit is about 50.63 coins per unit before rounding (50 ÷ 0.9875).
+                                Example: Buy 1,000 units of an item at 50 coins each and sell at 52. Gross profit is 2,000 coins. The default 1.25% sale tax costs 650, leaving 1,350. Ten identical completed flips would net 13,500 coins. At this rate your break-even exit is about 50.63 coins per unit before rounding (50 ÷ 0.9875).
                             </CardText>
 
                             <CardTitle as="h2" className="mt-4">Step 1: Quick Start — Place Your First Flip</CardTitle>
@@ -74,8 +74,8 @@ export default function HowToMakeMoneyWithBazaarFlippingPage() {
 
                             <CardTitle as="h3">The Golden Rule: Turnover Beats Spread</CardTitle>
                             <ul>
-                                <li><strong>High Volume (1M+ daily units), Low Spread (2–3%):</strong> Check Mithril or Titanium as examples. If you net 2% on 10M and complete ten flips in a week, that is 2M per week or about 286K per day.</li>
-                                <li><strong>Medium Volume (500K daily units), Medium Spread (3–5%):</strong> Check Nether Wart. If you net 4% on 10M and complete five flips in a week, that is 2M per week or about 286K per day.</li>
+                                <li><strong>High Volume (1M+ daily units), Low Spread (3–4%):</strong> If you net 2% on 10M and complete ten flips in a week, that is 2M per week or about 286K per day.</li>
+                                <li><strong>Medium Volume (500K daily units), Medium Spread (5–6%):</strong> If you net 4% on 10M and complete five flips in a week, that is 2M per week or about 286K per day.</li>
                                 <li><strong>Low Volume (50K daily units), High Spread (20%+):</strong> A position can take weeks to exit. If you net 20% on 1M once in a 30-day month, that is 200K per month or about 6.7K per day.</li>
                             </ul>
                             <CardText className="mt-3">
@@ -101,7 +101,7 @@ export default function HowToMakeMoneyWithBazaarFlippingPage() {
                                 <li><strong><Link href="/bazaar">Bazaar Flips Tool</Link>:</strong> Sort by Profit/Hour or Volume. Open a candidate to inspect both sides of the order book and compare the current prices with its 7-day history.</li>
                                 <li><strong><Link href="/topMovers">Top Movers</Link>:</strong> See which items are trending up or down in price. Spot early shifts in demand and avoid items that are crashing.</li>
                                 <li><strong><Link href="/crafts">Crafts Tool</Link>:</strong> Identify items that are inputs for recipes. Crafting demand often spikes, creating flip opportunities.</li>
-                                <li><strong>SkyCofl Mod Commands:</strong> Use <code>/cofl bazaar &lt;item name&gt;</code> to search spreads, <code>/cofl bz</code> for your personal plan when signed in, and <code>/cofl bz history</code> to review completed flips. See the <Link href="/wiki/bazaar-flips">SkyCofl Bazaar command guide</Link>.</li>
+                                <li><strong>SkyCofl Mod Commands:</strong> Use <code>/cofl bazaar &lt;item name&gt;</code> to search spreads, <code>/cofl bz</code> for your personal plan when signed in, and <code>/cofl bz history</code> to review completed flips. Without Starter Premium the spread list shows a sample and a search hides the two top entries. See the <Link href="/wiki/bazaar-flips">SkyCofl Bazaar command guide</Link>.</li>
                                 <li><strong><Link href="/premiumBazaar">Premium Bazaar</Link>:</strong> Use demand-based planning to check orders against your budget, the live order book, and your open orders.</li>
                             </ul>
 
@@ -110,7 +110,7 @@ export default function HowToMakeMoneyWithBazaarFlippingPage() {
                                 Flipping carries risks. Prices can crash, items can lose demand, markets can shift overnight. Mitigate with:
                             </CardText>
                             <ul>
-                                <li><strong>Position Sizing:</strong> Never put more than 25% of capital on a single item. Spread 10-20 items across your portfolio.</li>
+                                <li><strong>Position Sizing:</strong> Never put more than 25% of capital on a single item. Spread 10-20 items across your portfolio. You have 14 slots for buy orders and sell offers together, or 28 with Bazaar Flipper II.</li>
                                 <li><strong>Price Crash Detection:</strong> Check 7-day price history on any item before buying. If price crashed recently, avoid it.</li>
                                 <li><strong>Volume Verification:</strong> If an item that once traded 100M units daily shows few trades in the last 24 hours, check current depth and demand before placing an order.</li>
                                 <li><strong>Stop-Loss Rules:</strong> If an item's price drops more than 5% from your buy price and volume dries up, sell at a small loss rather than hold and lose more.</li>
@@ -122,11 +122,11 @@ export default function HowToMakeMoneyWithBazaarFlippingPage() {
                                 Suppose you have 20M capital and set aside 17M across five items. The volumes, returns, and fill rates below are example inputs. The returns are after sale tax:
                             </CardText>
                             <ol>
-                                <li>Nether Wart (4M capital): 3% net return, 500K daily units. If two flips complete each week, profit is 240K.</li>
-                                <li>Mithril (3M capital): 2% net return, 1M daily units. If five flips complete each week, profit is 300K.</li>
-                                <li>Titanium (3M capital): 2.5% net return, 800K daily units. If three flips complete each week, profit is 225K.</li>
-                                <li>Glowstone Dust (4M capital): 3.5% net return, 300K daily units. If two flips complete each week, profit is 280K.</li>
-                                <li>Fine Sapphire Gemstone (3M capital): 2.8% net return, 600K daily units. If four flips complete each week, profit is 336K.</li>
+                                <li>Item A (4M capital): 3% net return, 500K daily units. If two flips complete each week, profit is 240K.</li>
+                                <li>Item B (3M capital): 2% net return, 1M daily units. If five flips complete each week, profit is 300K.</li>
+                                <li>Item C (3M capital): 2.5% net return, 800K daily units. If three flips complete each week, profit is 225K.</li>
+                                <li>Item D (4M capital): 3.5% net return, 300K daily units. If two flips complete each week, profit is 280K.</li>
+                                <li>Item E (3M capital): 2.8% net return, 600K daily units. If four flips complete each week, profit is 336K.</li>
                             </ol>
                             <CardText className="mt-3">
                                 <strong>Total weekly example: 1.381M, or about 197K per day.</strong> Four identical weeks would make 5.524M. A larger budget can only extend this result if each market can absorb the larger orders at the same prices and pace.

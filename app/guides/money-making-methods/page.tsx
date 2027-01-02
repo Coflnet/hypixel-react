@@ -3,12 +3,12 @@ import Link from "next/link";
 import { Card, CardBody, CardTitle, CardText, Col, Container, Row } from "react-bootstrap";
 import { getHeadMetadata, getCanonicalUrl } from "../../../utils/SSRUtils";
 
-const LAST_UPDATED_ISO = "2026-12-20";
-const LAST_UPDATED_LABEL = "December 20, 2026";
+const LAST_UPDATED_ISO = "2027-01-02";
+const LAST_UPDATED_LABEL = "January 2, 2027";
 
 export const metadata: Metadata = getHeadMetadata(
     "Best Money Making Methods in Hypixel Skyblock 2027 | Complete Comparison Guide",
-    "Complete comparison of major SkyBlock money-making methods: flipping, farming, slaying, mining, fishing, dungeons, minions, and more. Includes live coins/hour estimates, example budgets, entry requirements and the SkyCofl profit advisor.",
+    "Complete comparison of major SkyBlock money-making methods: flipping, farming, slaying, mining, fishing, dungeons, minions, and more. Includes coins/hour estimates with links to live rates, example budgets, entry requirements and the SkyCofl profit advisor.",
     undefined,
     [],
     "Hypixel SkyBlock Money Making Methods for 2027",
@@ -39,7 +39,7 @@ export default function MoneyMakingMethodsPage() {
 
                             <CardTitle as="h3" className="mt-4">Money Making Methods Comparison Chart</CardTitle>
                             <CardText>
-                                The budgets and time blocks are examples. Linked activity estimates use the December 20, 2026 community snapshot unless marked as variable. Rates depend on gear, luck and price. Some task estimates already include costs, such as paid dungeon chests and Kuudra keys. <Link href="/guides/money-making-methods-by-stage">Sample sizes and cost breakdowns</Link>
+                                The budgets and time blocks are examples. Linked activity estimates use the January 2, 2027 community snapshot unless marked as variable. Rates depend on gear, luck and price. Some task estimates already include costs, such as paid dungeon chests and Kuudra keys. <Link href="/guides/money-making-methods-by-stage">Sample sizes and cost breakdowns</Link>
                             </CardText>
                             <div className="table-responsive">
                                 <table className="table table-striped">
@@ -64,7 +64,7 @@ export default function MoneyMakingMethodsPage() {
                                         </tr>
                                         <tr>
                                             <td><strong>Farming (crops)</strong></td>
-                                            <td><Link href="/tasks/wheat-farming">~5.3M for Garden wheat</Link></td>
+                                            <td><Link href="/tasks/wheat-farming">~5.1M for Garden wheat</Link></td>
                                             <td>Starter tools</td>
                                             <td>20–40 min</td>
                                             <td>SkyBlock Level 5 for the Garden</td>
@@ -72,7 +72,7 @@ export default function MoneyMakingMethodsPage() {
                                         </tr>
                                         <tr>
                                             <td><strong>Slaying (Revenant/Tarantula)</strong></td>
-                                            <td><Link href="/tasks/revenant-slayer">~6.8M Revenant</Link> · <Link href="/tasks/tarantula-slayer">~14.7M Tarantula</Link></td>
+                                            <td><Link href="/tasks/revenant-slayer">~11.1M Revenant</Link> · <Link href="/tasks/tarantula-slayer">~10.9M Tarantula</Link></td>
                                             <td>20M–100M (gear)</td>
                                             <td>30–60 min</td>
                                             <td>Moderate</td>
@@ -80,7 +80,7 @@ export default function MoneyMakingMethodsPage() {
                                         </tr>
                                         <tr>
                                             <td><strong>Mining (Mithril/Gemstones)</strong></td>
-                                            <td><Link href="/tasks/mithril-mining">~3.1M for mithril</Link></td>
+                                            <td><Link href="/tasks/mithril-mining">~2.3M for mithril</Link></td>
                                             <td>Pickaxe and upgrades</td>
                                             <td>30–90 min</td>
                                             <td>Mining XII and Rhys&rsquo;s quest for the Dwarven Mines</td>
@@ -88,15 +88,15 @@ export default function MoneyMakingMethodsPage() {
                                         </tr>
                                         <tr>
                                             <td><strong>Fishing (Lava/Frozen)</strong></td>
-                                            <td><Link href="/tasks/winter-fishing">~12.5M for winter fishing</Link></td>
+                                            <td><Link href="/tasks/winter-fishing">~11.7M for winter fishing</Link></td>
                                             <td>Rod and bait</td>
                                             <td>30–60 min</td>
-                                            <td>Depends on location and rod</td>
+                                            <td>Depends on location and rod. Winter fishing only works while Jerry&rsquo;s Workshop is open</td>
                                             <td>Moderate</td>
                                         </tr>
                                         <tr>
                                             <td><strong>Dungeons (M7)</strong></td>
-                                            <td><Link href="/tasks/m7">~20.2M for M7</Link></td>
+                                            <td><Link href="/tasks/m7">~21.3M for M7</Link></td>
                                             <td>100M+ (gear)</td>
                                             <td>60–120 min</td>
                                             <td>High</td>
@@ -104,7 +104,7 @@ export default function MoneyMakingMethodsPage() {
                                         </tr>
                                         <tr>
                                             <td><strong>Foraging (fig)</strong></td>
-                                            <td><Link href="/tasks/fig-foraging">~12.8M</Link></td>
+                                            <td><Link href="/tasks/fig-foraging">~12.5M</Link></td>
                                             <td>Axe and upgrades</td>
                                             <td>One route or contest</td>
                                             <td>Foraging XII for Galatea</td>
@@ -112,7 +112,7 @@ export default function MoneyMakingMethodsPage() {
                                         </tr>
                                         <tr>
                                             <td><strong>Kuudra (Infernal)</strong></td>
-                                            <td><Link href="/tasks/kuudra-t5">~97.3M in a small sample</Link></td>
+                                            <td><Link href="/tasks/kuudra-t5">Depends on the run</Link></td>
                                             <td>Gear, keys and materials</td>
                                             <td>One or more runs</td>
                                             <td>Fiery clear and 12,000 faction reputation</td>
@@ -331,7 +331,7 @@ export default function MoneyMakingMethodsPage() {
                                 <CardBody>
                                     <CardTitle as="h5">Q: Which method makes the most coins per hour?</CardTitle>
                                     <CardText>
-                                        <strong>A:</strong> The December 20 community snapshot estimated ~20.2M per hour for M7 and ~42.1M for Blaze Slayer. Bazaar profits depend on spread and filled orders. Compare your results after sale fees and supplies. Check the <Link href="/tasks">live methods list</Link> for current numbers.
+                                        <strong>A:</strong> The January 2 community snapshot estimated ~21.3M per hour for M7 and ~28.1M for Blaze Slayer. Bazaar profits depend on spread and filled orders. Compare your results after sale fees and supplies. Check the <Link href="/tasks">live methods list</Link> for current numbers.
                                     </CardText>
                                 </CardBody>
                             </Card>

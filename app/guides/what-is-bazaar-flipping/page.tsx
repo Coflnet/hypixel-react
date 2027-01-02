@@ -3,8 +3,8 @@ import Link from "next/link";
 import { Card, CardBody, CardTitle, CardText, Col, Container, Row } from "react-bootstrap";
 import { getHeadMetadata, getCanonicalUrl } from "../../../utils/SSRUtils";
 
-const LAST_UPDATED_ISO = "2026-12-20";
-const LAST_UPDATED_LABEL = "December 20, 2026";
+const LAST_UPDATED_ISO = "2027-01-02";
+const LAST_UPDATED_LABEL = "January 2, 2027";
 
 export const metadata: Metadata = getHeadMetadata(
     "What Is Bazaar Flipping? Hypixel SkyBlock Beginner Guide 2027",
@@ -88,7 +88,7 @@ export default function WhatIsBazaarFlippingPage() {
                                 <li><strong>Rule of thumb:</strong> Compare 1–3% net margins on 500K+ daily units with 10%+ margins on 50K daily units. Choose based on how much of that activity your batch could capture.</li>
                             </ul>
                             <CardText className="mt-3">
-                                Use the <Link href="/bazaar">Bazaar Flips</Link> page to sort by volume or estimated profit per hour. Check <Link href="/topMovers">Top Movers</Link> to spot trending items. Run <code>/cofl bazaar &lt;item name&gt;</code> to search spread candidates and verify the prices in the Bazaar.
+                                Use the <Link href="/bazaar">Bazaar Flips</Link> page to sort by volume or estimated profit per hour. Check <Link href="/topMovers">Top Movers</Link> to spot trending items. Run <code>/cofl bazaar &lt;item name&gt;</code> to search spread candidates and verify the prices in the Bazaar. Without Starter Premium the list shows a sample and a search hides the two top entries.
                             </CardText>
 
                             <CardTitle as="h2" className="mt-4">Starting Capital Requirements</CardTitle>
@@ -168,7 +168,7 @@ export default function WhatIsBazaarFlippingPage() {
                                 <CardBody>
                                     <CardTitle as="h5">What items should beginners flip?</CardTitle>
                                     <CardText>
-                                        Start by comparing Enchanted Cobblestone, Mithril, and Fine Sapphire Gemstone. Look for an active market and test the suggested 1–3% spread or 500K+ daily-volume screens against current prices and fees. Explore Nether Wart, Glowstone Dust, or Titanium as you learn order timing. 5M is one example of a larger starting budget.
+                                        Start by comparing Enchanted Cobblestone and other active markets. Test the suggested 1–3% spread or 500K+ daily-volume screens against current prices and fees. 5M is one example of a larger starting budget.
                                     </CardText>
                                 </CardBody>
                             </Card>
@@ -222,7 +222,7 @@ export default function WhatIsBazaarFlippingPage() {
                                 <CardBody>
                                     <CardTitle as="h5">What's the most common mistake beginners make?</CardTitle>
                                     <CardText>
-                                        Chasing volume on dead items: "This item trades 100M daily so it must be good!" Dead items have large spreads because no one wants them. Focus instead on trending items with decent volume (500K+). Quality &gt; quantity. Also: over-leveraging. Don't put 50% of capital on one flip.
+                                        Chasing a wide spread on an item that barely trades: "This item shows 30%, so it must be good!" A spread can stay wide because few people buy the item. Focus instead on trending items with decent volume (500K+). Quality &gt; quantity. Also: over-leveraging. Don't put 50% of capital on one flip.
                                     </CardText>
                                 </CardBody>
                             </Card>
